@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+prepare_public_adapter.py
+.env
+*.zip
