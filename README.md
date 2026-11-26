@@ -1,24 +1,26 @@
-# Desktop Control Nexus — Nexus IA by BeFree
+<p align="center"><img src="nexus.png" width="128" alt="Nexus IA by BeFree"></p>
+<h1 align="center">Desktop Control Nexus</h1>
+<p align="center"><strong>Nexus IA by BeFree</strong> · Windows · Free</p>
 
-Free MCP integration preview for authorized Nexus installations on Windows.
+## Instalação
+1. Abra [Releases](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases) e baixe o executável Free quando disponível.
+2. Abra o aplicativo, escolha a pasta de projeto e confirme o acesso de leitura.
+3. Clique no cliente de IA instalado (Codex, Copilot, Antigravity ou VS Code). Reinicie o cliente se necessário.
 
-## Available now
-- Signed agent health and connection diagnostics (`nexus_status`).
-- Authorized workspace metadata inventory (`nexus_workspace`).
-- Local owner consent, including verification before and after inventory.
-- Standard MCP JSON-RPC over stdio. No public network listener, shell execution or automatic permission changes.
+A edição local Free 0.2.0 inclui Python no executável e não exige o agente Nexus anterior. O cliente de IA precisa estar instalado. Não é necessário cadastrar cartão para usar a edição local.
 
-## Requirements
-An existing signed Nexus Agent 4.7 installation, its Python environment and the compatible Nexus Studio/workspace modules are required. The agent installer is not included here. This is a connector preview, not a standalone remote desktop application.
+## Recursos desta edição
+- Consulta de status, pesquisa de nomes e leitura de textos da pasta autorizada.
+- Controle local e revogação da autorização; sem servidor público ou execução de terminal.
+- Símbolo oficial Nexus na interface.
 
-Set `NEXUS_STUDIO_ROOT` to the absolute installed Studio directory and `NEXUS_WORKSPACE_ROOT` to the absolute owner-authorized workspace. Configure your local MCP client to run `launcher.py` using Python with these environment variables. The launcher uses the installed agent's Python environment. Do not point these settings at an untrusted directory.
+A edição Free local é somente leitura. Controle remoto completo, gravação, transferência, acesso móvel, assinatura e atualização automática desta edição independente ainda não estão disponíveis. A versão de avaliação não possui assinatura Authenticode. Não é uma sandbox contra processos executados sob a mesma conta Windows. Autorize somente pastas destinadas ao compartilhamento com sua IA.
 
-The connector can be configured in stdio-compatible clients such as Codex, Copilot, Antigravity, VS Code and Claude Desktop. Marketplace approval is separate; no endorsement by those companies is claimed.
+## Segurança e suporte
+Use a opção Revogar acesso para impedir novas operações. Nunca compartilhe pastas de credenciais ou informações sigilosas. Relate problemas em [Issues](https://github.com/isaiasmariano148-eng/DesktopControlNexus/issues), sem anexar dados privados.
 
-## Tests
-Run `python -m unittest discover -v`. The public preview has passed 18 tests on Windows, including consent revocation and configuration validation.
+## Planos previstos
+Free local: US$ 0. Pro: US$ 3,99/mês ou US$ 39,90/ano (dois meses de desconto), com teste de 3 dias após ativação comercial. Valores planejados; nenhum checkout habilitado. O plano Free permanece disponível mesmo após cancelamento.
 
-## Availability
-No Nexus subscription is required to evaluate this connector. Full remote control, file transfer, independent agent installation, cloud/mobile access and commercial billing are not included. Do not expose the local server to the internet.
-
-Report issues through this repository. Do not attach credentials or personal information.
+## Desenvolvimento
+`desktop_control.py`: edição independente local. `bridge.py` e `launcher.py`: integração legada com agente Nexus. Execute `python -m unittest discover -v` para os testes de código-fonte. O cliente MCP precisa aceitar stdio. Aprovação de marketplace é separada.

@@ -1,0 +1,167 @@
+"""Desktop Control Nexus Free — local, owner-authorized read-only MCP."""
+import json, os, pathlib, re, sys, tempfile, time, shutil, subprocess, uuid
+from pathlib import Path
+VERSION='0.2.0'
+TEXT={'.txt','.md','.csv','.json','.xml','.html','.css','.js','.ts','.py','.log','.yaml','.yml'}
+class Denied(ValueError):pass
+def policy_path():
+ base=Path(os.environ.get('LOCALAPPDATA',''))
+ if not base.is_absolute():raise Denied('Windows profile unavailable')
+ return base/'DesktopControlNexus'/'access.json'
+def no_links(path):
+ p=Path(path)
+ try:
+  if any(x.is_symlink() or getattr(x,'is_junction',lambda:False)() for x in (p,*p.parents)):raise Denied('Redirected path refused')
+ except OSError as e:raise Denied('Path unavailable') from e
+ return p
+def validate_root(path):
+ p=no_links(Path(path))
+ if not p.is_absolute() or not p.is_dir() or p==Path(p.anchor) or p==Path.home():raise Denied('Choose a specific project folder, not an entire disk or profile')
+ if any(x.lower() in ('windows','appdata','program files','program files (x86)','programdata','.ssh','.aws','.git') for x in p.parts):raise Denied('Protected folder')
+ return p.resolve()
+def grant(policy,root):
+ p=validate_root(root);policy=no_links(policy);policy.parent.mkdir(parents=True,exist_ok=True)
+ payload={'root':str(p),'grant':uuid.uuid4().hex,'granted_at':int(time.time())}
+ with tempfile.NamedTemporaryFile('w',encoding='utf8',dir=policy.parent,delete=False) as f:
+  json.dump(payload,f);f.flush();os.fsync(f.fileno());tmp=Path(f.name)
+ try:os.replace(tmp,policy)
+ finally:tmp.unlink(missing_ok=True)
+def revoke(policy):
+ no_links(policy).unlink(missing_ok=True)
+def authorization(policy):
+ try:
+  p=no_links(policy)
+  if p.stat().st_size>8192:raise Denied('Invalid authorization')
+  raw=json.loads(p.read_text(encoding='utf8'))
+  if type(raw.get('grant')) is not str or not re.fullmatch('[a-f0-9]{32}',raw['grant']):raise Denied('Invalid authorization')
+  return validate_root(raw['root']),raw['grant']
+ except (OSError,KeyError,ValueError,TypeError) as e:raise Denied('Local owner permission required') from e
+def same_grant(policy,root,token):
+ if authorization(policy)!=(root,token):raise Denied('Permission changed')
+def safe_segment(part):
+ return bool(part and part not in ('.','..') and not part.startswith('.') and not part.endswith(('.', ' ')) and not re.search(r'[:<>|?*"\\\x00-\x1f]',part) and not re.search(r'(^|[_. -])(secret|secrets|credential|credentials|password|passwords|token|tokens|privatekey|id_rsa|id_ed25519|apikey|api_key)([_. -]|$)',part,re.I) and not re.fullmatch(r'(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:[.].*)?',part,re.I))
+def file_path(root,relative):
+ if type(relative) is not str or not 1<=len(relative)<=500:raise Denied('Invalid relative path')
+ parts=relative.split('/')
+ if not all(safe_segment(x) for x in parts):raise Denied('Protected path')
+ p=no_links(root.joinpath(*parts))
+ if not p.is_file() or not p.resolve().is_relative_to(root):raise Denied('File not available')
+ return p
+def list_files(policy,query=''):
+ if type(query) is not str or len(query)>100:raise Denied('Invalid query')
+ root,token=authorization(policy);out=[];scanned=0
+ for folder,dirs,files in os.walk(root,followlinks=False):
+  dirs[:]=[n for n in dirs if safe_segment(n) and not (Path(folder)/n).is_symlink() and not getattr(Path(folder)/n,'is_junction',lambda:False)()]
+  if scanned>=5000 or len(out)>=100:break
+  for name in files:
+   scanned+=1
+   if scanned>5000 or len(out)>=100:break
+   p=Path(folder)/name;rel=p.relative_to(root).as_posix()
+   if query.casefold() not in rel.casefold():continue
+   try:
+    p=file_path(root,rel);out.append({'path':rel,'bytes':p.stat().st_size})
+   except (Denied,OSError):continue
+ same_grant(policy,root,token)
+ return {'files':out,'truncated':scanned>=5000 or len(out)>=100}
+def read_text(policy,relative):
+ root,token=authorization(policy);p=file_path(root,relative)
+ if p.suffix.lower() not in TEXT:raise Denied('Unsupported text type')
+ with p.open('rb') as f:raw=f.read(65537)
+ if len(raw)>65536 or b'\0' in raw:raise Denied('File too large or binary')
+ try:s=raw.decode('utf-8-sig')
+ except UnicodeError as e:raise Denied('UTF-8 text required') from e
+ same_grant(policy,root,token)
+ return {'path':relative,'text':s}
+TOOLS=[{'name':'nexus_status','description':'Local Free connector status; no private paths.','inputSchema':{'type':'object','properties':{},'additionalProperties':False}},{'name':'nexus_workspace','description':'List authorized workspace metadata.','inputSchema':{'type':'object','properties':{'query':{'type':'string','maxLength':100}},'additionalProperties':False}},{'name':'nexus_read_text','description':'Read UTF-8 text in the owner-selected workspace, max 64 KiB.','inputSchema':{'type':'object','properties':{'path':{'type':'string','maxLength':500}},'required':['path'],'additionalProperties':False}}]
+for t in TOOLS:t['annotations']={'readOnlyHint':True}
+def dispatch(req,policy):
+ if not isinstance(req,dict) or 'id' not in req:return None
+ rid=req['id'];method=req.get('method');params=req.get('params',{})
+ def result(x):return {'jsonrpc':'2.0','id':rid,'result':x}
+ def err(c,m):return {'jsonrpc':'2.0','id':rid,'error':{'code':c,'message':m}}
+ if not isinstance(params,dict):return err(-32602,'Invalid params')
+ if method=='initialize':
+  v=params.get('protocolVersion','2025-11-25')
+  if v not in ('2024-11-05','2025-03-26','2025-06-18','2025-11-25'):v='2025-11-25'
+  return result({'protocolVersion':v,'capabilities':{'tools':{}},'serverInfo':{'name':'desktop-control-nexus','version':VERSION}})
+ if method=='ping':return result({})
+ if method=='tools/list':return result({'tools':TOOLS})
+ if method!='tools/call':return err(-32601,'Unknown method')
+ def output(x,failed=False):return result({'content':[{'type':'text','text':json.dumps(x,ensure_ascii=False)}],'isError':failed})
+ try:
+  name=params.get('name');a=params.get('arguments',{})
+  if not isinstance(a,dict):raise Denied('Invalid arguments')
+  if name=='nexus_status' and not a:
+   try:authorization(policy);active=True
+   except Denied:active=False
+   return output({'version':VERSION,'mode':'local_free','read_authorized':active})
+  if name=='nexus_workspace' and set(a)<= {'query'}:return output(list_files(policy,a.get('query','')))
+  if name=='nexus_read_text' and set(a)=={'path'}:return output(read_text(policy,a['path']))
+  raise Denied('Unknown tool or arguments')
+ except (Denied,OSError,TypeError,ValueError):return output({'error':'Access refused, unavailable or not authorized'},True)
+def serve():
+ policy=policy_path()
+ while True:
+  line=sys.stdin.buffer.readline(131073)
+  if not line:break
+  if len(line)>131072:break
+  try:r=dispatch(json.loads(line),policy)
+  except Exception:r={'jsonrpc':'2.0','id':None,'error':{'code':-32700,'message':'Invalid request'}}
+  if r is not None:print(json.dumps(r,ensure_ascii=True),flush=True)
+def install_exe():
+ if not getattr(sys,'frozen',False):raise Denied('Use the Windows executable')
+ target=no_links(policy_path().parent/'DesktopControlNexus.exe')
+ target.parent.mkdir(parents=True,exist_ok=True)
+ src=Path(sys.executable)
+ if src.resolve()!=target.resolve():
+  if target.exists() and target.read_bytes()!=src.read_bytes():raise Denied('Existing version differs; close it and use a verified update')
+  if not target.exists():
+   tmp=target.with_suffix('.tmp');shutil.copyfile(src,tmp);os.replace(tmp,target)
+ return str(target)
+def register(client):
+ exe=install_exe();name='desktop-control-nexus'
+ tool=shutil.which(client)
+ if not tool:raise Denied('Client not installed or unavailable on PATH')
+ if client=='code':
+  args=['--add-mcp',json.dumps({'name':name,'type':'stdio','command':exe,'args':['--mcp']})]
+ else:args=['mcp','add',name,'--',exe,'--mcp']
+ r=subprocess.run([tool,*args],capture_output=True,text=True,timeout=30)
+ if r.returncode:raise Denied('Client refused registration')
+def gui():
+ import tkinter as tk
+ from tkinter import filedialog,messagebox,ttk
+ app=tk.Tk();app.title('Desktop Control Nexus | Nexus IA by BeFree');app.geometry('610x490');app.configure(bg='#111b2c')
+ frame=ttk.Frame(app,padding=22);frame.pack(fill='both',expand=True)
+ asset=Path(getattr(sys,'_MEIPASS',Path(__file__).parent))/'nexus.png'
+ try:
+  logo=tk.PhotoImage(file=str(asset));app.iconphoto(True,logo);ttk.Label(frame,image=logo).pack()
+ except tk.TclError:pass
+ ttk.Label(frame,text='Desktop Control Nexus',font=('Segoe UI',19,'bold')).pack()
+ ttk.Label(frame,text='Nexus IA by BeFree · Free local · '+VERSION).pack()
+ status=tk.StringVar()
+ def refresh():
+  try:root,_=authorization(policy_path());status.set('Acesso de leitura autorizado: '+str(root))
+  except Denied:status.set('Acesso bloqueado. Escolha uma pasta de projeto.')
+ ttk.Label(frame,textvariable=status,wraplength=540).pack(pady=12)
+ def allow():
+  path=filedialog.askdirectory(title='Escolha apenas a pasta que a IA pode ler')
+  if path and messagebox.askyesno('Autorizar leitura','Permitir leitura de arquivos de texto e nomes nesta pasta? Não compartilhe segredos.'):
+   try:grant(policy_path(),Path(path));refresh()
+   except Exception as e:messagebox.showerror('Acesso recusado',str(e))
+ def deny():
+  try:revoke(policy_path());refresh()
+  except Exception:messagebox.showerror('Erro','Não foi possível revogar.')
+ ttk.Button(frame,text='Escolher pasta e autorizar',command=allow).pack(fill='x')
+ ttk.Button(frame,text='Revogar acesso',command=deny).pack(fill='x',pady=5)
+ ttk.Label(frame,text='Conectar ao cliente de IA instalado').pack(pady=8)
+ row=ttk.Frame(frame);row.pack(fill='x')
+ def connect(client):
+  try:register(client);messagebox.showinfo('Conectado','Registro concluído. Reinicie o cliente se necessário.')
+  except Exception as e:messagebox.showerror('Não conectado',str(e))
+ for label,client in [('Codex','codex'),('Copilot','copilot'),('Antigravity','agy'),('VS Code','code')]:
+  ttk.Button(row,text=label,command=lambda c=client:connect(c)).pack(side='left',expand=True)
+ ttk.Label(frame,text='Leitura local apenas. Não permite controle de tela, terminal ou acesso pela nuvem.',wraplength=540).pack(pady=14)
+ refresh();app.mainloop()
+if __name__=='__main__':
+ if sys.argv[1:]==['--mcp']:serve()
+ else:gui()

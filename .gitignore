@@ -3,3 +3,7 @@ __pycache__/
 prepare_public_adapter.py
 .env
 *.zip
+.buildvenv/
+build/
+dist/
+*.spec
