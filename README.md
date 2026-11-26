@@ -1,4 +1,4 @@
-# Desktop Nexus Control — Nexus IA by BeFree
+# Desktop Control Nexus — Nexus IA by BeFree
 
 Free MCP integration preview for authorized Nexus installations on Windows.
 
