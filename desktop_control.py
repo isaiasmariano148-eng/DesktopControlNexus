@@ -1,7 +1,7 @@
 """Desktop Control Nexus Free — local, owner-authorized read-only MCP."""
 import json, os, pathlib, re, sys, tempfile, time, shutil, subprocess, uuid, hashlib
 from pathlib import Path
-VERSION='0.2.1'
+VERSION='0.2.2'
 TEXT={'.txt','.md','.csv','.json','.xml','.html','.css','.js','.ts','.py','.log','.yaml','.yml'}
 class Denied(ValueError):pass
 def policy_path():
@@ -135,15 +135,64 @@ def serve():
   try:r=dispatch(json.loads(line),policy)
   except Exception:r={'jsonrpc':'2.0','id':None,'error':{'code':-32700,'message':'Invalid request'}}
   if r is not None:print(json.dumps(r,ensure_ascii=True),flush=True)
-def install_exe():
+def candidate_digest(path):
+ path=no_links(path)
+ if not path.is_file() or path.stat().st_nlink!=1:raise Denied('Executable not available')
+ with path.open('rb') as f:
+  if f.read(2)!=b'MZ':raise Denied('Invalid executable header')
+  f.seek(0)
+  return hashlib.file_digest(f,'sha256').hexdigest()
+def staged_copy(source,target):
+ expected=candidate_digest(source)
+ with tempfile.NamedTemporaryFile(dir=target.parent,suffix='.tmp',delete=False) as f:
+  temp=Path(f.name)
+ try:
+  shutil.copyfile(source,temp)
+  if candidate_digest(temp)!=expected:raise Denied('Copy integrity failure')
+  return temp
+ except Exception:
+  temp.unlink(missing_ok=True);raise
+def install_candidate(source,target,confirmed=False):
+ source=no_links(source);target=no_links(target)
+ digest=candidate_digest(source)
+ target.parent.mkdir(parents=True,exist_ok=True)
+ if target.exists() and candidate_digest(target)==digest:return None
+ if target.exists() and confirmed is not True:raise Denied('Explicit local update confirmation required')
+ backup=no_links(target.with_name(target.stem+'.previous.exe'))
+ lock=no_links(target.with_suffix('.update.lock'))
+ with lock.open('x'):
+  pass
+ temp=None;old=None;prior=None
+ try:
+  temp=staged_copy(source,target)
+  if target.exists():
+   if confirmed is not True:raise Denied('Explicit local update confirmation required')
+   old=staged_copy(target,target)
+   if backup.exists():prior=staged_copy(backup,target)
+   os.replace(old,backup);old=None
+   try:os.replace(temp,target);temp=None
+   except OSError:
+    if prior is not None:os.replace(prior,backup);prior=None
+    else:backup.unlink(missing_ok=True)
+    raise
+   return backup
+  os.replace(temp,target);temp=None
+  return None
+ finally:
+  for path in (temp,old,prior):
+   if path is not None:path.unlink(missing_ok=True)
+  lock.unlink(missing_ok=True)
+def restore_previous(target,confirmed=False):
+ if confirmed is not True:raise Denied('Explicit local rollback confirmation required')
+ target=no_links(target)
+ backup=no_links(target.with_name(target.stem+'.previous.exe'))
+ if not target.is_file():raise Denied('Current installation unavailable')
+ return install_candidate(backup,target,confirmed=True)
+def install_exe(confirmed=False):
  if not getattr(sys,'frozen',False):raise Denied('Use the Windows executable')
  target=no_links(policy_path().parent/'DesktopControlNexus.exe')
- target.parent.mkdir(parents=True,exist_ok=True)
  src=Path(sys.executable)
- if src.resolve()!=target.resolve():
-  if target.exists() and target.read_bytes()!=src.read_bytes():raise Denied('Existing version differs; close it and use a verified update')
-  if not target.exists():
-   tmp=target.with_suffix('.tmp');shutil.copyfile(src,tmp);os.replace(tmp,target)
+ if src.resolve()!=target.resolve():install_candidate(src,target,confirmed=confirmed)
  return str(target)
 def register(client):
  exe=install_exe();name='desktop-control-nexus'
@@ -157,7 +206,7 @@ def register(client):
 def gui():
  import tkinter as tk
  from tkinter import filedialog,messagebox,ttk
- app=tk.Tk();app.title('Desktop Control Nexus | Nexus IA by BeFree');app.geometry('610x490');app.configure(bg='#111b2c')
+ app=tk.Tk();app.title('Desktop Control Nexus | Nexus IA by BeFree');app.geometry('660x600');app.configure(bg='#111b2c')
  frame=ttk.Frame(app,padding=22);frame.pack(fill='both',expand=True)
  asset=Path(getattr(sys,'_MEIPASS',Path(__file__).parent))/'nexus.png'
  try:
@@ -187,6 +236,16 @@ def gui():
   except Exception as e:messagebox.showerror('Não conectado',str(e))
  for label,client in [('Codex','codex'),('Copilot','copilot'),('Antigravity','agy'),('VS Code','code')]:
   ttk.Button(row,text=label,command=lambda c=client:connect(c)).pack(side='left',expand=True)
+ def update_local():
+  if not messagebox.askyesno('Instalar ou atualizar','Instalar esta cópia local que você abriu? Feche os clientes de IA que usam a versão anterior. Baixe apenas da página oficial. Esta versão não possui assinatura digital.'):return
+  try:install_exe(confirmed=True);messagebox.showinfo('Concluído','Cópia local instalada. A versão anterior, se existente, foi preservada.')
+  except Exception as e:messagebox.showerror('Não atualizado',str(e))
+ def rollback_local():
+  if not messagebox.askyesno('Restaurar','Restaurar a cópia anterior? Feche os clientes de IA que usam o aplicativo.'):return
+  try:restore_previous(policy_path().parent/'DesktopControlNexus.exe',confirmed=True);messagebox.showinfo('Concluído','Versão anterior restaurada.')
+  except Exception as e:messagebox.showerror('Não restaurado',str(e))
+ ttk.Button(frame,text='Instalar / atualizar esta cópia',command=update_local).pack(fill='x',pady=(8,2))
+ ttk.Button(frame,text='Restaurar versão anterior',command=rollback_local).pack(fill='x',pady=2)
  ttk.Label(frame,text='Leitura local apenas. Não permite controle de tela, terminal ou acesso pela nuvem.',wraplength=540).pack(pady=14)
  refresh();app.mainloop()
 if __name__=='__main__':

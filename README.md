@@ -15,6 +15,7 @@ A edição local Free inclui Python no executável e não exige o agente Nexus a
 - Consulta de tamanho e SHA-256 de arquivos autorizados de até 4 MiB.
 - Controle local e revogação da autorização; sem servidor público ou execução de terminal.
 - Símbolo oficial Nexus na interface.
+- Instalação/atualização manual da cópia baixada e restauração da versão anterior, com confirmação local. Feche os clientes MCP e abra o executável baixado fora da pasta instalada. A cópia é conferida por SHA-256, mas isso não substitui uma assinatura do editor.
 
 A edição Free local é somente leitura. Controle remoto completo, gravação, transferência, acesso móvel, assinatura e atualização automática desta edição independente ainda não estão disponíveis. A versão de avaliação não possui assinatura Authenticode. Não é uma sandbox contra processos executados sob a mesma conta Windows. Autorize somente pastas destinadas ao compartilhamento com sua IA.
 
