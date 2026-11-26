@@ -1,7 +1,7 @@
 """Desktop Control Nexus Free — local, owner-authorized read-only MCP."""
-import json, os, pathlib, re, sys, tempfile, time, shutil, subprocess, uuid
+import json, os, pathlib, re, sys, tempfile, time, shutil, subprocess, uuid, hashlib
 from pathlib import Path
-VERSION='0.2.0'
+VERSION='0.2.1'
 TEXT={'.txt','.md','.csv','.json','.xml','.html','.css','.js','.ts','.py','.log','.yaml','.yml'}
 class Denied(ValueError):pass
 def policy_path():
@@ -45,7 +45,7 @@ def file_path(root,relative):
  parts=relative.split('/')
  if not all(safe_segment(x) for x in parts):raise Denied('Protected path')
  p=no_links(root.joinpath(*parts))
- if not p.is_file() or not p.resolve().is_relative_to(root):raise Denied('File not available')
+ if not p.is_file() or not p.resolve().is_relative_to(root) or p.stat().st_nlink!=1:raise Denied('File not available')
  return p
 def list_files(policy,query=''):
  if type(query) is not str or len(query)>100:raise Denied('Invalid query')
@@ -72,7 +72,32 @@ def read_text(policy,relative):
  except UnicodeError as e:raise Denied('UTF-8 text required') from e
  same_grant(policy,root,token)
  return {'path':relative,'text':s}
+def search_content(policy,query):
+ if type(query) is not str or not 1<=len(query.strip())<=100:raise Denied('Invalid query')
+ root,token=authorization(policy);matches=[];listing=list_files(policy);truncated=listing['truncated'];deadline=time.monotonic()+5
+ for item in listing['files']:
+  if len(matches)>=50 or time.monotonic()>=deadline:truncated=True;break
+  if Path(item['path']).suffix.lower() not in TEXT or item['bytes']>65536:continue
+  same_grant(policy,root,token)
+  try:data=read_text(policy,item['path'])
+  except (Denied,OSError):continue
+  for number,line in enumerate(data['text'].splitlines(),1):
+   if query.casefold() in line.casefold():
+    matches.append({'path':item['path'],'line':number,'text':line[:300]})
+    if len(matches)>=50:truncated=True;break
+ same_grant(policy,root,token)
+ return {'matches':matches,'truncated':truncated}
+def file_info(policy,relative):
+ root,token=authorization(policy);path=file_path(root,relative)
+ with path.open('rb') as f:
+  meta=os.fstat(f.fileno())
+  if meta.st_nlink!=1 or meta.st_size>4194304:raise Denied('Unsupported file size or link')
+  raw=f.read(4194305)
+ if len(raw)>4194304:raise Denied('File too large')
+ same_grant(policy,root,token)
+ return {'path':relative,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
 TOOLS=[{'name':'nexus_status','description':'Local Free connector status; no private paths.','inputSchema':{'type':'object','properties':{},'additionalProperties':False}},{'name':'nexus_workspace','description':'List authorized workspace metadata.','inputSchema':{'type':'object','properties':{'query':{'type':'string','maxLength':100}},'additionalProperties':False}},{'name':'nexus_read_text','description':'Read UTF-8 text in the owner-selected workspace, max 64 KiB.','inputSchema':{'type':'object','properties':{'path':{'type':'string','maxLength':500}},'required':['path'],'additionalProperties':False}}]
+TOOLS.extend([{'name':'nexus_search_content','description':'Find literal text in authorized project files, bounded to 100 files and 50 matches.','inputSchema':{'type':'object','properties':{'query':{'type':'string','minLength':1,'maxLength':100}},'required':['query'],'additionalProperties':False}},{'name':'nexus_file_info','description':'Return size and SHA-256 of authorized file, up to 4 MiB.','inputSchema':{'type':'object','properties':{'path':{'type':'string','maxLength':500}},'required':['path'],'additionalProperties':False}}])
 for t in TOOLS:t['annotations']={'readOnlyHint':True}
 def dispatch(req,policy):
  if not isinstance(req,dict) or 'id' not in req:return None
@@ -97,6 +122,8 @@ def dispatch(req,policy):
    return output({'version':VERSION,'mode':'local_free','read_authorized':active})
   if name=='nexus_workspace' and set(a)<= {'query'}:return output(list_files(policy,a.get('query','')))
   if name=='nexus_read_text' and set(a)=={'path'}:return output(read_text(policy,a['path']))
+  if name=='nexus_search_content' and set(a)=={'query'}:return output(search_content(policy,a['query']))
+  if name=='nexus_file_info' and set(a)=={'path'}:return output(file_info(policy,a['path']))
   raise Denied('Unknown tool or arguments')
  except (Denied,OSError,TypeError,ValueError):return output({'error':'Access refused, unavailable or not authorized'},True)
 def serve():

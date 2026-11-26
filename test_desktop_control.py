@@ -25,7 +25,7 @@ class LocalFree(unittest.TestCase):
   with self.assertRaises(d.Denied):d.grant(self.policy,pathlib.Path(self.base.anchor))
  def test_mcp_does_not_offer_permission_mutation(self):
   result=d.dispatch({'jsonrpc':'2.0','id':1,'method':'tools/list'},self.policy)
-  self.assertEqual({x['name'] for x in result['result']['tools']},{'nexus_status','nexus_workspace','nexus_read_text'})
+  self.assertEqual({x['name'] for x in result['result']['tools']},{'nexus_status','nexus_workspace','nexus_read_text','nexus_search_content','nexus_file_info'})
  def test_revoked_on_next_call(self):
   d.grant(self.policy,self.workspace)
   d.revoke(self.policy)

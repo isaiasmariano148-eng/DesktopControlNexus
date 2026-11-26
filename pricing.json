@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "product": "Desktop Control Nexus",
+  "brand": "Nexus IA by BeFree",
+  "status": "pending_checkout_and_tax_validation",
+  "free": {
+    "unit_amount": 0,
+    "card_required": false
+  },
+  "pro": {
+    "trial_days": 3,
+    "trial_card_required": true,
+    "downgrade_to_free": true,
+    "markets": [
+      {
+        "market": "BR",
+        "currency": "BRL",
+        "minor_unit": 2,
+        "month": 2490,
+        "year": 24900
+      },
+      {
+        "market": "US",
+        "currency": "USD",
+        "minor_unit": 2,
+        "month": 990,
+        "year": 9900
+      },
+      {
+        "market": "EUR_ZONE",
+        "currency": "EUR",
+        "minor_unit": 2,
+        "month": 890,
+        "year": 8900
+      }
+    ]
+  },
+  "other_markets": "Set prices based on local competitors and purchasing power; no currency symbol substitution. No unverified regional offers. Review costs, taxes and margin before launch.",
+  "previous_subscriptions": "Preserve terms; do not migrate automatically."
+}
