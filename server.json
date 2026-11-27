@@ -3,7 +3,7 @@
   "name": "io.github.isaiasmariano148-eng/desktop-control-nexus",
   "title": "Desktop Control Nexus",
   "description": "Windows local MCP: owner-authorized file search and read-only tools.",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "repository": {
     "url": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
     "source": "github"
@@ -11,8 +11,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/download/v0.2.2/DesktopControlNexus-win-x64.mcpb",
-      "fileSha256": "3b8361863d831ee33d99d6dc0e9aba7d59dacf73d2be2288c25c8eae2a74f134",
+      "identifier": "https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/download/v0.2.3/DesktopControlNexus-win-x64.mcpb",
+      "fileSha256": "d4b0800e87591439f1b8ae330264eff7b304b3bbe41c97eca8ac652712f098bb",
       "transport": {
         "type": "stdio"
       }

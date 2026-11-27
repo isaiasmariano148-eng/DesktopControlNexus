@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "desktop-control-nexus",
   "display_name": "Desktop Control Nexus",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Owner-authorized local file search and read-only tools for Windows.",
   "long_description": "Free local edition. Open the separate desktop application and explicitly authorize a project folder first. No remote screen, shell, write access, background network listener or billing.",
   "author": {

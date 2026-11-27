@@ -1,7 +1,7 @@
 """Desktop Control Nexus Free — local, owner-authorized read-only MCP."""
 import json, os, pathlib, re, sys, tempfile, time, shutil, subprocess, uuid, hashlib
 from pathlib import Path
-VERSION='0.2.2'
+VERSION='0.2.3'
 TEXT={'.txt','.md','.csv','.json','.xml','.html','.css','.js','.ts','.py','.log','.yaml','.yml'}
 class Denied(ValueError):pass
 def policy_path():
@@ -203,10 +203,45 @@ def register(client):
  else:args=['mcp','add',name,'--',exe,'--mcp']
  r=subprocess.run([tool,*args],capture_output=True,text=True,timeout=30)
  if r.returncode:raise Denied('Client refused registration')
+PUBLIC_REPO='https://github.com/isaiasmariano148-eng/DesktopControlNexus'
+RELEASE_API='https://api.github.com/repos/isaiasmariano148-eng/DesktopControlNexus/releases?per_page=20'
+def version_tuple(value):
+ if type(value) is not str or not re.fullmatch(r'[0-9]{1,5}[.][0-9]{1,5}[.][0-9]{1,5}',value):raise Denied('Invalid version')
+ return tuple(int(x) for x in value.split('.'))
+def select_release(releases,current):
+ current=version_tuple(current);best=None
+ if not isinstance(releases,list):raise Denied('Invalid release response')
+ for item in releases[:100]:
+  if not isinstance(item,dict) or item.get('draft') is not False:continue
+  tag=item.get('tag_name','')
+  if type(tag) is not str or not tag.startswith('v'):continue
+  try:v=version_tuple(tag[1:])
+  except Denied:continue
+  if v<=current or (best and v<=version_tuple(best['version'])):continue
+  page=PUBLIC_REPO+'/releases/tag/'+tag
+  if item.get('html_url')!=page:continue
+  assets=item.get('assets')
+  if not isinstance(assets,list):continue
+  for asset in assets[:100]:
+   if not isinstance(asset,dict) or asset.get('name')!='DesktopControlNexus.exe' or asset.get('state')!='uploaded':continue
+   digest=asset.get('digest','')
+   if type(digest) is not str or not re.fullmatch('sha256:[a-f0-9]{64}',digest):continue
+   if asset.get('browser_download_url')!=PUBLIC_REPO+'/releases/download/'+tag+'/DesktopControlNexus.exe':continue
+   best={'version':tag[1:],'page':page,'sha256':digest[7:],'prerelease':item.get('prerelease') is not False}
+   break
+ return best
+def check_release(current=VERSION):
+ import urllib.request
+ req=urllib.request.Request(RELEASE_API,headers={'User-Agent':'DesktopControlNexus/'+VERSION,'Accept':'application/vnd.github+json'})
+ with urllib.request.urlopen(req,timeout=10) as response:
+  if response.geturl()!=RELEASE_API:raise Denied('Unexpected release service redirect')
+  raw=response.read(1048577)
+ if len(raw)>1048576:raise Denied('Release response too large')
+ return select_release(json.loads(raw),current)
 def gui():
  import tkinter as tk
  from tkinter import filedialog,messagebox,ttk
- app=tk.Tk();app.title('Desktop Control Nexus | Nexus IA by BeFree');app.geometry('660x600');app.configure(bg='#111b2c')
+ app=tk.Tk();app.title('Desktop Control Nexus | Nexus IA by BeFree');app.geometry('660x660');app.configure(bg='#111b2c')
  frame=ttk.Frame(app,padding=22);frame.pack(fill='both',expand=True)
  asset=Path(getattr(sys,'_MEIPASS',Path(__file__).parent))/'nexus.png'
  try:
@@ -244,7 +279,26 @@ def gui():
   if not messagebox.askyesno('Restaurar','Restaurar a cópia anterior? Feche os clientes de IA que usam o aplicativo.'):return
   try:restore_previous(policy_path().parent/'DesktopControlNexus.exe',confirmed=True);messagebox.showinfo('Concluído','Versão anterior restaurada.')
   except Exception as e:messagebox.showerror('Não restaurado',str(e))
- ttk.Button(frame,text='Instalar / atualizar esta cópia',command=update_local).pack(fill='x',pady=(8,2))
+ def check_update():
+  import threading,webbrowser
+  check_button.state(['disabled'])
+  def work():
+   try:
+    result=check_release();error=None
+   except Exception:
+    result=None;error='Não foi possível consultar o catálogo oficial.'
+   def complete():
+    check_button.state(['!disabled'])
+    if error:messagebox.showerror('Atualizações',error);return
+    if not result:messagebox.showinfo('Atualizações','Nenhuma versão mais recente encontrada.');return
+    label=' (prévia)' if result['prerelease'] else ''
+    if messagebox.askyesno('Atualização disponível','Versão '+result['version']+label+'. Abrir a página oficial para baixar? Nenhum arquivo será executado automaticamente.'):
+     webbrowser.open(result['page'])
+   app.after(0,complete)
+  threading.Thread(target=work,daemon=True).start()
+ check_button=ttk.Button(frame,text='Verificar novas versões',command=check_update)
+ check_button.pack(fill='x',pady=(8,2))
+ ttk.Button(frame,text='Instalar / atualizar esta cópia' ,command=update_local).pack(fill='x',pady=(8,2))
  ttk.Button(frame,text='Restaurar versão anterior',command=rollback_local).pack(fill='x',pady=2)
  ttk.Label(frame,text='Leitura local apenas. Não permite controle de tela, terminal ou acesso pela nuvem.',wraplength=540).pack(pady=14)
  refresh();app.mainloop()
