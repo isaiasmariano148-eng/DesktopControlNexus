@@ -1,0 +1,62 @@
+{
+  "manifest_version": "0.3",
+  "name": "desktop-control-nexus",
+  "display_name": "Desktop Control Nexus",
+  "version": "0.2.2",
+  "description": "Owner-authorized local file search and read-only tools for Windows.",
+  "long_description": "Free local edition. Open the separate desktop application and explicitly authorize a project folder first. No remote screen, shell, write access, background network listener or billing.",
+  "author": {
+    "name": "Nexus IA by BeFree"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/isaiasmariano148-eng/DesktopControlNexus.git"
+  },
+  "homepage": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
+  "documentation": "https://github.com/isaiasmariano148-eng/DesktopControlNexus#instala\u00e7\u00e3o",
+  "support": "https://github.com/isaiasmariano148-eng/DesktopControlNexus/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/DesktopControlNexus.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/DesktopControlNexus.exe",
+      "args": [
+        "--mcp"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "nexus_status",
+      "description": "Local authorization status"
+    },
+    {
+      "name": "nexus_workspace",
+      "description": "List authorized files"
+    },
+    {
+      "name": "nexus_read_text",
+      "description": "Read authorized text"
+    },
+    {
+      "name": "nexus_search_content",
+      "description": "Search authorized text"
+    },
+    {
+      "name": "nexus_file_info",
+      "description": "Get authorized file size and SHA-256"
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "win32"
+    ]
+  },
+  "keywords": [
+    "files",
+    "windows",
+    "productivity",
+    "mcp"
+  ]
+}

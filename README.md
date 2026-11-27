@@ -19,6 +19,12 @@ A edição local Free inclui Python no executável e não exige o agente Nexus a
 
 A edição Free local é somente leitura. Controle remoto completo, gravação, transferência, acesso móvel, assinatura e atualização automática desta edição independente ainda não estão disponíveis. A versão de avaliação não possui assinatura Authenticode. Não é uma sandbox contra processos executados sob a mesma conta Windows. Autorize somente pastas destinadas ao compartilhamento com sua IA.
 
+## Extensão MCPB e registro público
+
+- [Pacote MCPB para Windows x64](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/download/v0.2.2/DesktopControlNexus-win-x64.mcpb), para instalação manual em clientes compatíveis com extensões binárias locais, como Claude Desktop. Abra o aplicativo Free separado para escolher e autorizar a pasta antes de utilizar as ferramentas.
+- [Registro oficial MCP](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.isaiasmariano148-eng/desktop-control-nexus): `io.github.isaiasmariano148-eng/desktop-control-nexus`, versão 0.2.2 publicada e ativa.
+- A publicação no registro não equivale à aprovação em cada marketplace. A extensão ainda não foi homologada dentro do Claude Desktop.
+
 ## Segurança e suporte
 Use a opção Revogar acesso para impedir novas operações. Nunca compartilhe pastas de credenciais ou informações sigilosas. Relate problemas em [Issues](https://github.com/isaiasmariano148-eng/DesktopControlNexus/issues), sem anexar dados privados.
 
