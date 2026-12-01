@@ -2,6 +2,17 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.1.0] - 2026-12-01
+### Adicionado e Melhorado
+- **Novo Painel Local Moderno & Fluido (`nexus_ui.py` + `NexusRemoteStudio`):** interface ultra-leve sem dependências externas (<150 ms) substituindo a janela Tkinter básica por padrão (`--tk` mantido como fallback).
+- **4 Temas Curados + Botão Rápido Dia/Noite (`☀ / ☾`):**
+  - **Fosco Escuro** (`matte-dark` — padrão grafite fosco `#121215`, alto contraste sem cansaço visual)
+  - **Dia Claro** (`daylight` — fundo neutro suave `#f4f5f7` com alto contraste WCAG)
+  - **Noite Nexus** (`nexus-midnight` — azul-marinho/dourado assinatura Nexus)
+  - **Fosco Esmeralda** (`matte-emerald` — grafite esverdeado focado)
+- **4 Presets de Layout do Dashboard:** **Bento** (grade 2 colunas), **Estúdio** (sidebar lateral + hero), **Enxuto** (coluna única sem distrações) e **Foco** (barra de comando rápida `⌘` + busca instantânea nas 24 ferramentas).
+- **Seleção de pasta segura fora da thread UI** via `--pick-folder` nativo.
+
 ## [1.0.0] - 2026-11-30
 ### Adicionado
 - **Motor Unificado `NexusRemoteCore` (24 ferramentas MCP)**: paridade completa com Desktop Commander MCP e executores locais, corrigindo as principais reclamações de usuários no Windows.

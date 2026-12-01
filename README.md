@@ -1,6 +1,6 @@
 <p align="center"><img src="nexus.png" width="128" alt="Desktop Control Nexus — Nexus IA by BeFree"></p>
 <h1 align="center">Desktop Control Nexus</h1>
-<p align="center"><strong>Nexus IA by BeFree</strong> · Desenvolvido por <strong>Isaías Mariano</strong> · Windows · v1.0.0 · Zero Telemetria</p>
+<p align="center"><strong>Nexus IA by BeFree</strong> · Desenvolvido por <strong>Isaías Mariano</strong> · Windows · v1.1.0 · Zero Telemetria</p>
 
 <p align="center">
   <em>O conector MCP nativo para Windows com paridade total ao Desktop Commander — 4x mais barato, zero telemetria, edição cirúrgica com trava SHA-256, atualizações automáticas verificadas e estabilidade real no Windows.</em>
@@ -50,7 +50,7 @@ Comparativo fiel com **Desktop Commander MCP** e soluções tradicionais de cont
 
 ## Extensão MCPB e Registro Oficial MCP
 
-- **Pacote MCPB (Windows x64):** [DesktopControlNexus-win-x64.mcpb](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/download/v1.0.0/DesktopControlNexus-win-x64.mcpb)
+- **Pacote MCPB (Windows x64):** [DesktopControlNexus-win-x64.mcpb](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/download/v1.1.0/DesktopControlNexus-win-x64.mcpb)
 - **Registro Oficial MCP:** [`io.github.isaiasmariano148-eng/desktop-control-nexus`](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.isaiasmariano148-eng/desktop-control-nexus)
 
 ---

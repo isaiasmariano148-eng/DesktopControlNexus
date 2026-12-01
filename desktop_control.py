@@ -455,6 +455,37 @@ def check_release(current: str = VERSION):
 
 
 def gui() -> None:
+    from nexus_ui import launch_dashboard
+    app_dir = policy_path().parent
+    if getattr(sys, 'frozen', False):
+        AutoUpdater(app_dir, VERSION).trigger_background_check(apply_to=app_dir / 'DesktopControlNexus.exe')
+    assets = Path(getattr(sys, '_MEIPASS', Path(__file__).parent))
+    launch_dashboard(
+        policy_getter=policy_path,
+        owner_policy_getter=owner_policy_path,
+        grant_fn=grant,
+        revoke_fn=revoke,
+        register_fn=register,
+        rollback_fn=restore_previous,
+        assets_dir=assets,
+    )
+
+
+def pick_folder_cli() -> int:
+    import tkinter as tk
+    from tkinter import filedialog
+    root = tk.Tk()
+    root.withdraw()
+    root.attributes('-topmost', True)
+    chosen = filedialog.askdirectory(title='Escolha apenas a pasta que a IA pode ler')
+    root.destroy()
+    if chosen:
+        print(chosen, flush=True)
+        return 0
+    return 1
+
+
+def gui_tk() -> None:
     import threading
     import tkinter as tk
     import webbrowser
@@ -649,6 +680,10 @@ if __name__ == '__main__':
         serve()
     elif sys.argv[1:] == ['--self-check']:
         raise SystemExit(self_check())
+    elif sys.argv[1:] == ['--pick-folder']:
+        raise SystemExit(pick_folder_cli())
+    elif sys.argv[1:] == ['--tk']:
+        gui_tk()
     elif len(sys.argv) == 3 and sys.argv[1] == '--mcp-policy':
         serve(Path(sys.argv[2]))
     else:

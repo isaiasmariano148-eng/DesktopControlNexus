@@ -42,6 +42,18 @@ with tempfile.TemporaryDirectory(dir=base) as td:
     assert st['telemetry'] == 'disabled_permanently'
     assert call('nexus_read_text', {'path': 'hello.txt'})['isError']
 
+    # Verify bundled modern UI HTML template works cleanly from frozen binary!
+    ui_srv, ui_url, _ = __import__('nexus_ui').make_ui_server(
+        policy_getter=lambda: policy,
+        owner_policy_getter=lambda: owner_policy,
+        grant_fn=d.grant,
+        revoke_fn=d.revoke,
+        register_fn=lambda c: None,
+        rollback_fn=lambda t, confirmed=False: None,
+        assets_dir=base,
+    )
+    ui_srv.server_close()
+
     d.grant(policy, workspace)
     assert 'NEXUS TEST' in unpack(call('nexus_read_text', {'path': 'hello.txt'}))['text']
     tail = unpack(call('nexus_read_file', {'path': 'hello.txt', 'offset': -1, 'length': 1}))
