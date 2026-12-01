@@ -2,6 +2,12 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.2.2] - 2026-12-01
+### Adicionado e Melhorado
+- **Atualização em Múltiplas Camadas Redundantes:** Camada 1 via GitHub Releases API + Camada 2 automática via `raw.githubusercontent.com/.../main/server.json` + validação obrigatória `SHA256SUMS.txt` (imune a rate-limit da API).
+- **Atalhos Windows Nativos (Menu Iniciar + Área de Trabalho):** criados automaticamente no Menu Iniciar ao instalar (`Desktop Control Nexus.lnk`) + botão de 1 clique na interface para criar na Área de Trabalho e Menu Iniciar.
+- **Tour Interativo Guiado (`🧭 Tour`):** passo a passo em 5 etapas explicando proteção de pastas, conexão com IAs (MCP/JSON), Educação/Professor, atualizações em camadas e avaliação `★`.
+
 ## [1.2.1] - 2026-12-01
 ### Adicionado e Melhorado
 - **Novos Planos (Free / Pro / Ultra / Empresas)** com 30% OFF estudantil no Ultra e downgrade automático garantido para Free.

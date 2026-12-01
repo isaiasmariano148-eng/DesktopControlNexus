@@ -221,6 +221,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <option value="nexus-midnight">Noite Nexus</option>
       <option value="matte-emerald">Fosco Esmeralda</option>
     </select>
+    <button id="btnStartTour" class="btn" title="Iniciar tour guiado passo a passo">🧭 Tour</button>
     <button id="btnOpenFeedback" class="btn" title="Avaliar aplicativo e enviar comentários">★ Avaliar</button>
     <button id="dayNightBtn" class="btn" title="Alternar Dia / Noite">☀ / ☾</button>
     <span id="statusChip" class="user-pill" title="Plano ativo e selo de verificação">
@@ -309,6 +310,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
             <div class="row">
               <button id="btnCheckUpdate" class="btn primary">Verificar agora</button>
               <button id="btnToggleAuto" class="btn">Alternar automático</button>
+              <button id="btnCreateShortcuts" class="btn">Criar atalhos (Área de Trabalho + Menu Iniciar)</button>
             </div>
             <div id="updateNote" class="note">Pronto.</div>
           </div>
@@ -454,6 +456,21 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <button id="btnSaveFeedback" class="btn primary" type="button">Salvar avaliação</button>
     </div>
     <div id="fbNote" class="note">Suas avaliações ficam registradas localmente com opção de envio ao Nexus.</div>
+  </div>
+</div>
+
+<!-- INTERACTIVE GUIDED TOUR MODAL -->
+<div id="tourModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Tour Guiado Desktop Control Nexus">
+  <div class="modal-card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <h3 id="tourTitle" style="margin:0">🧭 Tour Guiado (1/5)</h3>
+      <button id="btnCloseTour" class="btn" type="button">✕</button>
+    </div>
+    <p id="tourBody" class="sub" style="line-height:1.5;margin:10px 0 14px"></p>
+    <div class="row" style="justify-content:space-between">
+      <button id="btnTourPrev" class="btn" type="button">← Anterior</button>
+      <button id="btnTourNext" class="btn primary" type="button">Próximo →</button>
+    </div>
   </div>
 </div>
 
@@ -614,6 +631,34 @@ $('btnToggleAuto').addEventListener('click',async()=>{
   const next=!(currentState?.status?.auto_update?.enabled);
   await api('toggle-auto',{enabled:next});refresh();
 });
+$('btnCreateShortcuts').addEventListener('click',async()=>{
+  try{
+    const r=await api('create-shortcuts',{start_menu:true,desktop:true});
+    $('updateNote').className='note ok';
+    $('updateNote').textContent='Atalhos criados com sucesso no Menu Iniciar e na Área de Trabalho ('+Object.keys(r.created||{}).join(', ')+').';
+  }catch(e){$('updateNote').className='note err';$('updateNote').textContent=e.message}
+});
+
+const TOUR_STEPS=[
+  {view:'overview',title:'1/5 · Proteção de Pastas',body:'Escolha uma pasta de trabalho específica (ex.: Documentos ou D:\\Projetos). Por segurança, o Desktop Control Nexus bloqueia o disco C:\\ inteiro e arquivos secretos (.env, chaves).'},
+  {view:'overview',title:'2/5 · Conectar às suas IAs (MCP)',body:'Clique no botão da sua IA (Antigravity, Codex, Copilot ou VS Code) para registrar automaticamente, ou use "Copiar código de conexão (JSON MCP)" para colar em Claude Desktop, Cursor ou Windsurf.'},
+  {view:'education',title:'3/5 · Educação & Painel do Professor',body:'Estudantes e professores de universidades públicas com e-mail institucional têm Plano Pro 100% Grátis + 30% OFF no Ultra. Professores podem gerenciar turmas de até 30 alunos com status Online/Offline.'},
+  {view:'updates',title:'4/5 · Atualização em Camadas & Atalhos',body:'As atualizações são verificadas em múltiplas camadas com SHA-256 e rollback automático. Você também pode criar atalhos no Menu Iniciar e na Área de Trabalho com 1 clique.'},
+  {view:'plans',title:'5/5 · Planos & Avaliação Global ★',body:'Compare os 4 planos (Free, Pro, Ultra e Empresas) e clique em "★ Avaliar" no topo de qualquer tela para enviar sua nota e comentários sanitizados.'}
+];
+let tourIdx=0;
+function renderTour(){
+  const s=TOUR_STEPS[tourIdx];
+  showView(s.view);
+  $('tourTitle').textContent='🧭 Tour Guiado ('+s.title+')';
+  $('tourBody').textContent=s.body;
+  $('btnTourPrev').disabled=(tourIdx===0);
+  $('btnTourNext').textContent=(tourIdx===TOUR_STEPS.length-1)?'Concluir ✓':'Próximo →';
+}
+$('btnStartTour').addEventListener('click',()=>{tourIdx=0;renderTour();$('tourModal').classList.remove('hidden')});
+$('btnCloseTour').addEventListener('click',()=>$('tourModal').classList.add('hidden'));
+$('btnTourPrev').addEventListener('click',()=>{if(tourIdx>0){tourIdx--;renderTour()}});
+$('btnTourNext').addEventListener('click',()=>{if(tourIdx<TOUR_STEPS.length-1){tourIdx++;renderTour()}else{$('tourModal').classList.add('hidden')}});
 $('btnRollback').addEventListener('click',async()=>{
   if(!confirm('Restaurar a versão anterior do executável local?')) return;
   try{await api('rollback',{confirmed:true});$('whatsNewBox').textContent='Versão anterior restaurada com sucesso.'}
@@ -846,6 +891,17 @@ def make_ui_server(
                 if p == prefix + 'api/toggle-auto':
                     upd = AutoUpdater(app_dir, VERSION)
                     return self.emit(200, upd.set_enabled(bool(d.get('enabled', True))))
+                if p == prefix + 'api/create-shortcuts':
+                    import desktop_control as dc_mod
+                    exe_target = Path(sys.executable) if getattr(sys, 'frozen', False) else (Path(__file__).parent / 'dist' / 'DesktopControlNexus.exe')
+                    if not exe_target.is_file():
+                        exe_target = Path(sys.executable)
+                    created = dc_mod.create_windows_shortcuts(
+                        exe_target,
+                        start_menu=bool(d.get('start_menu', True)),
+                        desktop=bool(d.get('desktop', True)),
+                    )
+                    return self.emit(200, {'ok': True, 'created': created})
                 if p == prefix + 'api/rollback':
                     rollback_fn(app_dir / 'DesktopControlNexus.exe', confirmed=True)
                     return self.emit(200, {'ok': True})

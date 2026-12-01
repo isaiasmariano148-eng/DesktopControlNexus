@@ -375,7 +375,54 @@ def install_exe(confirmed: bool = False) -> str:
     src = Path(sys.executable)
     if src.resolve() != target.resolve():
         install_candidate(src, target, confirmed=confirmed)
+    try:
+        create_windows_shortcuts(target, start_menu=True, desktop=False)
+    except Exception:
+        pass
     return str(target)
+
+
+def create_windows_shortcuts(
+    exe_path: str | Path,
+    *,
+    start_menu: bool = True,
+    desktop: bool = True,
+) -> dict[str, str]:
+    """Create Windows Start Menu and/or Desktop .lnk shortcuts pointing to DesktopControlNexus.exe."""
+    created: dict[str, str] = {}
+    if os.name != 'nt':
+        return created
+    target_exe = str(Path(exe_path).resolve())
+    workdir = str(Path(target_exe).parent)
+    targets: list[tuple[str, Path]] = []
+    if start_menu:
+        sm_base = Path(os.environ.get('APPDATA', str(Path.home() / 'AppData' / 'Roaming'))) / 'Microsoft' / 'Windows' / 'Start Menu' / 'Programs'
+        targets.append(('start_menu', sm_base / 'Desktop Control Nexus.lnk'))
+    if desktop:
+        targets.append(('desktop', Path.home() / 'Desktop' / 'Desktop Control Nexus.lnk'))
+    for kind, lnk_path in targets:
+        try:
+            lnk_path.parent.mkdir(parents=True, exist_ok=True)
+            ps_script = (
+                "$ws = New-Object -ComObject WScript.Shell; "
+                f"$sc = $ws.CreateShortcut({json.dumps(str(lnk_path))}); "
+                f"$sc.TargetPath = {json.dumps(target_exe)}; "
+                f"$sc.WorkingDirectory = {json.dumps(workdir)}; "
+                "$sc.Description = 'Desktop Control Nexus — Zero-Telemetry Windows MCP'; "
+                f"$sc.IconLocation = {json.dumps(target_exe + ',0')}; "
+                "$sc.Save()"
+            )
+            r = subprocess.run(
+                ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', ps_script],
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            if r.returncode == 0 and lnk_path.is_file():
+                created[kind] = str(lnk_path)
+        except Exception:
+            continue
+    return created
 
 
 def register(client: str) -> None:

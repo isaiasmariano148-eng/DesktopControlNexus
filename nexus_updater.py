@@ -29,6 +29,7 @@ from nexus_entitlement import EntitlementDenied, no_links
 
 PUBLIC_REPO = 'https://github.com/isaiasmariano148-eng/DesktopControlNexus'
 RELEASE_API = 'https://api.github.com/repos/isaiasmariano148-eng/DesktopControlNexus/releases?per_page=20'
+FALLBACK_MANIFEST_URL = 'https://raw.githubusercontent.com/isaiasmariano148-eng/DesktopControlNexus/main/server.json'
 ALLOWED_DOWNLOAD_PREFIX = PUBLIC_REPO + '/releases/download/'
 CHECK_INTERVAL_SECONDS = 6 * 3600
 MAX_EXE_BYTES = 64 * 1024 * 1024  # 64 MiB safety ceiling
@@ -135,18 +136,54 @@ def select_verified_release(releases: Any, current: str, *, include_prerelease: 
     return best
 
 
-def fetch_latest_release(current: str, *, include_prerelease: bool = False, timeout: int = 10) -> dict[str, Any] | None:
+def _fetch_fallback_manifest_release(current: str, *, timeout: int = 10) -> dict[str, Any] | None:
+    """Layer-2 redundant update check via official raw server.json when GitHub API is rate-limited."""
     req = urllib.request.Request(
-        RELEASE_API,
-        headers={'User-Agent': f'DesktopControlNexus/{current}', 'Accept': 'application/vnd.github+json'},
+        FALLBACK_MANIFEST_URL,
+        headers={'User-Agent': f'DesktopControlNexus/{current}'},
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        if resp.geturl() != RELEASE_API:
-            raise UpdateDenied('Unexpected redirect from release API')
-        raw = resp.read(1_048_577)
-    if len(raw) > 1_048_576:
-        raise UpdateDenied('Release catalog response too large')
-    candidate = select_verified_release(json.loads(raw), current, include_prerelease=include_prerelease)
+        if resp.geturl() != FALLBACK_MANIFEST_URL:
+            raise UpdateDenied('Unexpected redirect from fallback manifest')
+        raw = resp.read(65537)
+    if len(raw) > 65536:
+        raise UpdateDenied('Fallback manifest too large')
+    manifest = json.loads(raw)
+    ver = manifest.get('version') if isinstance(manifest, dict) else None
+    if not isinstance(ver, str) or version_tuple(ver) <= version_tuple(current):
+        return None
+    tag = f'v{ver}'
+    return {
+        'version': ver,
+        'tag': tag,
+        'page': f'{PUBLIC_REPO}/releases/tag/{tag}',
+        'download_url': f'{PUBLIC_REPO}/releases/download/{tag}/DesktopControlNexus.exe',
+        'sha256': None,
+        'sha256sums_url': f'{PUBLIC_REPO}/releases/download/{tag}/SHA256SUMS.txt',
+        'prerelease': False,
+        'published_at': None,
+        'changelog': f'Nova versão v{ver} disponível via camada redundante de verificação.',
+        'source_layer': 'layer2_manifest_fallback',
+    }
+
+
+def fetch_latest_release(current: str, *, include_prerelease: bool = False, timeout: int = 10) -> dict[str, Any] | None:
+    candidate: dict[str, Any] | None = None
+    try:
+        req = urllib.request.Request(
+            RELEASE_API,
+            headers={'User-Agent': f'DesktopControlNexus/{current}', 'Accept': 'application/vnd.github+json'},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if resp.geturl() != RELEASE_API:
+                raise UpdateDenied('Unexpected redirect from release API')
+            raw = resp.read(1_048_577)
+        if len(raw) > 1_048_576:
+            raise UpdateDenied('Release catalog response too large')
+        candidate = select_verified_release(json.loads(raw), current, include_prerelease=include_prerelease)
+    except Exception:
+        # Layer-2 fallback when GitHub Releases API returns rate-limit (403) or transient error
+        candidate = _fetch_fallback_manifest_release(current, timeout=timeout)
     if candidate and not candidate['sha256'] and candidate.get('sha256sums_url'):
         sums_req = urllib.request.Request(
             candidate['sha256sums_url'],
