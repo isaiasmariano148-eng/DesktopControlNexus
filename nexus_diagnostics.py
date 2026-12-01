@@ -161,3 +161,73 @@ def save_local_report(app_dir: Path, report: dict[str, Any]) -> Path:
         f.flush()
         os.fsync(f.fileno())
     return target
+
+
+def save_app_feedback(
+    app_dir: Path,
+    *,
+    rating: int,
+    positives: str,
+    negatives: str,
+    edition: str,
+    version: str,
+    now: int | None = None,
+) -> dict[str, Any]:
+    """Save sanitized 1-5 star user review (positives + negatives) locally with optional GitHub URL."""
+    stars = int(rating)
+    if not 1 <= stars <= 5:
+        raise EntitlementDenied('Rating must be between 1 and 5 stars')
+    clean_pos = sanitize_text(positives, 600)
+    clean_neg = sanitize_text(negatives, 600)
+    if not clean_pos and not clean_neg:
+        raise EntitlementDenied('Write at least one positive or negative observation')
+    ts = int(time.time() if now is None else now)
+    receipt_id = f"rev-{ts}-{secrets.token_hex(4)}"
+    entry = {
+        'schema': 1,
+        'receipt_id': receipt_id,
+        'created_at': ts,
+        'version': str(version)[:32],
+        'edition': str(edition)[:32],
+        'rating': stars,
+        'positives': clean_pos,
+        'negatives': clean_neg,
+    }
+    folder = no_links(Path(app_dir) / 'feedback_reviews')
+    folder.mkdir(parents=True, exist_ok=True)
+    log_path = no_links(folder / 'reviews.jsonl')
+    with log_path.open('a', encoding='utf8') as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + '\n')
+        f.flush()
+        os.fsync(f.fileno())
+
+    stars_bar = '★' * stars + '☆' * (5 - stars)
+    params = urllib.parse.urlencode({
+        'title': f'[Avaliação {stars}/5] Desktop Control Nexus v{entry["version"]}'[:180],
+        'labels': 'enhancement',
+        'body': (
+            f"### Avaliação do Usuário: {stars_bar} ({stars}/5)\n"
+            f"- **Versão:** `{entry['version']}` · **Edição:** `{entry['edition']}` · **Recibo:** `{receipt_id}`\n\n"
+            f"#### Pontos Positivos\n{clean_pos or '_Não informado_'}\n\n"
+            f"#### Pontos Negativos / Melhorias\n{clean_neg or '_Não informado_'}\n"
+        )[:3200],
+    })
+    return {**entry, 'github_feedback_url': f'{PUBLIC_ISSUES_NEW_URL}?{params}'}
+
+
+def list_app_feedback(app_dir: Path, limit: int = 15) -> list[dict[str, Any]]:
+    log_path = no_links(Path(app_dir) / 'feedback_reviews' / 'reviews.jsonl')
+    if not log_path.is_file():
+        return []
+    lines = log_path.read_text(encoding='utf8').splitlines()
+    items: list[dict[str, Any]] = []
+    for line in reversed(lines):
+        if not line.strip():
+            continue
+        try:
+            items.append(json.loads(line))
+        except ValueError:
+            continue
+        if len(items) >= max(1, min(int(limit), 50)):
+            break
+    return items

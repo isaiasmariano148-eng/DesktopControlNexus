@@ -10,6 +10,7 @@ Strictly separates:
 """
 from __future__ import annotations
 
+import difflib
 import hashlib
 import hmac
 import json
@@ -55,6 +56,11 @@ MAX_CLASSROOM_SEATS = 30
 MAX_ACTIVE_CLASSROOMS_PER_TEACHER = 3
 MAX_EDUCATION_TTL_DAYS = 180
 ULTRA_EDUCATION_DISCOUNT_PCT = 30
+MAX_CLASSROOM_CHURN_24H = 5
+STUDENT_REJOIN_COOLDOWN_SECONDS = 86400
+MAX_STUDENT_REJOINS_PER_SEMESTER = 2
+ONLINE_PRESENCE_WINDOW_SECONDS = 300
+MAX_ANNOUNCEMENT_LEN = 280
 
 CONSUMER_EMAIL_DOMAINS = frozenset((
     'gmail.com', 'googlemail.com', 'hotmail.com', 'hotmail.com.br',
@@ -485,8 +491,45 @@ def verify_classroom_invite(record: dict[str, Any], secret: str, now: int | None
     return dict(body)
 
 
+def canonical_student_key(student_id: str) -> str:
+    """Normalize student identifier/email to block +alias and dot-trick seat duplication."""
+    clean = str(student_id or '').strip().lower()
+    if not clean or len(clean) > 128 or any(c.isspace() for c in clean):
+        raise EntitlementDenied('Invalid student_id')
+    if '@' in clean:
+        local, domain = clean.rsplit('@', 1)
+        local = local.split('+', 1)[0].replace('.', '')
+        return f'{local}@{domain}'
+    return clean
+
+
+def _strip_trailing_digits(value: str) -> str:
+    base = value.split('@', 1)[0]
+    return re.sub(r'[._\-0-9]+$', '', base) or base
+
+
+def _check_similarity_abuse(existing_keys: list[str], candidate_key: str) -> None:
+    """Detect synthetic burst accounts (e.g. aluno1/aluno2/aluno3 or >=0.88 near-identical local-parts)."""
+    cand_local = candidate_key.split('@', 1)[0]
+    cand_stem = _strip_trailing_digits(candidate_key)
+    same_stem = 0
+    very_similar = 0
+    for key in existing_keys:
+        if key == candidate_key:
+            continue
+        other_local = key.split('@', 1)[0]
+        if len(cand_stem) >= 3 and _strip_trailing_digits(key) == cand_stem:
+            same_stem += 1
+        elif len(cand_local) >= 5 and difflib.SequenceMatcher(None, cand_local, other_local).ratio() >= 0.88:
+            very_similar += 1
+    if same_stem >= 3 or very_similar >= 3:
+        raise EntitlementDenied(
+            'Anti-abuse guard: suspicious sequential or near-duplicate student identities detected'
+        )
+
+
 class ClassroomSeatStore:
-    """Local WAL SQLite store enforcing teacher classroom seat limits (<=30 seats) and revocations."""
+    """Local WAL SQLite store enforcing teacher classroom seat limits (<=30), anti-abuse, presence, and revocations."""
 
     def __init__(self, db_path: Path):
         self.db_path = no_links(db_path)
@@ -503,21 +546,120 @@ class ClassroomSeatStore:
             )
             conn.execute(
                 """
+                CREATE TABLE IF NOT EXISTS classroom_meta(
+                    classroom_id TEXT PRIMARY KEY,
+                    classroom_name TEXT NOT NULL,
+                    teacher_email_sha256 TEXT NOT NULL,
+                    institution_domain TEXT NOT NULL,
+                    workspace_folder TEXT,
+                    max_seats INTEGER NOT NULL DEFAULT 30,
+                    updated_at INTEGER NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
                 CREATE TABLE IF NOT EXISTS classroom_seats(
                     classroom_id TEXT NOT NULL,
                     student_id TEXT NOT NULL,
+                    display_label TEXT NOT NULL DEFAULT '',
+                    status TEXT NOT NULL DEFAULT 'active',
                     redeemed_at INTEGER NOT NULL,
+                    last_seen_at INTEGER NOT NULL DEFAULT 0,
                     expires_at INTEGER NOT NULL,
+                    revoked_at INTEGER,
+                    rejoin_count INTEGER NOT NULL DEFAULT 0,
                     PRIMARY KEY(classroom_id, student_id)
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS classroom_churn_log(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    classroom_id TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    student_id TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS classroom_announcements(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    classroom_id TEXT NOT NULL,
+                    author_label TEXT NOT NULL,
+                    message TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                )
+                """
+            )
+            # Safe schema migration for existing v1.2.0 SQLite files
+            cols = {r[1] for r in conn.execute('PRAGMA table_info(classroom_seats)').fetchall()}
+            for col_name, col_def in (
+                ('display_label', "TEXT NOT NULL DEFAULT ''"),
+                ('status', "TEXT NOT NULL DEFAULT 'active'"),
+                ('last_seen_at', 'INTEGER NOT NULL DEFAULT 0'),
+                ('revoked_at', 'INTEGER'),
+                ('rejoin_count', 'INTEGER NOT NULL DEFAULT 0'),
+            ):
+                if col_name not in cols:
+                    conn.execute(f'ALTER TABLE classroom_seats ADD COLUMN {col_name} {col_def}')
             conn.commit()
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path), timeout=10, isolation_level=None)
         conn.execute('PRAGMA busy_timeout=10000')
         return conn
+
+    def save_classroom_meta(
+        self,
+        *,
+        classroom_id: str,
+        classroom_name: str,
+        teacher_email: str,
+        workspace_folder: str | Path | None = None,
+        max_seats: int = MAX_CLASSROOM_SEATS,
+        now: int | None = None,
+    ) -> dict[str, Any]:
+        academic = verify_academic_email(teacher_email)
+        if not academic['eligible']:
+            raise EntitlementDenied('Verified institutional teacher email required')
+        if not re.fullmatch(r'[A-Za-z0-9_-]{4,48}', str(classroom_id or '')):
+            raise EntitlementDenied('Invalid classroom_id')
+        clean_name = str(classroom_name or '').strip()
+        if not clean_name or len(clean_name) > 80:
+            raise EntitlementDenied('Invalid classroom_name')
+        seats = int(max_seats)
+        if not 1 <= seats <= MAX_CLASSROOM_SEATS:
+            raise EntitlementDenied(f'Classroom seat limit must be 1..{MAX_CLASSROOM_SEATS}')
+        resolved_ws: str | None = None
+        if workspace_folder:
+            resolved_ws = str(validate_project_root(Path(workspace_folder), owner_mode=False))
+        ts = int(time.time() if now is None else now)
+        with closing(self._connect()) as conn:
+            conn.execute(
+                """
+                INSERT INTO classroom_meta(classroom_id, classroom_name, teacher_email_sha256, institution_domain, workspace_folder, max_seats, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(classroom_id) DO UPDATE SET
+                  classroom_name=excluded.classroom_name,
+                  workspace_folder=excluded.workspace_folder,
+                  max_seats=excluded.max_seats,
+                  updated_at=excluded.updated_at
+                """,
+                (classroom_id, clean_name, academic['email_sha256'], academic['domain'], resolved_ws, seats, ts),
+            )
+            conn.commit()
+        return {
+            'classroom_id': classroom_id,
+            'classroom_name': clean_name,
+            'institution_domain': academic['domain'],
+            'workspace_folder': resolved_ws,
+            'max_seats': seats,
+            'updated_at': ts,
+        }
 
     def revoke_classroom(self, classroom_id: str, now: int | None = None) -> None:
         ts = int(time.time() if now is None else now)
@@ -528,18 +670,156 @@ class ClassroomSeatStore:
             )
             conn.commit()
 
+    def revoke_student(self, classroom_id: str, student_id: str, now: int | None = None) -> dict[str, Any]:
+        ts = int(time.time() if now is None else now)
+        key = canonical_student_key(student_id)
+        with closing(self._connect()) as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            try:
+                churn_24h = conn.execute(
+                    'SELECT COUNT(*) FROM classroom_churn_log WHERE classroom_id=? AND created_at > ?',
+                    (classroom_id, ts - 86400),
+                ).fetchone()[0]
+                if int(churn_24h) >= MAX_CLASSROOM_CHURN_24H:
+                    conn.rollback()
+                    raise EntitlementDenied(
+                        f'Anti-churn limit reached ({MAX_CLASSROOM_CHURN_24H} revocations per 24h); try again later'
+                    )
+                row = conn.execute(
+                    'SELECT status FROM classroom_seats WHERE classroom_id=? AND student_id=?',
+                    (classroom_id, key),
+                ).fetchone()
+                if row is None or row[0] == 'revoked':
+                    conn.rollback()
+                    raise EntitlementDenied('Active student seat not found in classroom')
+                conn.execute(
+                    "UPDATE classroom_seats SET status='revoked', revoked_at=? WHERE classroom_id=? AND student_id=?",
+                    (ts, classroom_id, key),
+                )
+                conn.execute(
+                    'INSERT INTO classroom_churn_log(classroom_id, action, student_id, created_at) VALUES (?, ?, ?, ?)',
+                    (classroom_id, 'revoke', key, ts),
+                )
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+        return {'classroom_id': classroom_id, 'student_id': key, 'status': 'revoked', 'revoked_at': ts}
+
+    def heartbeat_seat(self, classroom_id: str, student_id: str, now: int | None = None) -> dict[str, Any]:
+        ts = int(time.time() if now is None else now)
+        key = canonical_student_key(student_id)
+        with closing(self._connect()) as conn:
+            cur = conn.execute(
+                "UPDATE classroom_seats SET last_seen_at=? WHERE classroom_id=? AND student_id=? AND status='active' AND expires_at > ?",
+                (ts, classroom_id, key, ts),
+            )
+            conn.commit()
+            if cur.rowcount == 0:
+                raise EntitlementDenied('Active student seat not found for presence update')
+        return {'classroom_id': classroom_id, 'student_id': key, 'online': True, 'last_seen_at': ts}
+
+    def post_announcement(
+        self, classroom_id: str, message: str, *, author_label: str = 'Professor', now: int | None = None
+    ) -> dict[str, Any]:
+        ts = int(time.time() if now is None else now)
+        clean_msg = str(message or '').strip()
+        if not clean_msg or len(clean_msg) > MAX_ANNOUNCEMENT_LEN:
+            raise EntitlementDenied(f'Announcement must be 1..{MAX_ANNOUNCEMENT_LEN} characters')
+        clean_author = str(author_label or 'Professor').strip()[:48] or 'Professor'
+        with closing(self._connect()) as conn:
+            cur = conn.execute(
+                'INSERT INTO classroom_announcements(classroom_id, author_label, message, created_at) VALUES (?, ?, ?, ?)',
+                (classroom_id, clean_author, clean_msg, ts),
+            )
+            conn.commit()
+            ann_id = int(cur.lastrowid)
+        return {'id': ann_id, 'classroom_id': classroom_id, 'author_label': clean_author, 'message': clean_msg, 'created_at': ts}
+
+    def list_announcements(self, classroom_id: str, limit: int = 10) -> list[dict[str, Any]]:
+        safe_limit = max(1, min(int(limit), 30))
+        with closing(self._connect()) as conn:
+            rows = conn.execute(
+                'SELECT id, author_label, message, created_at FROM classroom_announcements WHERE classroom_id=? ORDER BY id DESC LIMIT ?',
+                (classroom_id, safe_limit),
+            ).fetchall()
+        return [{'id': r[0], 'author_label': r[1], 'message': r[2], 'created_at': r[3]} for r in rows]
+
+    def list_classroom_members(self, classroom_id: str, now: int | None = None) -> list[dict[str, Any]]:
+        ts = int(time.time() if now is None else now)
+        with closing(self._connect()) as conn:
+            rows = conn.execute(
+                """
+                SELECT student_id, display_label, status, redeemed_at, last_seen_at, expires_at, revoked_at, rejoin_count
+                FROM classroom_seats
+                WHERE classroom_id=?
+                ORDER BY redeemed_at ASC
+                """,
+                (classroom_id,),
+            ).fetchall()
+        items = []
+        for sid, label, st, redeemed, seen, exp, rev, rejoins in rows:
+            is_active = (st == 'active') and (exp > ts)
+            online = is_active and seen > 0 and (ts - seen) <= ONLINE_PRESENCE_WINDOW_SECONDS
+            items.append({
+                'student_id': sid,
+                'display_label': label or sid,
+                'status': 'active' if is_active else ('revoked' if st == 'revoked' else 'expired'),
+                'online': online,
+                'redeemed_at': redeemed,
+                'last_seen_at': seen,
+                'expires_at': exp,
+                'revoked_at': rev,
+                'rejoin_count': rejoins,
+            })
+        return items
+
+    def get_classroom_overview(self, classroom_id: str, now: int | None = None) -> dict[str, Any]:
+        ts = int(time.time() if now is None else now)
+        with closing(self._connect()) as conn:
+            meta = conn.execute(
+                'SELECT classroom_name, institution_domain, workspace_folder, max_seats, updated_at FROM classroom_meta WHERE classroom_id=?',
+                (classroom_id,),
+            ).fetchone()
+            rev = conn.execute(
+                'SELECT revoked_at FROM classroom_revocations WHERE classroom_id=?',
+                (classroom_id,),
+            ).fetchone()
+            churn_24h = conn.execute(
+                'SELECT COUNT(*) FROM classroom_churn_log WHERE classroom_id=? AND created_at > ?',
+                (classroom_id, ts - 86400),
+            ).fetchone()[0]
+        members = self.list_classroom_members(classroom_id, now=ts)
+        active = [m for m in members if m['status'] == 'active']
+        online = [m for m in active if m['online']]
+        return {
+            'classroom_id': classroom_id,
+            'classroom_name': meta[0] if meta else classroom_id,
+            'institution_domain': meta[1] if meta else None,
+            'workspace_folder': meta[2] if meta else None,
+            'max_seats': int(meta[3]) if meta else MAX_CLASSROOM_SEATS,
+            'revoked': rev is not None,
+            'active_seats': len(active),
+            'online_count': len(online),
+            'offline_count': len(active) - len(online),
+            'churn_24h': int(churn_24h),
+            'max_churn_24h': MAX_CLASSROOM_CHURN_24H,
+            'members': members,
+            'announcements': self.list_announcements(classroom_id),
+        }
+
     def redeem_invite(
         self,
         invite_record: dict[str, Any],
         student_id: str,
         secret: str,
         *,
+        display_label: str = '',
         now: int | None = None,
     ) -> dict[str, Any]:
         ts = int(time.time() if now is None else now)
-        clean_student = str(student_id or '').strip()
-        if not clean_student or len(clean_student) > 128:
-            raise EntitlementDenied('Invalid student_id')
+        clean_student = canonical_student_key(student_id)
+        label = str(display_label or student_id or '').strip()[:64]
         invite = verify_classroom_invite(invite_record, secret, now=ts)
         cid = invite['classroom_id']
         max_seats = int(invite['max_seats'])
@@ -557,12 +837,21 @@ class ClassroomSeatStore:
                     raise EntitlementDenied('Classroom has been revoked by teacher')
 
                 existing = conn.execute(
-                    'SELECT redeemed_at FROM classroom_seats WHERE classroom_id=? AND student_id=?',
+                    'SELECT status, revoked_at, rejoin_count FROM classroom_seats WHERE classroom_id=? AND student_id=?',
                     (cid, clean_student),
                 ).fetchone()
+
                 if existing is None:
+                    existing_keys = [
+                        r[0]
+                        for r in conn.execute(
+                            'SELECT student_id FROM classroom_seats WHERE classroom_id=?',
+                            (cid,),
+                        ).fetchall()
+                    ]
+                    _check_similarity_abuse(existing_keys, clean_student)
                     count_row = conn.execute(
-                        'SELECT COUNT(*) FROM classroom_seats WHERE classroom_id=? AND expires_at > ?',
+                        "SELECT COUNT(*) FROM classroom_seats WHERE classroom_id=? AND status='active' AND expires_at > ?",
                         (cid, ts),
                     ).fetchone()
                     active_seats = int(count_row[0]) if count_row else 0
@@ -571,18 +860,48 @@ class ClassroomSeatStore:
                         raise EntitlementDenied(f'Classroom seat limit reached ({max_seats}/{max_seats})')
                     conn.execute(
                         """
-                        INSERT INTO classroom_seats(classroom_id, student_id, redeemed_at, expires_at)
-                        VALUES (?, ?, ?, ?)
+                        INSERT INTO classroom_seats(classroom_id, student_id, display_label, status, redeemed_at, last_seen_at, expires_at, rejoin_count)
+                        VALUES (?, ?, ?, 'active', ?, ?, ?, 0)
                         """,
-                        (cid, clean_student, ts, expires_at),
+                        (cid, clean_student, label, ts, ts, expires_at),
                     )
                     active_seats += 1
                 else:
-                    count_row = conn.execute(
-                        'SELECT COUNT(*) FROM classroom_seats WHERE classroom_id=? AND expires_at > ?',
-                        (cid, ts),
-                    ).fetchone()
-                    active_seats = int(count_row[0]) if count_row else 1
+                    ex_status, ex_revoked_at, ex_rejoins = existing
+                    if ex_status == 'revoked':
+                        if ex_revoked_at and (ts - int(ex_revoked_at)) < STUDENT_REJOIN_COOLDOWN_SECONDS:
+                            conn.rollback()
+                            raise EntitlementDenied('Anti-churn cooldown: revoked student must wait 24h before rejoining')
+                        if int(ex_rejoins) >= MAX_STUDENT_REJOINS_PER_SEMESTER:
+                            conn.rollback()
+                            raise EntitlementDenied('Anti-churn limit: maximum semester rejoins reached for this student')
+                        count_row = conn.execute(
+                            "SELECT COUNT(*) FROM classroom_seats WHERE classroom_id=? AND status='active' AND expires_at > ?",
+                            (cid, ts),
+                        ).fetchone()
+                        active_seats = int(count_row[0]) if count_row else 0
+                        if active_seats >= max_seats:
+                            conn.rollback()
+                            raise EntitlementDenied(f'Classroom seat limit reached ({max_seats}/{max_seats})')
+                        conn.execute(
+                            """
+                            UPDATE classroom_seats
+                            SET status='active', last_seen_at=?, expires_at=?, revoked_at=NULL, rejoin_count=rejoin_count+1
+                            WHERE classroom_id=? AND student_id=?
+                            """,
+                            (ts, expires_at, cid, clean_student),
+                        )
+                        active_seats += 1
+                    else:
+                        conn.execute(
+                            'UPDATE classroom_seats SET last_seen_at=? WHERE classroom_id=? AND student_id=?',
+                            (ts, cid, clean_student),
+                        )
+                        count_row = conn.execute(
+                            "SELECT COUNT(*) FROM classroom_seats WHERE classroom_id=? AND status='active' AND expires_at > ?",
+                            (cid, ts),
+                        ).fetchone()
+                        active_seats = int(count_row[0]) if count_row else 1
                 conn.commit()
             except Exception:
                 conn.rollback()

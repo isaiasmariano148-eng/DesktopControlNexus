@@ -83,6 +83,41 @@ class NexusUITests(unittest.TestCase):
             pg.locator('.topbar-nav [data-view="tools"]').click()
             pg.wait_for_timeout(100)
             self.assertEqual(pg.locator('.tool-item').count(), 24)
+
+            # Verify Education view (Student verified badge + Teacher classroom + Announcement)
+            pg.locator('.topbar-nav [data-view="education"]').click()
+            pg.wait_for_timeout(100)
+            pg.select_option('#eduRole', 'student')
+            pg.fill('#eduEmail', 'maria@ufrj.br')
+            pg.locator('#btnEduVerify').click()
+            pg.wait_for_timeout(200)
+            self.assertIn('Estudante Verificado', pg.locator('#eduBadgeWrap').inner_text())
+
+            pg.select_option('#eduRole', 'teacher')
+            pg.fill('#eduEmail', 'prof.ada@usp.br')
+            pg.locator('#btnEduVerify').click()
+            pg.wait_for_timeout(200)
+            self.assertIn('Professor Verificado', pg.locator('#eduBadgeWrap').inner_text())
+
+            pg.fill('#clsId', 'turma_ui_2026')
+            pg.fill('#clsName', 'Engenharia de Software')
+            pg.fill('#clsFolder', str(self.ws))
+            pg.locator('#btnClsSave').click()
+            pg.wait_for_function("() => document.getElementById('clsNote').textContent.includes('Engenharia de Software')", timeout=5000)
+
+            pg.fill('#clsAnnMsg', 'Aula prática amanhã às 10h.')
+            pg.locator('#btnClsAnn').click()
+            pg.wait_for_function("() => document.getElementById('clsAnnList').textContent.includes('Aula prática')", timeout=5000)
+
+            # Verify Global Feedback Modal (5 stars + positives/negatives)
+            pg.locator('#btnOpenFeedback').click()
+            pg.wait_for_timeout(100)
+            pg.fill('#fbPos', 'Interface leve e rápida')
+            pg.fill('#fbNeg', 'Sem reclamações')
+            pg.locator('#btnSaveFeedback').click()
+            pg.wait_for_function("() => document.getElementById('fbNote').textContent.includes('Avaliação 5/5 salva')", timeout=5000)
+            pg.locator('#btnCloseFeedback').click()
+
             b.close()
         self.assertEqual(errors, [])
 

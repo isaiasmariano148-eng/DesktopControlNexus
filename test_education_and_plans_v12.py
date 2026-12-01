@@ -147,6 +147,83 @@ class EducationAndPlansV12Tests(unittest.TestCase):
         self.assertEqual(data['education']['student']['ultra_upgrade_discount_pct'], ent.ULTRA_EDUCATION_DISCOUNT_PCT)
         self.assertEqual(data['education']['teacher_classroom']['max_seats_per_classroom'], ent.MAX_CLASSROOM_SEATS)
 
+    def test_anti_abuse_alias_similarity_churn_presence_and_feedback(self) -> None:
+        import nexus_diagnostics as diag
+
+        now = int(time.time())
+        invite = ent.issue_classroom_invite(
+            teacher_email='prof.turing@usp.br',
+            classroom_id='turma_seg_2026',
+            classroom_name='Segurança de Sistemas',
+            secret=self.SECRET,
+            max_seats=10,
+            ttl_days=180,
+            now=now,
+        )
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            team_dir = base / 'EquipeSeguranca'
+            team_dir.mkdir()
+            store = ent.ClassroomSeatStore(base / 'classroom.sqlite3')
+            meta = store.save_classroom_meta(
+                classroom_id='turma_seg_2026',
+                classroom_name='Segurança de Sistemas',
+                teacher_email='prof.turing@usp.br',
+                workspace_folder=team_dir,
+                max_seats=10,
+                now=now,
+            )
+            self.assertEqual(meta['workspace_folder'], str(team_dir.resolve()))
+
+            # 1) Alias +tag / dot normalization maps to the exact same canonical seat
+            r1 = store.redeem_invite(invite, 'joao.silva+lab1@usp.br', self.SECRET, now=now + 10)
+            r1_dup = store.redeem_invite(invite, 'joaosilva+lab2@usp.br', self.SECRET, now=now + 20)
+            self.assertEqual(r1['active_seats'], 1)
+            self.assertEqual(r1_dup['active_seats'], 1)
+
+            # 2) Presence Online vs Offline (5-min window)
+            ov_online = store.get_classroom_overview('turma_seg_2026', now=now + 100)
+            self.assertEqual(ov_online['online_count'], 1)
+            ov_offline = store.get_classroom_overview('turma_seg_2026', now=now + 600)
+            self.assertEqual(ov_offline['online_count'], 0)
+            self.assertEqual(ov_offline['offline_count'], 1)
+
+            # 3) Anti-abuse sequential synthetic burst blocked on 4th near-identical ID
+            store.redeem_invite(invite, 'aluno1@usp.br', self.SECRET, now=now + 30)
+            store.redeem_invite(invite, 'aluno2@usp.br', self.SECRET, now=now + 31)
+            store.redeem_invite(invite, 'aluno3@usp.br', self.SECRET, now=now + 32)
+            with self.assertRaises(ent.EntitlementDenied):
+                store.redeem_invite(invite, 'aluno4@usp.br', self.SECRET, now=now + 33)
+
+            # 4) Anti-churn: revoked student cannot rejoin within 24h cooldown
+            store.revoke_student('turma_seg_2026', 'joao.silva@usp.br', now=now + 40)
+            with self.assertRaises(ent.EntitlementDenied):
+                store.redeem_invite(invite, 'joao.silva@usp.br', self.SECRET, now=now + 100)
+
+            # After 24h cooldown, student can rejoin (rejoin_count increments)
+            rejoined = store.redeem_invite(invite, 'joao.silva@usp.br', self.SECRET, now=now + 90000)
+            self.assertGreaterEqual(rejoined['active_seats'], 1)
+
+            # 5) Announcements
+            ann = store.post_announcement('turma_seg_2026', 'Entrega do trabalho sexta às 18h.', now=now + 50)
+            self.assertEqual(ann['message'], 'Entrega do trabalho sexta às 18h.')
+            self.assertEqual(len(store.list_announcements('turma_seg_2026')), 1)
+
+            # 6) Sanitized 1-5 star app feedback (strips personal path & email)
+            fb = diag.save_app_feedback(
+                base,
+                rating=5,
+                positives='Muito rápido em C:\\Users\\isaia\\projeto e interface limpa!',
+                negatives='Sugestão enviada por teste@ufrj.br: adicionar atalho.',
+                edition='edu_student',
+                version='1.2.1',
+                now=now,
+            )
+            self.assertEqual(fb['rating'], 5)
+            self.assertNotIn('isaia', fb['positives'])
+            self.assertNotIn('teste@ufrj.br', fb['negatives'])
+            self.assertEqual(len(diag.list_app_feedback(base)), 1)
+
 
 if __name__ == '__main__':
     unittest.main()

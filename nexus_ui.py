@@ -21,8 +21,23 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from nexus_diagnostics import VALID_CATEGORIES, build_github_issue_url, build_sanitized_report, save_local_report
-from nexus_entitlement import COMMERCIAL_PLANS, FREE_TOOLS, grant_owner_policy, revoke_owner_policy
+from nexus_diagnostics import (
+    VALID_CATEGORIES,
+    build_github_issue_url,
+    build_sanitized_report,
+    list_app_feedback,
+    save_app_feedback,
+    save_local_report,
+)
+from nexus_entitlement import (
+    COMMERCIAL_PLANS,
+    FREE_TOOLS,
+    ClassroomSeatStore,
+    grant_owner_policy,
+    issue_classroom_invite,
+    revoke_owner_policy,
+    verify_academic_email,
+)
 from nexus_remote_core import NexusRemoteCore, VERSION
 from nexus_updater import AutoUpdater
 
@@ -158,6 +173,17 @@ header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg-el
 .field{width:100%;padding:9px 12px;border-radius:9px;border:1px solid var(--edge-hi);background:var(--bg-soft);color:var(--text);margin-bottom:10px}
 .hidden{display:none!important}
 footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;padding-top:14px;border-top:1px solid var(--edge)}
+.verified-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(37,99,235,.16);color:#60a5fa;border:1px solid rgba(59,130,246,.35);margin-bottom:10px}
+.verified-badge.teacher{background:rgba(16,185,129,.16);color:#34d399;border-color:rgba(16,185,129,.35)}
+.presence-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#6b7280}
+.presence-dot.on{background:#10b981;box-shadow:0 0 6px rgba(16,185,129,.7)}
+.member-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border:1px solid var(--edge);border-radius:10px;margin-top:7px;font-size:12px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}
+.modal-backdrop.hidden{display:none}
+.modal-card{width:100%;max-width:480px;background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.stars{display:flex;gap:6px;margin:8px 0 12px}
+.star-btn{font-size:22px;background:transparent;border:1px solid var(--edge);border-radius:8px;padding:4px 10px;cursor:pointer;color:var(--muted)}
+.star-btn.on{color:#f59e0b;border-color:#f59e0b;background:rgba(245,158,11,.12)}
 
 @media(max-width:920px){
   [data-layout="studio"] .shell{grid-template-columns:1fr}
@@ -191,6 +217,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <option value="nexus-midnight">Noite Nexus</option>
       <option value="matte-emerald">Fosco Esmeralda</option>
     </select>
+    <button id="btnOpenFeedback" class="btn" title="Avaliar aplicativo e enviar comentários">★ Avaliar</button>
     <button id="dayNightBtn" class="btn" title="Alternar Dia / Noite">☀ / ☾</button>
     <span id="statusChip" class="status-chip"><i class="dot"></i><span>Verificando…</span></span>
   </div>
@@ -205,6 +232,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
   <div class="topbar-nav">
     <button class="nav-btn active" data-view="overview">Painel</button>
     <button class="nav-btn" data-view="tools">24 Ferramentas</button>
+    <button class="nav-btn" data-view="education">Educação &amp; Equipe</button>
     <button class="nav-btn" data-view="updates">Atualizações</button>
     <button class="nav-btn" data-view="support">Relatar Erro</button>
     <button class="nav-btn" data-view="plans">Planos</button>
@@ -215,10 +243,11 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <div class="side-title">Controle Local</div>
       <button class="nav-btn active" data-view="overview">Painel Principal</button>
       <button class="nav-btn" data-view="tools">Catálogo (24 Ferramentas)</button>
+      <button class="nav-btn" data-view="education">Educação &amp; Turmas</button>
       <button class="nav-btn" data-view="updates">Atualizações &amp; Novidades</button>
       <div class="side-title">Qualidade &amp; Planos</div>
       <button class="nav-btn" data-view="support">Relatar Erro / Suporte</button>
-      <button class="nav-btn" data-view="plans">Planos Free / Pro</button>
+      <button class="nav-btn" data-view="plans">Planos Free / Pro / Ultra</button>
     </aside>
 
     <main>
@@ -295,6 +324,46 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
         </div>
       </section>
 
+      <!-- VIEW: EDUCATION -->
+      <section id="view-education" class="view hidden">
+        <div class="bento-grid">
+          <div class="card">
+            <h3>Programa Nexus Education (Universidades Públicas &amp; IFs)</h3>
+            <p class="sub">Estudantes e professores com e-mail institucional verificado ganham <strong>Plano Pro 100% Grátis</strong> (renovável a cada 180 dias) + <strong>30% OFF no Ultra</strong>.</p>
+            <div id="eduBadgeWrap"></div>
+            <select id="eduRole" class="field">
+              <option value="student">Sou Estudante (Acesso Pro Grátis)</option>
+              <option value="teacher">Sou Professor (Pro Grátis + Gestão de Turma até 30 alunos)</option>
+            </select>
+            <input id="eduEmail" class="field" maxlength="180" placeholder="Seu e-mail institucional (ex: nome@ufrj.br, prof@usp.br, aluno@ifsp.edu.br)">
+            <div class="row">
+              <button id="btnEduVerify" class="btn primary">Verificar e-mail institucional</button>
+            </div>
+            <div id="eduNote" class="note">Validação 100% local com hash SHA-256 (zero telemetria). Provedores comuns (Gmail/Outlook) são bloqueados.</div>
+          </div>
+
+          <div class="card" id="teacherPanelCard">
+            <h3>Painel do Professor · Equipe &amp; Turma (até 30 alunos)</h3>
+            <p class="sub">Modelo Canva Education: nomeie a equipe, defina a pasta de salvamento da turma, acompanhe quem está online/offline e revogue convites com proteção anti-abuso.</p>
+            <input id="clsId" class="field" maxlength="48" placeholder="Código da turma (ex: turma_algoritmos_2026)">
+            <input id="clsName" class="field" maxlength="80" placeholder="Nome da equipe / turma (ex: Algoritmos I — UFRJ)">
+            <input id="clsFolder" class="field" maxlength="260" placeholder="Pasta de salvamento da equipe (opcional, ex: D:\Turmas\Algoritmos)">
+            <div class="row">
+              <button id="btnClsSave" class="btn primary">Salvar equipe &amp; gerar convite</button>
+              <button id="btnClsRefresh" class="btn">Atualizar presença</button>
+              <button id="btnClsRevokeAll" class="btn danger">Revogar turma</button>
+            </div>
+            <div id="clsNote" class="note">Verifique um e-mail institucional de professor para criar ou gerenciar turmas.</div>
+            <div id="clsMembers"></div>
+            <div style="margin-top:12px">
+              <input id="clsAnnMsg" class="field" maxlength="280" placeholder="Aviso curto para a turma (máx. 280 caracteres)...">
+              <button id="btnClsAnn" class="btn">Publicar aviso na turma</button>
+              <div id="clsAnnList" class="note" style="margin-top:8px">Nenhum aviso publicado ainda.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- VIEW: UPDATES -->
       <section id="view-updates" class="view hidden">
         <div class="card">
@@ -353,6 +422,30 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
   </div>
 </div>
 
+<!-- GLOBAL FEEDBACK / RATING MODAL -->
+<div id="feedbackModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Avaliar Desktop Control Nexus">
+  <div class="modal-card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <h3 style="margin:0">Avaliar Aplicativo &amp; Comentários</h3>
+      <button id="btnCloseFeedback" class="btn" type="button">✕</button>
+    </div>
+    <p class="sub">Dê sua nota e diga o que achou positivo ou negativo. Caminhos pessoais e e-mails são removidos automaticamente.</p>
+    <div class="stars" id="starRow">
+      <button type="button" class="star-btn on" data-star="1">★</button>
+      <button type="button" class="star-btn on" data-star="2">★</button>
+      <button type="button" class="star-btn on" data-star="3">★</button>
+      <button type="button" class="star-btn on" data-star="4">★</button>
+      <button type="button" class="star-btn on" data-star="5">★</button>
+    </div>
+    <textarea id="fbPos" class="field" rows="2" maxlength="600" placeholder="O que você mais gostou (pontos positivos)..."></textarea>
+    <textarea id="fbNeg" class="field" rows="2" maxlength="600" placeholder="O que pode melhorar ou reclamações (pontos negativos)..."></textarea>
+    <div class="row">
+      <button id="btnSaveFeedback" class="btn primary" type="button">Salvar avaliação</button>
+    </div>
+    <div id="fbNote" class="note">Suas avaliações ficam registradas localmente com opção de envio ao Nexus.</div>
+  </div>
+</div>
+
 <script nonce="__NONCE__">
 const TOKEN='__TOKEN__';
 const $=id=>document.getElementById(id);
@@ -403,17 +496,18 @@ function renderTools(filter=''){
 }
 
 const PLAN_DATA={
-  BR:{sym:'R$ ',proM:'14,90',proY:'119,00',proEq:'R$ 9,91/mês',bizM:'39,90',bizY:'349,00'},
-  US:{sym:'US$ ',proM:'4.90',proY:'39.00',proEq:'US$ 3.25/mo',bizM:'14.90',bizY:'129.00'},
-  EUR_ZONE:{sym:'€ ',proM:'4.50',proY:'36.00',proEq:'€ 3.00/mo',bizM:'13.90',bizY:'119.00'}
+  BR:{sym:'R$ ',proM:'14,90',proY:'119,00',proEq:'R$ 9,91/mês',ultM:'29,90',ultEdu:'20,90',bizM:'49,90',bizY:'449,00'},
+  US:{sym:'US$ ',proM:'4.90',proY:'39.00',proEq:'US$ 3.25/mo',ultM:'9.90',ultEdu:'6.90',bizM:'16.90',bizY:'149.00'},
+  EUR_ZONE:{sym:'€ ',proM:'4.50',proY:'36.00',proEq:'€ 3.00/mo',ultM:'9.50',ultEdu:'6.65',bizM:'15.90',bizY:'139.00'}
 };
 
 function renderPlans(){
   const m=PLAN_DATA[market]||PLAN_DATA.BR;
   const items=[
     {name:'Free Local',price:m.sym+'0',sub:'Permanente · Sem cartão',ops:'15.000 ops/mês · 14 ferramentas (leitura, regex, documentos, diagnóstico)',feat:false},
-    {name:'Pro',price:m.sym+m.proM+'/mês',sub:'ou '+m.sym+m.proY+'/ano ('+m.proEq+' · 33% OFF)',ops:'100.000 ops/mês · 24 ferramentas completas + edição SHA-256 + processos + 7 dias grátis',feat:true},
-    {name:'Business',price:m.sym+m.bizM+'/mês',sub:'ou '+m.sym+m.bizY+'/ano',ops:'300.000 ops/mês · 24 ferramentas + recibos multi-dispositivo + fila prioritária',feat:false}
+    {name:'Pro · 🎓 Grátis p/ Estudantes & Profs',price:m.sym+m.proM+'/mês',sub:'ou '+m.sym+m.proY+'/ano ('+m.proEq+') · R$ 0 p/ univ. públicas',ops:'100.000 ops/mês · 24 ferramentas + edição SHA-256 + turmas até 30 alunos (prof.)',feat:true},
+    {name:'Ultra (Uso Intensivo)',price:m.sym+m.ultM+'/mês',sub:'🎓 Estudantes: '+m.sym+m.ultEdu+'/mês (30% OFF)',ops:'350.000 ops/mês · 24 ferramentas + até 12 sessões paralelas + multi-root ilimitado',feat:false},
+    {name:'Empresas (Business)',price:m.sym+m.bizM+'/mês',sub:'por assento · ou '+m.sym+m.bizY+'/ano',ops:'600.000 ops/mês · recibos multi-dispositivo + política corporativa + SLA prioritário',feat:false}
   ];
   $('planCards').replaceChildren(...items.map(p=>{
     const card=document.createElement('div');card.className='plan'+(p.feat?' featured':'');
@@ -503,6 +597,91 @@ $('btnSendReport').addEventListener('click',async()=>{
     $('repNote').innerHTML='Diagnóstico sanitizado salvo (recibo <code>'+r.receipt_id+'</code>). <a href="'+r.github_issue_url+'" target="_blank" rel="noopener">Abrir formulário pré-preenchido no GitHub →</a>';
     $('repTitle').value='';$('repDesc').value='';$('repSteps').value='';
   }catch(e){$('repNote').className='note err';$('repNote').textContent=e.message}
+});
+
+let fbRating=5, verifiedEduEmail='';
+function paintStars(){
+  document.querySelectorAll('#starRow .star-btn').forEach(b=>b.classList.toggle('on',Number(b.dataset.star)<=fbRating));
+}
+document.querySelectorAll('#starRow .star-btn').forEach(b=>b.addEventListener('click',()=>{fbRating=Number(b.dataset.star);paintStars()}));
+$('btnOpenFeedback').addEventListener('click',()=>$('feedbackModal').classList.remove('hidden'));
+$('btnCloseFeedback').addEventListener('click',()=>$('feedbackModal').classList.add('hidden'));
+$('btnSaveFeedback').addEventListener('click',async()=>{
+  try{
+    const r=await api('feedback',{rating:fbRating,positives:$('fbPos').value,negatives:$('fbNeg').value});
+    $('fbNote').className='note ok';
+    $('fbNote').innerHTML='Avaliação '+r.rating+'/5 salva (recibo <code>'+r.receipt_id+'</code>). <a href="'+r.github_feedback_url+'" target="_blank" rel="noopener">Enviar feedback ao Nexus →</a>';
+    $('fbPos').value='';$('fbNeg').value='';
+  }catch(e){$('fbNote').className='note err';$('fbNote').textContent=e.message}
+});
+
+function renderClassroom(ov){
+  if(!ov){return;}
+  $('clsNote').className='note '+(ov.revoked?'err':'ok');
+  $('clsNote').textContent=(ov.revoked?'[TURMA REVOGADA] ':'')+ov.classroom_name+' · Assentos: '+ov.active_seats+'/'+ov.max_seats+' · Online: '+ov.online_count+' · Offline: '+ov.offline_count+' · Trocas 24h: '+ov.churn_24h+'/'+ov.max_churn_24h+(ov.workspace_folder?' · Pasta: '+ov.workspace_folder:'');
+  const box=$('clsMembers');
+  if(!ov.members||!ov.members.length){box.textContent='';}else{
+    box.replaceChildren(...ov.members.map(m=>{
+      const row=document.createElement('div');row.className='member-row';
+      const left=document.createElement('div');
+      const dot=document.createElement('span');dot.className='presence-dot'+(m.online?' on':'');
+      left.append(dot,document.createTextNode(m.display_label+' ('+(m.status==='active'?(m.online?'Online':'Offline'):m.status)+')'));
+      row.append(left);
+      if(m.status==='active'){
+        const btn=document.createElement('button');btn.className='btn danger';btn.textContent='Revogar';
+        btn.addEventListener('click',async()=>{
+          try{await api('edu/classroom/revoke-student',{classroom_id:ov.classroom_id,student_id:m.student_id});await loadClassroom()}
+          catch(e){$('clsNote').className='note err';$('clsNote').textContent=e.message}
+        });
+        row.append(btn);
+      }
+      return row;
+    }));
+  }
+  const anns=ov.announcements||[];
+  $('clsAnnList').textContent=anns.length?anns.map(a=>'['+a.author_label+'] '+a.message).join('\n'):'Nenhum aviso publicado ainda.';
+}
+
+async function loadClassroom(){
+  const cid=$('clsId').value.trim();
+  if(!cid) return;
+  try{const ov=await api('edu/classroom/overview',{classroom_id:cid});renderClassroom(ov)}
+  catch(e){$('clsNote').className='note err';$('clsNote').textContent=e.message}
+}
+
+$('btnEduVerify').addEventListener('click',async()=>{
+  try{
+    const role=$('eduRole').value, email=$('eduEmail').value.trim();
+    const r=await api('edu/verify',{email,role});
+    if(r.eligible){
+      verifiedEduEmail=email;
+      const isT=role==='teacher';
+      $('eduBadgeWrap').innerHTML='<div class="verified-badge'+(isT?' teacher':'')+'">✓ '+(isT?'Professor Verificado · Plano Pro Grátis + Turmas':'Estudante Verificado · Plano Pro Grátis')+' ('+r.domain+')</div>';
+      $('eduNote').className='note ok';
+      $('eduNote').textContent='Elegível! Plano Pro 100% gratuito por '+r.max_renewal_days+' dias + '+r.ultra_discount_pct+'% OFF no Ultra. Hash local: '+r.email_sha256.slice(0,16)+'…';
+    }else{
+      $('eduBadgeWrap').innerHTML='';
+      $('eduNote').className='note err';
+      $('eduNote').textContent=r.reason||'Domínio não reconhecido.';
+    }
+  }catch(e){$('eduNote').className='note err';$('eduNote').textContent=e.message}
+});
+
+$('btnClsSave').addEventListener('click',async()=>{
+  try{
+    const r=await api('edu/classroom/save',{teacher_email:verifiedEduEmail||$('eduEmail').value.trim(),classroom_id:$('clsId').value.trim(),classroom_name:$('clsName').value.trim(),workspace_folder:$('clsFolder').value.trim()||null});
+    renderClassroom(r.overview);
+    $('clsNote').textContent+=' · Convite HMAC pronto (assinatura '+r.invite.signature_hmac_sha256.slice(0,12)+'…)';
+  }catch(e){$('clsNote').className='note err';$('clsNote').textContent=e.message}
+});
+$('btnClsRefresh').addEventListener('click',loadClassroom);
+$('btnClsRevokeAll').addEventListener('click',async()=>{
+  try{await api('edu/classroom/revoke',{classroom_id:$('clsId').value.trim()});await loadClassroom()}
+  catch(e){$('clsNote').className='note err';$('clsNote').textContent=e.message}
+});
+$('btnClsAnn').addEventListener('click',async()=>{
+  try{await api('edu/classroom/announce',{classroom_id:$('clsId').value.trim(),message:$('clsAnnMsg').value.trim()});$('clsAnnMsg').value='';await loadClassroom()}
+  catch(e){$('clsNote').className='note err';$('clsNote').textContent=e.message}
 });
 
 try{applyPrefs(localStorage.getItem('dcn_theme')||'matte-dark',localStorage.getItem('dcn_layout')||'bento')}catch(e){applyPrefs('matte-dark','bento')}
@@ -656,6 +835,50 @@ def make_ui_server(
                     )
                     save_local_report(app_dir, rep)
                     return self.emit(200, {'receipt_id': rep['receipt_id'], 'github_issue_url': build_github_issue_url(rep)})
+                if p == prefix + 'api/feedback':
+                    core = NexusRemoteCore(_active_policy())
+                    st = core.tool_status()
+                    res = save_app_feedback(
+                        app_dir,
+                        rating=int(d.get('rating', 5)),
+                        positives=str(d.get('positives', '')),
+                        negatives=str(d.get('negatives', '')),
+                        edition=str(st.get('edition', 'local_free')),
+                        version=VERSION,
+                    )
+                    return self.emit(200, res)
+                if p == prefix + 'api/edu/verify':
+                    return self.emit(200, verify_academic_email(str(d.get('email', ''))))
+                if p == prefix + 'api/edu/classroom/save':
+                    store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
+                    meta = store.save_classroom_meta(
+                        classroom_id=str(d.get('classroom_id', '')),
+                        classroom_name=str(d.get('classroom_name', '')),
+                        teacher_email=str(d.get('teacher_email', '')),
+                        workspace_folder=d.get('workspace_folder') or None,
+                        max_seats=int(d.get('max_seats', 30)),
+                    )
+                    inv = issue_classroom_invite(
+                        teacher_email=str(d.get('teacher_email', '')),
+                        classroom_id=meta['classroom_id'],
+                        classroom_name=meta['classroom_name'],
+                        secret=token,
+                        max_seats=meta['max_seats'],
+                    )
+                    return self.emit(200, {'meta': meta, 'invite': inv, 'overview': store.get_classroom_overview(meta['classroom_id'])})
+                if p == prefix + 'api/edu/classroom/overview':
+                    store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
+                    return self.emit(200, store.get_classroom_overview(str(d.get('classroom_id', ''))))
+                if p == prefix + 'api/edu/classroom/revoke-student':
+                    store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
+                    return self.emit(200, store.revoke_student(str(d.get('classroom_id', '')), str(d.get('student_id', ''))))
+                if p == prefix + 'api/edu/classroom/revoke':
+                    store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
+                    store.revoke_classroom(str(d.get('classroom_id', '')))
+                    return self.emit(200, {'ok': True})
+                if p == prefix + 'api/edu/classroom/announce':
+                    store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
+                    return self.emit(200, store.post_announcement(str(d.get('classroom_id', '')), str(d.get('message', ''))))
                 return self.emit(404, {'error': 'Not found'})
             except Exception as exc:
                 return self.emit(400, {'error': str(exc)})
