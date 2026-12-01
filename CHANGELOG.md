@@ -2,6 +2,15 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.2.1] - 2026-12-01
+### Adicionado e Melhorado
+- **Novos Planos (Free / Pro / Ultra / Empresas)** com 30% OFF estudantil no Ultra e downgrade automático garantido para Free.
+- **Programa Nexus Education (Universidades Públicas, IFs & Professores — modelo Canva Education):**
+  - Selo **`✓ Estudante Verificado — Plano Pro Grátis`** (180 dias renováveis via e-mail institucional `.edu.br`, `*.uf*.br`, `*.if*.br`, `usp.br`, `unicamp.br`, `unesp.br`, `*.edu`, `*.ac.*`).
+  - **Painel do Professor:** selo **`✓ Professor Verificado`**, nomeação de equipe/turma, pasta de salvamento dedicada, convites assinados `HMAC-SHA256` (até 30 alunos/turma), presença **Online / Offline**, mural leve de avisos e proteção anti-abuso / anti-churn.
+- **UX de Conexões MCP & Perfil Verificado:** chip no topo com avatar `NX`, **selo verificado ✓ azul** e rótulo claro do plano; botão **Copiar código JSON MCP** e confirmação visual `✓ Conectado` por cliente; mensagens de segurança de pasta em português claro.
+- **Avaliação Global (`★ Avaliar`):** modal leve acessível de qualquer tela para nota 1–5 estrelas + pontos positivos e negativos sanitizados.
+
 ## [1.1.0] - 2026-12-01
 ### Adicionado e Melhorado
 - **Novo Painel Local Moderno & Fluido (`nexus_ui.py` + `NexusRemoteStudio`):** interface ultra-leve sem dependências externas (<150 ms) substituindo a janela Tkinter básica por padrão (`--tk` mantido como fallback).

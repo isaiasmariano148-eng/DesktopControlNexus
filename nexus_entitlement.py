@@ -274,7 +274,7 @@ def validate_project_root(path: Path, *, owner_mode: bool = False) -> Path:
     if not p.is_absolute() or not p.is_dir():
         raise EntitlementDenied('Authorized folder must be an existing absolute directory')
     if p == Path(p.anchor) or p == Path.home():
-        raise EntitlementDenied('Choose a specific project folder, not an entire disk or profile')
+        raise EntitlementDenied('Por segurança do Windows, escolha uma pasta de trabalho específica (ex.: Documentos ou D:\\Projetos), não o disco inteiro ou a pasta raiz do perfil.')
     blocked = {'windows', 'program files', 'program files (x86)', 'programdata', '.ssh', '.aws'}
     if not owner_mode:
         blocked |= {'appdata', '.git'}

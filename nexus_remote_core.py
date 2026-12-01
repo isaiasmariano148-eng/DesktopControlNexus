@@ -53,7 +53,7 @@ from nexus_entitlement import (
 from nexus_diagnostics import VALID_CATEGORIES, build_github_issue_url, build_sanitized_report, save_local_report
 from nexus_updater import AutoUpdater
 
-VERSION = '1.1.0'
+VERSION = '1.2.1'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',

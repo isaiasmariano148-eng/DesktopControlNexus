@@ -184,6 +184,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 .stars{display:flex;gap:6px;margin:8px 0 12px}
 .star-btn{font-size:22px;background:transparent;border:1px solid var(--edge);border-radius:8px;padding:4px 10px;cursor:pointer;color:var(--muted)}
 .star-btn.on{color:#f59e0b;border-color:#f59e0b;background:rgba(245,158,11,.12)}
+.user-pill{display:inline-flex;align-items:center;gap:8px;padding:5px 11px 5px 6px;border-radius:999px;background:var(--card);border:1px solid var(--edge);font-size:12px;font-weight:600}
+.user-avatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.3px}
+.blue-check{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#1d9bf0;color:#fff;font-size:10px;font-weight:900;line-height:1}
+.btn.connected{border-color:#10b981;color:#34d399;background:rgba(16,185,129,.12)}
 
 @media(max-width:920px){
   [data-layout="studio"] .shell{grid-template-columns:1fr}
@@ -219,7 +223,11 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
     </select>
     <button id="btnOpenFeedback" class="btn" title="Avaliar aplicativo e enviar comentários">★ Avaliar</button>
     <button id="dayNightBtn" class="btn" title="Alternar Dia / Noite">☀ / ☾</button>
-    <span id="statusChip" class="status-chip"><i class="dot"></i><span>Verificando…</span></span>
+    <span id="statusChip" class="user-pill" title="Plano ativo e selo de verificação">
+      <span class="user-avatar" id="userAvatar">NX</span>
+      <span id="planLabelChip">Verificando…</span>
+      <span id="verifiedTick" class="blue-check" title="Conta / licença verificada">✓</span>
+    </span>
   </div>
 </header>
 
@@ -272,7 +280,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
         <div class="bento-grid">
           <div class="card">
             <h3>Autorização de Pasta &amp; Escopos</h3>
-            <p class="sub">Somente pastas que você escolher explicitamente ficam acessíveis às IAs. Segredos (.env, chaves) são sempre bloqueados.</p>
+            <p class="sub">Proteção real do Windows: escolha uma pasta de trabalho específica (ex.: Documentos ou D:\Projetos) em vez de expor o disco C:\ inteiro. Segredos (.env, chaves) são sempre bloqueados.</p>
             <div class="row">
               <button id="btnChooseFolder" class="btn primary">Escolher pasta e autorizar</button>
               <button id="btnRevoke" class="btn danger">Revogar acesso</button>
@@ -281,15 +289,18 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           </div>
 
           <div class="card">
-            <h3>Conectar aos Clientes de IA</h3>
-            <p class="sub">Registro automático via MCP stdio local (sem porta pública, sem rastreamento).</p>
+            <h3>Conectar às suas IAs (MCP)</h3>
+            <p class="sub">Clique no cliente instalado para registrar automaticamente o servidor <code>desktop-control-nexus</code>, ou copie o código JSON abaixo para colar em Claude Desktop, Cursor, Windsurf ou outra IA.</p>
             <div class="clients">
               <button class="btn" data-client="agy">Antigravity</button>
               <button class="btn" data-client="codex">Codex</button>
               <button class="btn" data-client="copilot">Copilot</button>
               <button class="btn" data-client="code">VS Code</button>
             </div>
-            <div id="clientNote" class="note">Clique no cliente instalado para registrar o Desktop Control Nexus.</div>
+            <div class="row" style="margin-top:8px">
+              <button id="btnCopyMcpJson" class="btn">Copiar código de conexão (JSON MCP)</button>
+            </div>
+            <div id="clientNote" class="note">Clique no cliente desejado ou copie o JSON MCP para adicionar em qualquer IA.</div>
           </div>
 
           <div class="card">
@@ -524,9 +535,11 @@ async function refresh(){
     allTools=d.tools||[];
     const st=d.status||{};
     const ok=!!st.read_authorized;
-    $('statusChip').className='status-chip'+(ok?' ok':'');
-    $('statusChip').querySelector('span').textContent=ok?('Ativo · '+st.edition):'Aguardando pasta';
-    $('kEdition').textContent=st.edition==='owner_full'?'Owner Full':st.edition==='local_free'?'Free Local':(st.edition||'Free');
+    const edLabels={owner_full:'Owner Full',local_free:'Free',pro:'Pro',edu_student:'Estudante · Pro',edu_teacher:'Professor · Pro',edu_classroom_seat:'Turma · Pro',ultra:'Ultra',business:'Empresas'};
+    const edHuman=edLabels[st.edition]||(st.edition||'Free');
+    $('planLabelChip').textContent=ok?('Ativo · '+edHuman):('Aguardando pasta · '+edHuman);
+    $('verifiedTick').style.display=ok?'inline-flex':'none';
+    $('kEdition').textContent=edHuman;
     $('kTools').textContent=(st.write_authorized?24:14)+' / 24';
     $('kScopes').textContent=(st.scopes||[]).join(', ')||'nenhum';
     $('kRoots').textContent=String(st.roots_count||0);
@@ -565,9 +578,25 @@ $('btnRevoke').addEventListener('click',async()=>{
   try{await api('revoke',{confirmed:true});refresh()}catch(e){$('rootsNote').className='note err';$('rootsNote').textContent=e.message}
 });
 document.querySelectorAll('[data-client]').forEach(b=>b.addEventListener('click',async()=>{
-  try{await api('register',{client:b.dataset.client});$('clientNote').className='note ok';$('clientNote').textContent='Registrado com sucesso em '+b.textContent+'. Reinicie o cliente se necessário.'}
-  catch(e){$('clientNote').className='note err';$('clientNote').textContent=e.message}
+  try{
+    await api('register',{client:b.dataset.client});
+    b.classList.add('connected');
+    if(!b.textContent.includes('✓')) b.textContent='✓ '+b.textContent;
+    $('clientNote').className='note ok';
+    $('clientNote').textContent='Conectado com sucesso em '+b.textContent.replace('✓ ','')+' como servidor MCP "desktop-control-nexus". Reinicie a IA se ela já estiver aberta.';
+  }catch(e){$('clientNote').className='note err';$('clientNote').textContent=e.message}
 }));
+$('btnCopyMcpJson').addEventListener('click',async()=>{
+  const cfg=JSON.stringify({mcpServers:{'desktop-control-nexus':{command:'DesktopControlNexus.exe',args:['--mcp']}}},null,2);
+  try{
+    await navigator.clipboard.writeText(cfg);
+    $('clientNote').className='note ok';
+    $('clientNote').textContent='Código JSON MCP copiado! Cole nas configurações de MCP do Claude Desktop, Cursor, Windsurf ou outra IA.';
+  }catch{
+    $('clientNote').className='note ok';
+    $('clientNote').textContent='JSON MCP: '+cfg;
+  }
+});
 async function runCheck(){
   $('updateNote').textContent='Verificando releases oficiais com SHA-256…';
   try{
