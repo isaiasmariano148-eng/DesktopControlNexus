@@ -1,0 +1,46 @@
+name: Relatar Bug ou Erro (Bug Report)
+description: Reporte falhas, erros de execução ou problemas de atualização no Desktop Control Nexus. Seu relato entra automaticamente na fila de triagem e correção do Nexus.
+title: "[BUG][v1.0.0] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por ajudar a melhorar o **Desktop Control Nexus**!
+        Nunca cole senhas, chaves de API ou caminhos pessoais confidenciais.
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edição utilizada
+      options:
+        - Free Local
+        - Pro
+        - Business
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versão do Desktop Control Nexus
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: O que aconteceu?
+      description: Descreva o comportamento esperado e o erro ocorrido.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir
+      placeholder: |
+        1. Abri o Desktop Control Nexus...
+        2. Chamei a ferramenta...
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnóstico sanitizado (opcional)
+      description: Cole o recibo gerado pelo botão "Relatar erro" ou ferramenta `nexus_report_issue`.

@@ -1,40 +1,127 @@
 {
-  "schema": 1,
+  "schema": 2,
+  "version": "1.0.0",
   "product": "Desktop Control Nexus",
   "brand": "Nexus IA by BeFree",
-  "status": "pending_checkout_and_tax_validation",
-  "free": {
+  "developer": "Isaías Mariano",
+  "status": "homologated_dual_mode_pending_external_checkout_activation",
+  "telemetry": "disabled_permanently",
+  "pricing_strategy": "penetration_and_mass_adoption",
+  "competitive_benchmarks_usd_month": {
+    "anydesk_solo": 28.90,
+    "desktop_commander_pro": 20.00,
+    "rustdesk_server_pro": 9.90,
+    "splashtop_solo_annualized": 6.00,
+    "desktop_control_nexus_pro_monthly": 4.90,
+    "desktop_control_nexus_pro_annualized": 3.25
+  },
+  "owner_internal": {
+    "edition": "owner_full",
     "unit_amount": 0,
-    "card_required": false
+    "monthly_operations": null,
+    "tools_included": 24,
+    "rolling_daily_persistence_hours": 24,
+    "scope": "Free and unrestricted for internal Nexus system, agents, and local AI clients on owner machine"
+  },
+  "free": {
+    "edition": "local_free",
+    "unit_amount": 0,
+    "card_required": false,
+    "permanent_free": true,
+    "monthly_operations": 15000,
+    "tools_included": 14,
+    "capabilities": [
+      "read",
+      "list",
+      "search_files",
+      "search_content_regex",
+      "file_info",
+      "inspect_document",
+      "usage_stats",
+      "list_processes",
+      "report_issue",
+      "auto_update_verified"
+    ]
   },
   "pro": {
-    "trial_days": 3,
-    "trial_card_required": true,
+    "edition": "pro",
+    "trial_days": 7,
+    "trial_card_required": false,
     "downgrade_to_free": true,
+    "monthly_operations": 100000,
+    "tools_included": 24,
+    "capabilities": [
+      "all_free",
+      "atomic_write",
+      "surgical_edit_block_sha256",
+      "create_directory",
+      "move_file",
+      "soft_delete_trash",
+      "managed_process_sessions",
+      "multi_root_workspaces",
+      "priority_issue_triage"
+    ],
     "markets": [
       {
         "market": "BR",
         "currency": "BRL",
         "minor_unit": 2,
-        "month": 2490,
-        "year": 24900
+        "month": 1490,
+        "year": 11900
       },
       {
         "market": "US",
         "currency": "USD",
         "minor_unit": 2,
-        "month": 990,
-        "year": 9900
+        "month": 490,
+        "year": 3900
       },
       {
         "market": "EUR_ZONE",
         "currency": "EUR",
         "minor_unit": 2,
-        "month": 890,
-        "year": 8900
+        "month": 450,
+        "year": 3600
       }
     ]
   },
-  "other_markets": "Set prices based on local competitors and purchasing power; no currency symbol substitution. No unverified regional offers. Review costs, taxes and margin before launch.",
+  "business": {
+    "edition": "business",
+    "trial_days": 7,
+    "trial_card_required": false,
+    "downgrade_to_free": true,
+    "monthly_operations": 300000,
+    "tools_included": 24,
+    "capabilities": [
+      "all_pro",
+      "priority_quotas",
+      "multi_device_audit_receipts",
+      "fast_track_recovery_sla"
+    ],
+    "markets": [
+      {
+        "market": "BR",
+        "currency": "BRL",
+        "minor_unit": 2,
+        "month": 3990,
+        "year": 34900
+      },
+      {
+        "market": "US",
+        "currency": "USD",
+        "minor_unit": 2,
+        "month": 1490,
+        "year": 12900
+      },
+      {
+        "market": "EUR_ZONE",
+        "currency": "EUR",
+        "minor_unit": 2,
+        "month": 1390,
+        "year": 11900
+      }
+    ]
+  },
+  "other_markets": "Set prices based on local competitors and purchasing power; no currency symbol substitution. Annual plans prioritized to minimize fixed MoR transaction fees (5% + $0.50).",
   "previous_subscriptions": "Preserve terms; do not migrate automatically."
 }

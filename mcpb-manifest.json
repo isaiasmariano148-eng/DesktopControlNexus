@@ -2,11 +2,11 @@
   "manifest_version": "0.3",
   "name": "desktop-control-nexus",
   "display_name": "Desktop Control Nexus",
-  "version": "0.2.3",
-  "description": "Owner-authorized local file search and read-only tools for Windows.",
-  "long_description": "Free local edition. Open the separate desktop application and explicitly authorize a project folder first. No remote screen, shell, write access, background network listener or billing.",
+  "version": "1.0.0",
+  "description": "Zero-telemetry Windows MCP with Desktop Commander parity, SHA-256 surgical edits, verified auto-updates, and Free/Pro/Business tiers.",
+  "long_description": "Desktop Control Nexus v1.0.0 by Nexus IA by BeFree (Developer: Isa\u00edas Mariano). Free local edition provides 14 read/search/document/process/issue-report tools with zero telemetry, verified SHA-256 auto-updates, and rotating audit receipts. Pro ($4.90/mo or $39/yr; BR R$14.90/mo or R$119/yr) and Business unlock surgical SHA-256 edit_block, atomic writes, soft-trash delete, and guarded Windows process sessions.",
   "author": {
-    "name": "Nexus IA by BeFree"
+    "name": "Isa\u00edas Mariano \u2014 Nexus IA by BeFree"
   },
   "repository": {
     "type": "git",
@@ -29,23 +29,59 @@
   "tools": [
     {
       "name": "nexus_status",
-      "description": "Local authorization status"
+      "description": "Read Nexus native remote status, active edition, permissions, quota, and signed agent health; zero telemetry."
     },
     {
       "name": "nexus_workspace",
-      "description": "List authorized files"
+      "description": "List authorized workspace files (backward-compatible metadata search)."
+    },
+    {
+      "name": "nexus_list_directory",
+      "description": "List directory contents recursively with depth, sorting, and pagination."
+    },
+    {
+      "name": "nexus_read_file",
+      "description": "Read UTF-8 file with 1-based line offset, negative tail offset (e.g. -50), length, byte cap, and SHA-256 revision hash."
     },
     {
       "name": "nexus_read_text",
-      "description": "Read authorized text"
+      "description": "Read UTF-8 text in authorized workspace (legacy compatible, max 128 KiB)."
     },
     {
-      "name": "nexus_search_content",
-      "description": "Search authorized text"
+      "name": "nexus_read_multiple_files",
+      "description": "Read up to 10 authorized text files in a single bounded batch call."
     },
     {
       "name": "nexus_file_info",
-      "description": "Get authorized file size and SHA-256"
+      "description": "Get file or directory metadata including size, timestamps, line count, and SHA-256."
+    },
+    {
+      "name": "nexus_search_files",
+      "description": "Search authorized files by name substring or glob pattern with pagination."
+    },
+    {
+      "name": "nexus_search_content",
+      "description": "Search text or regex across authorized files with glob filter, context lines, pagination, and secret exclusion."
+    },
+    {
+      "name": "nexus_inspect_document",
+      "description": "Structured read-only preview of JSON, CSV, TSV, TOML, PDF, or text documents."
+    },
+    {
+      "name": "nexus_get_config",
+      "description": "Read active security policy, edition, limits, and commercial catalog (read-only; permissions cannot be mutated by LLM)."
+    },
+    {
+      "name": "nexus_usage_stats",
+      "description": "Inspect local bounded audit statistics and recent SHA-256 execution receipts."
+    },
+    {
+      "name": "nexus_list_processes",
+      "description": "List running OS processes (filtered, bounded) and host CPU/disk summary."
+    },
+    {
+      "name": "nexus_report_issue",
+      "description": "Generate a privacy-sanitized bug, crash, security, or feedback diagnostic report with a 1-click GitHub Issue link routed"
     }
   ],
   "compatibility": {
@@ -57,6 +93,8 @@
     "files",
     "windows",
     "productivity",
-    "mcp"
+    "mcp",
+    "zero-telemetry",
+    "desktop-control"
   ]
 }

@@ -1,0 +1,524 @@
+"""Desktop Control Nexus v1.0.0 — Dual-Mode Entitlement, Commercial Quotas & Rolling Owner Policy.
+
+Strictly separates:
+1. Internal Owner Edition (`owner_full`): Free, unrestricted across owner-configured Nexus roots
+   with rolling 24h daily session persistence (auto-extends on use while not revoked/paused).
+2. External Commercial Editions (`local_free`, `pro`, `business`): Enforces the published
+   pricing & quota tiers (Free R$0/US$0/EUR0 read-only 15k ops/mo; Pro 100k ops/mo;
+   Business 300k ops/mo) backed by HMAC-signed entitlement tokens or local SQLite Ledger.
+3. Zero telemetry: 100% local verification, no network phone-home.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import sqlite3
+import tempfile
+import time
+import uuid
+from contextlib import closing
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+class EntitlementDenied(ValueError):
+    """Raised when an operation is not authorized by active edition, consent, or quota."""
+
+
+EDITION_TIERS = ('local_free', 'pro', 'business', 'owner_full')
+
+FREE_TOOLS = frozenset((
+    'nexus_status',
+    'nexus_workspace',
+    'nexus_list_directory',
+    'nexus_read_file',
+    'nexus_read_text',
+    'nexus_read_multiple_files',
+    'nexus_file_info',
+    'nexus_search_files',
+    'nexus_search_content',
+    'nexus_inspect_document',
+    'nexus_get_config',
+    'nexus_usage_stats',
+    'nexus_list_processes',
+    'nexus_report_issue',
+))
+
+WRITE_AND_EXEC_TOOLS = frozenset((
+    'nexus_write_file',
+    'nexus_edit_block',
+    'nexus_create_directory',
+    'nexus_move_file',
+    'nexus_delete_file',
+    'nexus_start_process',
+    'nexus_read_process_output',
+    'nexus_interact_with_process',
+    'nexus_list_sessions',
+    'nexus_force_terminate',
+))
+
+ALL_TOOLS = FREE_TOOLS | WRITE_AND_EXEC_TOOLS
+
+COMMERCIAL_PLANS: dict[str, dict[str, Any]] = {
+    'local_free': {
+        'code': 'free',
+        'monthly_operations': 15_000,
+        'card_required': False,
+        'permanent_free': True,
+        'write_enabled': False,
+        'process_enabled': False,
+        'multi_root': False,
+        'markets': {
+            'BR': {'currency': 'BRL', 'month_minor': 0, 'year_minor': 0},
+            'US': {'currency': 'USD', 'month_minor': 0, 'year_minor': 0},
+            'EUR_ZONE': {'currency': 'EUR', 'month_minor': 0, 'year_minor': 0},
+        },
+    },
+    'pro': {
+        'code': 'pro',
+        'monthly_operations': 100_000,
+        'trial_days': 7,
+        'trial_card_required': False,
+        'downgrade_to_free': True,
+        'write_enabled': True,
+        'process_enabled': True,
+        'multi_root': True,
+        'markets': {
+            'BR': {'currency': 'BRL', 'month_minor': 1490, 'year_minor': 11900},
+            'US': {'currency': 'USD', 'month_minor': 490, 'year_minor': 3900},
+            'EUR_ZONE': {'currency': 'EUR', 'month_minor': 450, 'year_minor': 3600},
+        },
+    },
+    'business': {
+        'code': 'business',
+        'monthly_operations': 300_000,
+        'trial_days': 7,
+        'trial_card_required': False,
+        'downgrade_to_free': True,
+        'write_enabled': True,
+        'process_enabled': True,
+        'multi_root': True,
+        'markets': {
+            'BR': {'currency': 'BRL', 'month_minor': 3990, 'year_minor': 34900},
+            'US': {'currency': 'USD', 'month_minor': 1490, 'year_minor': 12900},
+            'EUR_ZONE': {'currency': 'EUR', 'month_minor': 1390, 'year_minor': 11900},
+        },
+    },
+    'owner_full': {
+        'code': 'owner_internal',
+        'monthly_operations': None,  # Unlimited for Nexus owner & local AI agents
+        'card_required': False,
+        'write_enabled': True,
+        'process_enabled': True,
+        'multi_root': True,
+        'rolling_daily_persistence': True,
+    },
+}
+
+
+def no_links(path: Path) -> Path:
+    p = Path(path)
+    try:
+        for x in (p, *p.parents):
+            if x.is_symlink() or getattr(x, 'is_junction', lambda: False)():
+                raise EntitlementDenied('Redirected path refused')
+    except OSError as exc:
+        raise EntitlementDenied('Path unavailable') from exc
+    return p
+
+
+def _atomic_write_json(target: Path, payload: dict[str, Any]) -> None:
+    target = no_links(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile('w', encoding='utf8', dir=target.parent, delete=False) as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2, sort_keys=True)
+        f.flush()
+        os.fsync(f.fileno())
+        tmp = Path(f.name)
+    try:
+        os.replace(tmp, target)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def validate_project_root(path: Path, *, owner_mode: bool = False) -> Path:
+    p = no_links(Path(path))
+    if not p.is_absolute() or not p.is_dir():
+        raise EntitlementDenied('Authorized folder must be an existing absolute directory')
+    if p == Path(p.anchor) or p == Path.home():
+        raise EntitlementDenied('Choose a specific project folder, not an entire disk or profile')
+    blocked = {'windows', 'program files', 'program files (x86)', 'programdata', '.ssh', '.aws'}
+    if not owner_mode:
+        blocked |= {'appdata', '.git'}
+    if any(part.lower() in blocked for part in p.parts):
+        raise EntitlementDenied('Protected system or credential folder refused')
+    return p.resolve()
+
+
+class QuotaStore:
+    """Lightweight WAL SQLite quota counter for external commercial editions."""
+
+    def __init__(self, db_path: Path):
+        self.db_path = no_links(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(self._connect()) as conn:
+            conn.execute('PRAGMA journal_mode=WAL')
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS monthly_quota(
+                    account TEXT NOT NULL,
+                    month TEXT NOT NULL,
+                    ops INTEGER NOT NULL DEFAULT 0 CHECK(ops >= 0),
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY(account, month)
+                )
+                """
+            )
+            conn.commit()
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(str(self.db_path), timeout=10, isolation_level=None)
+        conn.execute('PRAGMA busy_timeout=10000')
+        return conn
+
+    def consume(self, account: str, limit: int | None, units: int = 1, now: int | None = None) -> dict[str, Any]:
+        ts = int(time.time() if now is None else now)
+        month = datetime.fromtimestamp(ts, timezone.utc).strftime('%Y-%m')
+        if limit is None:
+            return {'allowed': True, 'month': month, 'used': None, 'limit': None, 'remaining': None}
+        with closing(self._connect()) as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            try:
+                row = conn.execute(
+                    'SELECT ops FROM monthly_quota WHERE account=? AND month=?',
+                    (account, month),
+                ).fetchone()
+                used = int(row[0]) if row else 0
+                if used + units > limit:
+                    conn.rollback()
+                    return {
+                        'allowed': False,
+                        'month': month,
+                        'used': used,
+                        'limit': limit,
+                        'remaining': max(0, limit - used),
+                    }
+                new_used = used + units
+                conn.execute(
+                    """
+                    INSERT INTO monthly_quota(account, month, ops, updated_at)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(account, month) DO UPDATE SET ops=excluded.ops, updated_at=excluded.updated_at
+                    """,
+                    (account, month, new_used, ts),
+                )
+                conn.commit()
+                return {
+                    'allowed': True,
+                    'month': month,
+                    'used': new_used,
+                    'limit': limit,
+                    'remaining': max(0, limit - new_used),
+                }
+            except Exception:
+                conn.rollback()
+                raise
+
+    def usage(self, account: str, limit: int | None, now: int | None = None) -> dict[str, Any]:
+        ts = int(time.time() if now is None else now)
+        month = datetime.fromtimestamp(ts, timezone.utc).strftime('%Y-%m')
+        if limit is None:
+            return {'month': month, 'used': 0, 'limit': None, 'remaining': None}
+        with closing(self._connect()) as conn:
+            row = conn.execute(
+                'SELECT ops FROM monthly_quota WHERE account=? AND month=?',
+                (account, month),
+            ).fetchone()
+        used = int(row[0]) if row else 0
+        return {'month': month, 'used': used, 'limit': limit, 'remaining': max(0, limit - used)}
+
+
+def sign_commercial_license(payload: dict[str, Any], secret: str) -> dict[str, Any]:
+    """Create a deterministic HMAC-SHA256 signed commercial license token for Pro/Business."""
+    if not isinstance(secret, str) or len(secret) < 16:
+        raise EntitlementDenied('Strong signing secret required')
+    plan = payload.get('edition')
+    if plan not in ('pro', 'business'):
+        raise EntitlementDenied('License edition must be pro or business')
+    body = {
+        'account_id': str(payload['account_id']),
+        'edition': plan,
+        'expires_at': int(payload['expires_at']),
+        'issued_at': int(payload.get('issued_at', time.time())),
+        'market': str(payload.get('market', 'BR')),
+        'schema': 1,
+        'trial': bool(payload.get('trial', False)),
+    }
+    encoded = json.dumps(body, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('ascii')
+    sig = hmac.new(secret.encode('utf8'), encoded, hashlib.sha256).hexdigest()
+    return {'license': body, 'signature_hmac_sha256': sig}
+
+
+def verify_commercial_license(record: dict[str, Any], secret: str, now: int | None = None) -> dict[str, Any]:
+    """Verify HMAC signature and expiry. Expired licenses automatically downgrade to local_free."""
+    ts = int(time.time() if now is None else now)
+    if not isinstance(record, dict) or not isinstance(record.get('license'), dict):
+        raise EntitlementDenied('Invalid license envelope')
+    sig = record.get('signature_hmac_sha256')
+    if not isinstance(sig, str) or not re.fullmatch(r'[a-f0-9]{64}', sig):
+        raise EntitlementDenied('Invalid license signature format')
+    body = record['license']
+    encoded = json.dumps(body, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('ascii')
+    expected = hmac.new(secret.encode('utf8'), encoded, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig):
+        raise EntitlementDenied('Invalid license signature')
+    edition = body.get('edition')
+    if edition not in ('pro', 'business'):
+        raise EntitlementDenied('Unsupported license edition')
+    expires_at = int(body.get('expires_at', 0))
+    if expires_at <= ts:
+        return {
+            'edition': 'local_free',
+            'downgraded_from': edition,
+            'account_id': body.get('account_id', 'free-local'),
+            'expired': True,
+            'expires_at': expires_at,
+        }
+    return {
+        'edition': edition,
+        'downgraded_from': None,
+        'account_id': str(body.get('account_id', 'licensed-user')),
+        'expired': False,
+        'expires_at': expires_at,
+        'trial': bool(body.get('trial', False)),
+        'market': str(body.get('market', 'BR')),
+    }
+
+
+def grant_owner_policy(
+    policy_file: Path,
+    roots: list[str | Path],
+    *,
+    scopes: list[str] | None = None,
+    rolling_daily_hours: int = 24,
+    allow_process_exec: bool = True,
+    pause_marker: str | Path | None = None,
+    now: int | None = None,
+) -> dict[str, Any]:
+    """Create or refresh an owner-local full policy with rolling 24h daily persistence."""
+    if not roots:
+        raise EntitlementDenied('At least one authorized root folder is required')
+    resolved_roots: list[str] = []
+    for item in roots:
+        resolved = str(validate_project_root(Path(item), owner_mode=True))
+        if resolved not in resolved_roots:
+            resolved_roots.append(resolved)
+    valid_scopes = sorted(set(scopes or ['read', 'write', 'exec', 'screen']))
+    if any(s not in ('read', 'write', 'exec', 'screen') for s in valid_scopes):
+        raise EntitlementDenied('Invalid owner scopes')
+    if not 1 <= int(rolling_daily_hours) <= 168:
+        raise EntitlementDenied('rolling_daily_hours must be 1..168')
+    ts = int(time.time() if now is None else now)
+    payload = {
+        'schema': 2,
+        'edition': 'owner_full',
+        'grant': uuid.uuid4().hex,
+        'revoked': False,
+        'roots': resolved_roots,
+        'scopes': valid_scopes,
+        'allow_process_exec': bool(allow_process_exec),
+        'rolling_daily_hours': int(rolling_daily_hours),
+        'granted_at': ts,
+        'last_used_at': ts,
+        'expires_at': ts + int(rolling_daily_hours) * 3600,
+        'pause_marker': str(Path(pause_marker)) if pause_marker else None,
+        'telemetry': 'disabled_permanently',
+    }
+    _atomic_write_json(policy_file, payload)
+    return payload
+
+
+def revoke_owner_policy(policy_file: Path) -> None:
+    policy_file = no_links(policy_file)
+    if policy_file.exists():
+        _atomic_write_json(
+            policy_file,
+            {
+                'schema': 2,
+                'edition': 'owner_full',
+                'revoked': True,
+                'revoked_at': int(time.time()),
+                'roots': [],
+                'scopes': [],
+            },
+        )
+
+
+class PolicyContext:
+    """Resolved, validated runtime authorization state for a single tool call."""
+
+    def __init__(
+        self,
+        *,
+        edition: str,
+        account_id: str,
+        grant_token: str,
+        roots: list[Path],
+        scopes: frozenset[str],
+        allow_process_exec: bool,
+        rolling_daily_hours: int | None,
+        expires_at: int | None,
+        policy_file: Path,
+        downgraded_from: str | None = None,
+    ):
+        self.edition = edition
+        self.account_id = account_id
+        self.grant_token = grant_token
+        self.roots = roots
+        self.scopes = scopes
+        self.allow_process_exec = allow_process_exec
+        self.rolling_daily_hours = rolling_daily_hours
+        self.expires_at = expires_at
+        self.policy_file = policy_file
+        self.downgraded_from = downgraded_from
+
+    @property
+    def is_owner(self) -> bool:
+        return self.edition == 'owner_full'
+
+    @property
+    def write_allowed(self) -> bool:
+        return 'write' in self.scopes and self.edition in ('owner_full', 'pro', 'business')
+
+    @property
+    def exec_allowed(self) -> bool:
+        return self.allow_process_exec and 'exec' in self.scopes and self.edition in ('owner_full', 'pro', 'business')
+
+    @property
+    def monthly_limit(self) -> int | None:
+        return COMMERCIAL_PLANS[self.edition]['monthly_operations']
+
+
+def resolve_policy(
+    policy_file: Path,
+    *,
+    license_file: Path | None = None,
+    license_secret: str | None = None,
+    touch_rolling: bool = False,
+    now: int | None = None,
+) -> PolicyContext:
+    """Resolve either v1 Free access.json or v2 owner/commercial policy with rolling renewal."""
+    ts = int(time.time() if now is None else now)
+    p = no_links(policy_file)
+    if not p.is_file() or p.stat().st_size > 32768:
+        raise EntitlementDenied('Local owner permission required')
+    try:
+        raw = json.loads(p.read_text(encoding='utf8'))
+    except (OSError, ValueError) as exc:
+        raise EntitlementDenied('Invalid policy file') from exc
+    if not isinstance(raw, dict):
+        raise EntitlementDenied('Invalid policy record')
+    if raw.get('revoked') is True:
+        raise EntitlementDenied('Local owner permission revoked')
+
+    pause_marker = raw.get('pause_marker')
+    if isinstance(pause_marker, str) and pause_marker:
+        if Path(pause_marker).exists():
+            raise EntitlementDenied('Nexus Remote is paused locally (STOP_AGENT present)')
+
+    grant_token = raw.get('grant')
+    if not isinstance(grant_token, str) or not re.fullmatch(r'[a-f0-9]{32}', grant_token):
+        raise EntitlementDenied('Invalid authorization grant token')
+
+    # Schema v1 legacy Free access.json: {'root': '...', 'grant': '<32hex>', 'granted_at': ...}
+    if raw.get('schema', 1) == 1 and 'root' in raw:
+        edition = 'local_free'
+        account_id = 'local-free-owner'
+        downgraded_from = None
+        if license_file and license_secret and license_file.is_file():
+            lic = verify_commercial_license(json.loads(no_links(license_file).read_text(encoding='utf8')), license_secret, now=ts)
+            edition = lic['edition']
+            account_id = lic['account_id']
+            downgraded_from = lic.get('downgraded_from')
+        root = validate_project_root(Path(raw['root']), owner_mode=False)
+        scopes = frozenset(('read', 'write', 'exec')) if edition in ('pro', 'business') else frozenset(('read',))
+        return PolicyContext(
+            edition=edition,
+            account_id=account_id,
+            grant_token=grant_token,
+            roots=[root],
+            scopes=scopes,
+            allow_process_exec=edition in ('pro', 'business'),
+            rolling_daily_hours=None,
+            expires_at=None,
+            policy_file=p,
+            downgraded_from=downgraded_from,
+        )
+
+    # Schema v2 owner_full or commercial multi-root policy
+    edition = raw.get('edition', 'local_free')
+    if edition not in EDITION_TIERS:
+        raise EntitlementDenied('Unsupported edition in policy')
+    account_id = str(raw.get('account_id', 'nexus-owner' if edition == 'owner_full' else 'local-user'))
+    downgraded_from = None
+
+    # External pro/business editions must pass license signature check when secret provided
+    if edition in ('pro', 'business') and license_file and license_secret:
+        if not license_file.is_file():
+            downgraded_from = edition
+            edition = 'local_free'
+        else:
+            lic = verify_commercial_license(json.loads(no_links(license_file).read_text(encoding='utf8')), license_secret, now=ts)
+            edition = lic['edition']
+            account_id = lic['account_id']
+            downgraded_from = lic.get('downgraded_from')
+
+    owner_mode = edition == 'owner_full'
+    raw_roots = raw.get('roots')
+    if not isinstance(raw_roots, list) or not raw_roots:
+        raise EntitlementDenied('No authorized roots configured')
+    roots = [validate_project_root(Path(r), owner_mode=owner_mode) for r in raw_roots]
+
+    expires_at = raw.get('expires_at')
+    rolling_hours = raw.get('rolling_daily_hours')
+    if isinstance(expires_at, int) and ts > expires_at:
+        raise EntitlementDenied('Session expired; renew locally')
+
+    # Rolling daily persistence: if used within active window, extend expires_at by +rolling_daily_hours
+    if touch_rolling and owner_mode and isinstance(rolling_hours, int) and 1 <= rolling_hours <= 168:
+        new_expiry = ts + rolling_hours * 3600
+        # Throttle disk writes to at most once every 5 minutes unless close to expiry
+        last_used = int(raw.get('last_used_at', 0))
+        if ts - last_used >= 300 or (isinstance(expires_at, int) and expires_at - ts < 3600):
+            updated = dict(raw)
+            updated['last_used_at'] = ts
+            updated['expires_at'] = new_expiry
+            try:
+                _atomic_write_json(p, updated)
+                expires_at = new_expiry
+            except OSError:
+                pass
+
+    raw_scopes = raw.get('scopes', ['read'])
+    if not isinstance(raw_scopes, list) or not raw_scopes:
+        raise EntitlementDenied('Invalid scopes')
+    scopes = frozenset(s for s in raw_scopes if s in ('read', 'write', 'exec', 'screen'))
+    if edition == 'local_free':
+        scopes = frozenset(('read',))
+
+    return PolicyContext(
+        edition=edition,
+        account_id=account_id,
+        grant_token=grant_token,
+        roots=roots,
+        scopes=scopes,
+        allow_process_exec=bool(raw.get('allow_process_exec', False)) and ('exec' in scopes) and edition != 'local_free',
+        rolling_daily_hours=rolling_hours if isinstance(rolling_hours, int) else None,
+        expires_at=expires_at if isinstance(expires_at, int) else None,
+        policy_file=p,
+        downgraded_from=downgraded_from,
+    )

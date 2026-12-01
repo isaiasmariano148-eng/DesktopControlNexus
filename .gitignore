@@ -7,3 +7,7 @@ prepare_public_adapter.py
 build/
 dist/
 *.spec
+.registry-tools/
+apply_v02*.py
+*.sqlite3*
+*.jsonl*

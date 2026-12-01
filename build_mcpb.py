@@ -1,28 +1,83 @@
-import json,hashlib,zipfile,pathlib,subprocess,tempfile,os
-root=pathlib.Path(__file__).parent
-exe=root/'dist'/'DesktopControlNexus.exe'
+import hashlib, json, os, pathlib, subprocess, tempfile, zipfile
 import desktop_control as d
-version=d.VERSION
-assert hashlib.sha256(exe.read_bytes()).hexdigest()==(exe.parent/'SHA256SUMS.txt').read_text(encoding='ascii').split()[0]
-url='https://github.com/isaiasmariano148-eng/DesktopControlNexus'
-name='io.github.isaiasmariano148-eng/desktop-control-nexus'
-manifest={'manifest_version':'0.3','name':'desktop-control-nexus','display_name':'Desktop Control Nexus','version':version,'description':'Owner-authorized local file search and read-only tools for Windows.','long_description':'Free local edition. Open the separate desktop application and explicitly authorize a project folder first. No remote screen, shell, write access, background network listener or billing.','author':{'name':'Nexus IA by BeFree'},'repository':{'type':'git','url':url+'.git'},'homepage':url,'documentation':url+'#instalação','support':url+'/issues','icon':'icon.png','server':{'type':'binary','entry_point':'server/DesktopControlNexus.exe','mcp_config':{'command':'${__dirname}/server/DesktopControlNexus.exe','args':['--mcp']}},'tools':[{'name':n,'description':d} for n,d in [('nexus_status','Local authorization status'),('nexus_workspace','List authorized files'),('nexus_read_text','Read authorized text'),('nexus_search_content','Search authorized text'),('nexus_file_info','Get authorized file size and SHA-256')]],'compatibility':{'platforms':['win32']},'keywords':['files','windows','productivity','mcp']}
-asset=root/'dist'/'DesktopControlNexus-win-x64.mcpb'
-with zipfile.ZipFile(asset,'w',zipfile.ZIP_DEFLATED) as z:
- z.writestr('manifest.json',json.dumps(manifest,ensure_ascii=False,indent=2))
- z.write(exe,'server/DesktopControlNexus.exe')
- z.write(root/'nexus.png','icon.png')
+
+root = pathlib.Path(__file__).parent
+exe = root / 'dist' / 'DesktopControlNexus.exe'
+version = d.VERSION
+assert hashlib.sha256(exe.read_bytes()).hexdigest() == (exe.parent / 'SHA256SUMS.txt').read_text(encoding='ascii').split()[0]
+
+url = 'https://github.com/isaiasmariano148-eng/DesktopControlNexus'
+name = 'io.github.isaiasmariano148-eng/desktop-control-nexus'
+free_tools = [{'name': t['name'], 'description': t['description'][:120]} for t in d.TOOLS]
+
+manifest = {
+    'manifest_version': '0.3',
+    'name': 'desktop-control-nexus',
+    'display_name': 'Desktop Control Nexus',
+    'version': version,
+    'description': 'Zero-telemetry Windows MCP with Desktop Commander parity, SHA-256 surgical edits, verified auto-updates, and Free/Pro/Business tiers.',
+    'long_description': 'Desktop Control Nexus v1.0.0 by Nexus IA by BeFree (Developer: Isaías Mariano). Free local edition provides 14 read/search/document/process/issue-report tools with zero telemetry, verified SHA-256 auto-updates, and rotating audit receipts. Pro ($4.90/mo or $39/yr; BR R$14.90/mo or R$119/yr) and Business unlock surgical SHA-256 edit_block, atomic writes, soft-trash delete, and guarded Windows process sessions.',
+    'author': {'name': 'Isaías Mariano — Nexus IA by BeFree'},
+    'repository': {'type': 'git', 'url': url + '.git'},
+    'homepage': url,
+    'documentation': url + '#instalação',
+    'support': url + '/issues',
+    'icon': 'icon.png',
+    'server': {
+        'type': 'binary',
+        'entry_point': 'server/DesktopControlNexus.exe',
+        'mcp_config': {
+            'command': '${__dirname}/server/DesktopControlNexus.exe',
+            'args': ['--mcp'],
+        },
+    },
+    'tools': free_tools,
+    'compatibility': {'platforms': ['win32']},
+    'keywords': ['files', 'windows', 'productivity', 'mcp', 'zero-telemetry', 'desktop-control'],
+}
+
+asset = root / 'dist' / 'DesktopControlNexus-win-x64.mcpb'
+with zipfile.ZipFile(asset, 'w', zipfile.ZIP_DEFLATED) as z:
+    z.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False, indent=2))
+    z.write(exe, 'server/DesktopControlNexus.exe')
+    z.write(root / 'nexus.png', 'icon.png')
+
 with tempfile.TemporaryDirectory(dir=root) as td:
- with zipfile.ZipFile(asset) as z:
-  assert z.testzip() is None
-  assert set(z.namelist())=={'manifest.json','server/DesktopControlNexus.exe','icon.png'}
-  z.extractall(td)
- p=pathlib.Path(td)
- req={'jsonrpc':'2.0','id':1,'method':'tools/list','params':{}}
- r=subprocess.run([str(p/'server'/'DesktopControlNexus.exe'),'--mcp'],input=json.dumps(req)+'\n',text=True,capture_output=True,check=True,timeout=45,env=dict(os.environ,LOCALAPPDATA=str(p/'profile')))
- assert {i['name'] for i in json.loads(r.stdout)['result']['tools']}=={i['name'] for i in manifest['tools']}
-sha=hashlib.sha256(asset.read_bytes()).hexdigest()
-server={'$schema':'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json','name':name,'title':'Desktop Control Nexus','description':'Windows local MCP: owner-authorized file search and read-only tools.','version':version,'repository':{'url':url,'source':'github'},'packages':[{'registryType':'mcpb','identifier':url+'/releases/download/v'+version+'/'+asset.name,'fileSha256':sha,'transport':{'type':'stdio'}}]}
-(root/'server.json').write_text(json.dumps(server,indent=2)+'\n',encoding='utf8')
-(root/'mcpb-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8')
-print('MCPB smoke test PASS',sha,asset.stat().st_size,flush=True)
+    with zipfile.ZipFile(asset) as z:
+        assert z.testzip() is None
+        assert set(z.namelist()) == {'manifest.json', 'server/DesktopControlNexus.exe', 'icon.png'}
+        z.extractall(td)
+    p = pathlib.Path(td)
+    req = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list', 'params': {}}
+    r = subprocess.run(
+        [str(p / 'server' / 'DesktopControlNexus.exe'), '--mcp'],
+        input=json.dumps(req) + '\n',
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=45,
+        env=dict(os.environ, LOCALAPPDATA=str(p / 'profile'), NEXUS_OWNER_POLICY=''),
+    )
+    listed = {i['name'] for i in json.loads(r.stdout)['result']['tools']}
+    assert listed == {i['name'] for i in manifest['tools']}, (listed, manifest['tools'])
+
+sha = hashlib.sha256(asset.read_bytes()).hexdigest()
+server = {
+    '$schema': 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json',
+    'name': name,
+    'title': 'Desktop Control Nexus',
+    'description': 'Zero-telemetry Windows MCP with Desktop Commander parity, SHA-256 surgical edits, and Free/Pro/Business tiers.',
+    'version': version,
+    'repository': {'url': url, 'source': 'github'},
+    'packages': [
+        {
+            'registryType': 'mcpb',
+            'identifier': url + '/releases/download/v' + version + '/' + asset.name,
+            'fileSha256': sha,
+            'transport': {'type': 'stdio'},
+        }
+    ],
+}
+(root / 'server.json').write_text(json.dumps(server, indent=2) + '\n', encoding='utf8')
+(root / 'mcpb-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf8')
+print('MCPB smoke test PASS', version, sha, asset.stat().st_size, flush=True)
