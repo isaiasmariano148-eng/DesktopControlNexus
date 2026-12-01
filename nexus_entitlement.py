@@ -29,7 +29,54 @@ class EntitlementDenied(ValueError):
     """Raised when an operation is not authorized by active edition, consent, or quota."""
 
 
-EDITION_TIERS = ('local_free', 'pro', 'business', 'owner_full')
+EDITION_TIERS = (
+    'local_free',
+    'pro',
+    'edu_student',
+    'edu_teacher',
+    'edu_classroom_seat',
+    'ultra',
+    'business',
+    'owner_full',
+)
+
+LICENSED_EDITIONS = (
+    'pro',
+    'edu_student',
+    'edu_teacher',
+    'edu_classroom_seat',
+    'ultra',
+    'business',
+)
+
+ELEVATED_EDITIONS = frozenset(('owner_full', *LICENSED_EDITIONS))
+
+MAX_CLASSROOM_SEATS = 30
+MAX_ACTIVE_CLASSROOMS_PER_TEACHER = 3
+MAX_EDUCATION_TTL_DAYS = 180
+ULTRA_EDUCATION_DISCOUNT_PCT = 30
+
+CONSUMER_EMAIL_DOMAINS = frozenset((
+    'gmail.com', 'googlemail.com', 'hotmail.com', 'hotmail.com.br',
+    'outlook.com', 'outlook.com.br', 'live.com', 'msn.com',
+    'yahoo.com', 'yahoo.com.br', 'icloud.com', 'me.com',
+    'proton.me', 'protonmail.com', 'aol.com', 'gmx.com',
+    'uol.com.br', 'bol.com.br', 'terra.com.br', 'ig.com.br', 'globo.com',
+))
+
+BRAZIL_PUBLIC_ACADEMIC_DOMAINS = frozenset((
+    'usp.br', 'unicamp.br', 'unesp.br', 'unb.br', 'uerj.br', 'uenf.br',
+    'ufrj.br', 'ufmg.br', 'ufrgs.br', 'ufsc.br', 'ufpr.br', 'ufpe.br',
+    'ufba.br', 'ufc.br', 'ufpa.br', 'ufg.br', 'ufes.br', 'ufpb.br',
+    'ufrn.br', 'ufal.br', 'ufs.br', 'ufpi.br', 'ufma.br', 'ufam.br',
+    'ufac.br', 'ufro.br', 'ufrr.br', 'ufmt.br', 'ufms.br', 'ufop.br',
+    'ufjf.br', 'ufv.br', 'ufla.br', 'ufu.br', 'ufscar.br', 'unifesp.br',
+    'uff.br', 'ufrrj.br', 'unirio.br', 'ufsj.br', 'ufvjm.br', 'unifei.edu.br',
+    'ufabc.edu.br', 'utfpr.edu.br', 'cefetmg.br', 'cefet-rj.br',
+    'udesc.br', 'uece.br', 'uema.br', 'uel.br', 'uem.br', 'uepg.br',
+    'unioeste.br', 'unicentro.br', 'uepb.edu.br', 'upe.br', 'uefs.br',
+    'uesb.br', 'uesc.br', 'uneb.br', 'fatec.sp.gov.br', 'ita.br', 'ime.eb.br',
+))
 
 FREE_TOOLS = frozenset((
     'nexus_status',
@@ -81,6 +128,7 @@ COMMERCIAL_PLANS: dict[str, dict[str, Any]] = {
     'pro': {
         'code': 'pro',
         'monthly_operations': 100_000,
+        'max_concurrent_sessions': 4,
         'trial_days': 7,
         'trial_card_required': False,
         'downgrade_to_free': True,
@@ -93,9 +141,79 @@ COMMERCIAL_PLANS: dict[str, dict[str, Any]] = {
             'EUR_ZONE': {'currency': 'EUR', 'month_minor': 450, 'year_minor': 3600},
         },
     },
+    'edu_student': {
+        'code': 'edu_student',
+        'monthly_operations': 100_000,
+        'max_concurrent_sessions': 4,
+        'card_required': False,
+        'downgrade_to_free': True,
+        'write_enabled': True,
+        'process_enabled': True,
+        'multi_root': True,
+        'ultra_upgrade_discount_pct': ULTRA_EDUCATION_DISCOUNT_PCT,
+        'renewal_days': MAX_EDUCATION_TTL_DAYS,
+        'markets': {
+            'BR': {'currency': 'BRL', 'month_minor': 0, 'year_minor': 0},
+            'US': {'currency': 'USD', 'month_minor': 0, 'year_minor': 0},
+            'EUR_ZONE': {'currency': 'EUR', 'month_minor': 0, 'year_minor': 0},
+        },
+    },
+    'edu_teacher': {
+        'code': 'edu_teacher',
+        'monthly_operations': 100_000,
+        'max_concurrent_sessions': 4,
+        'card_required': False,
+        'downgrade_to_free': True,
+        'write_enabled': True,
+        'process_enabled': True,
+        'multi_root': True,
+        'max_classroom_seats': MAX_CLASSROOM_SEATS,
+        'max_active_classrooms': MAX_ACTIVE_CLASSROOMS_PER_TEACHER,
+        'ultra_upgrade_discount_pct': ULTRA_EDUCATION_DISCOUNT_PCT,
+        'renewal_days': MAX_EDUCATION_TTL_DAYS,
+        'markets': {
+            'BR': {'currency': 'BRL', 'month_minor': 0, 'year_minor': 0},
+            'US': {'currency': 'USD', 'month_minor': 0, 'year_minor': 0},
+            'EUR_ZONE': {'currency': 'EUR', 'month_minor': 0, 'year_minor': 0},
+        },
+    },
+    'edu_classroom_seat': {
+        'code': 'edu_classroom_seat',
+        'monthly_operations': 50_000,
+        'max_concurrent_sessions': 2,
+        'card_required': False,
+        'downgrade_to_free': True,
+        'write_enabled': True,
+        'process_enabled': True,
+        'multi_root': False,
+        'renewal_days': MAX_EDUCATION_TTL_DAYS,
+        'markets': {
+            'BR': {'currency': 'BRL', 'month_minor': 0, 'year_minor': 0},
+            'US': {'currency': 'USD', 'month_minor': 0, 'year_minor': 0},
+            'EUR_ZONE': {'currency': 'EUR', 'month_minor': 0, 'year_minor': 0},
+        },
+    },
+    'ultra': {
+        'code': 'ultra',
+        'monthly_operations': 350_000,
+        'max_concurrent_sessions': 12,
+        'trial_days': 7,
+        'trial_card_required': False,
+        'downgrade_to_free': True,
+        'write_enabled': True,
+        'process_enabled': True,
+        'multi_root': True,
+        'student_discount_pct': ULTRA_EDUCATION_DISCOUNT_PCT,
+        'markets': {
+            'BR': {'currency': 'BRL', 'month_minor': 2990, 'year_minor': 23900, 'edu_month_minor': 2090, 'edu_year_minor': 16730},
+            'US': {'currency': 'USD', 'month_minor': 990, 'year_minor': 7900, 'edu_month_minor': 690, 'edu_year_minor': 5530},
+            'EUR_ZONE': {'currency': 'EUR', 'month_minor': 950, 'year_minor': 7500, 'edu_month_minor': 665, 'edu_year_minor': 5250},
+        },
+    },
     'business': {
         'code': 'business',
-        'monthly_operations': 300_000,
+        'monthly_operations': 600_000,
+        'max_concurrent_sessions': 24,
         'trial_days': 7,
         'trial_card_required': False,
         'downgrade_to_free': True,
@@ -103,9 +221,9 @@ COMMERCIAL_PLANS: dict[str, dict[str, Any]] = {
         'process_enabled': True,
         'multi_root': True,
         'markets': {
-            'BR': {'currency': 'BRL', 'month_minor': 3990, 'year_minor': 34900},
-            'US': {'currency': 'USD', 'month_minor': 1490, 'year_minor': 12900},
-            'EUR_ZONE': {'currency': 'EUR', 'month_minor': 1390, 'year_minor': 11900},
+            'BR': {'currency': 'BRL', 'month_minor': 4990, 'year_minor': 44900},
+            'US': {'currency': 'USD', 'month_minor': 1690, 'year_minor': 14900},
+            'EUR_ZONE': {'currency': 'EUR', 'month_minor': 1590, 'year_minor': 13900},
         },
     },
     'owner_full': {
@@ -242,13 +360,262 @@ class QuotaStore:
         return {'month': month, 'used': used, 'limit': limit, 'remaining': max(0, limit - used)}
 
 
+def verify_academic_email(email: str) -> dict[str, Any]:
+    """Validate institutional academic e-mail (Brazilian public universities, IFs, .edu.br, .edu, .ac.*).
+
+    Zero telemetry: returns only normalized domain, category, and SHA-256 digest of the email.
+    """
+    if not isinstance(email, str):
+        raise EntitlementDenied('Institutional email must be a string')
+    cleaned = email.strip().lower()
+    if not cleaned or len(cleaned) > 254 or any(c.isspace() for c in cleaned):
+        raise EntitlementDenied('Invalid institutional email format')
+    if not re.fullmatch(r'[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,24}', cleaned):
+        raise EntitlementDenied('Invalid institutional email format')
+    _, domain = cleaned.rsplit('@', 1)
+    if '..' in domain or domain.startswith('.') or domain.endswith('.') or domain.startswith('-'):
+        raise EntitlementDenied('Invalid institutional email domain')
+
+    digest = hashlib.sha256(cleaned.encode('utf8')).hexdigest()
+    if domain in CONSUMER_EMAIL_DOMAINS:
+        return {
+            'eligible': False,
+            'domain': domain,
+            'institution_category': 'consumer_blocked',
+            'email_sha256': digest,
+            'reason': 'Consumer email providers are not eligible for Nexus Education',
+        }
+
+    category: str | None = None
+    if domain in BRAZIL_PUBLIC_ACADEMIC_DOMAINS or any(domain.endswith('.' + d) for d in BRAZIL_PUBLIC_ACADEMIC_DOMAINS):
+        category = 'brazil_public_university'
+    elif domain.endswith('.edu.br'):
+        category = 'brazil_academic_edu_br'
+    elif re.fullmatch(r'(?:[a-z0-9-]+\.)?if[a-z]{2,8}\.edu\.br', domain) or re.fullmatch(r'(?:[a-z0-9-]+\.)?uf[a-z]{1,6}\.br', domain):
+        category = 'brazil_federal_institution'
+    elif domain.endswith('.edu') or re.search(r'\.(?:ac|edu)\.[a-z]{2}$', domain):
+        category = 'international_academic'
+
+    if not category:
+        return {
+            'eligible': False,
+            'domain': domain,
+            'institution_category': 'unrecognized',
+            'email_sha256': digest,
+            'reason': 'Unrecognized academic domain; submit institutional enrollment proof for manual review',
+        }
+
+    return {
+        'eligible': True,
+        'domain': domain,
+        'institution_category': category,
+        'email_sha256': digest,
+        'pro_free_eligible': True,
+        'ultra_discount_pct': ULTRA_EDUCATION_DISCOUNT_PCT,
+        'max_renewal_days': MAX_EDUCATION_TTL_DAYS,
+    }
+
+
+def issue_classroom_invite(
+    *,
+    teacher_email: str,
+    classroom_id: str,
+    classroom_name: str,
+    secret: str,
+    max_seats: int = MAX_CLASSROOM_SEATS,
+    ttl_days: int = MAX_EDUCATION_TTL_DAYS,
+    now: int | None = None,
+) -> dict[str, Any]:
+    """Issue an HMAC-signed classroom invite (Canva Education model, capped at 30 seats and 180 days)."""
+    if not isinstance(secret, str) or len(secret) < 16:
+        raise EntitlementDenied('Strong signing secret required')
+    academic = verify_academic_email(teacher_email)
+    if not academic['eligible']:
+        raise EntitlementDenied('Verified institutional teacher email required to create a classroom')
+    if not isinstance(classroom_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]{4,48}', classroom_id):
+        raise EntitlementDenied('Invalid classroom_id')
+    clean_name = str(classroom_name or '').strip()
+    if not clean_name or len(clean_name) > 80:
+        raise EntitlementDenied('Invalid classroom_name')
+    seats = int(max_seats)
+    if not 1 <= seats <= MAX_CLASSROOM_SEATS:
+        raise EntitlementDenied(f'Classroom seat limit must be between 1 and {MAX_CLASSROOM_SEATS}')
+    days = int(ttl_days)
+    if not 1 <= days <= MAX_EDUCATION_TTL_DAYS:
+        raise EntitlementDenied(f'Classroom invite TTL must be between 1 and {MAX_EDUCATION_TTL_DAYS} days')
+
+    ts = int(time.time() if now is None else now)
+    body = {
+        'classroom_id': classroom_id,
+        'classroom_name': clean_name,
+        'edition': 'edu_classroom_seat',
+        'expires_at': ts + days * 86400,
+        'institution_domain': academic['domain'],
+        'issued_at': ts,
+        'max_seats': seats,
+        'schema': 1,
+        'teacher_email_sha256': academic['email_sha256'],
+    }
+    encoded = json.dumps(body, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('ascii')
+    sig = hmac.new(secret.encode('utf8'), encoded, hashlib.sha256).hexdigest()
+    return {'invite': body, 'signature_hmac_sha256': sig}
+
+
+def verify_classroom_invite(record: dict[str, Any], secret: str, now: int | None = None) -> dict[str, Any]:
+    """Verify an HMAC-signed teacher classroom invite and enforce hard seat/expiry caps."""
+    ts = int(time.time() if now is None else now)
+    if not isinstance(record, dict) or not isinstance(record.get('invite'), dict):
+        raise EntitlementDenied('Invalid classroom invite envelope')
+    sig = record.get('signature_hmac_sha256')
+    if not isinstance(sig, str) or not re.fullmatch(r'[a-f0-9]{64}', sig):
+        raise EntitlementDenied('Invalid classroom invite signature format')
+    body = record['invite']
+    encoded = json.dumps(body, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('ascii')
+    expected = hmac.new(secret.encode('utf8'), encoded, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig):
+        raise EntitlementDenied('Invalid classroom invite signature')
+    if body.get('edition') != 'edu_classroom_seat':
+        raise EntitlementDenied('Invalid classroom invite edition')
+    seats = int(body.get('max_seats', 0))
+    if not 1 <= seats <= MAX_CLASSROOM_SEATS:
+        raise EntitlementDenied('Classroom invite exceeds allowed seat cap')
+    expires_at = int(body.get('expires_at', 0))
+    if expires_at <= ts:
+        raise EntitlementDenied('Classroom invite expired; request a new semester invite from your teacher')
+    return dict(body)
+
+
+class ClassroomSeatStore:
+    """Local WAL SQLite store enforcing teacher classroom seat limits (<=30 seats) and revocations."""
+
+    def __init__(self, db_path: Path):
+        self.db_path = no_links(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(self._connect()) as conn:
+            conn.execute('PRAGMA journal_mode=WAL')
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS classroom_revocations(
+                    classroom_id TEXT PRIMARY KEY,
+                    revoked_at INTEGER NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS classroom_seats(
+                    classroom_id TEXT NOT NULL,
+                    student_id TEXT NOT NULL,
+                    redeemed_at INTEGER NOT NULL,
+                    expires_at INTEGER NOT NULL,
+                    PRIMARY KEY(classroom_id, student_id)
+                )
+                """
+            )
+            conn.commit()
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(str(self.db_path), timeout=10, isolation_level=None)
+        conn.execute('PRAGMA busy_timeout=10000')
+        return conn
+
+    def revoke_classroom(self, classroom_id: str, now: int | None = None) -> None:
+        ts = int(time.time() if now is None else now)
+        with closing(self._connect()) as conn:
+            conn.execute(
+                'INSERT OR REPLACE INTO classroom_revocations(classroom_id, revoked_at) VALUES (?, ?)',
+                (classroom_id, ts),
+            )
+            conn.commit()
+
+    def redeem_invite(
+        self,
+        invite_record: dict[str, Any],
+        student_id: str,
+        secret: str,
+        *,
+        now: int | None = None,
+    ) -> dict[str, Any]:
+        ts = int(time.time() if now is None else now)
+        clean_student = str(student_id or '').strip()
+        if not clean_student or len(clean_student) > 128:
+            raise EntitlementDenied('Invalid student_id')
+        invite = verify_classroom_invite(invite_record, secret, now=ts)
+        cid = invite['classroom_id']
+        max_seats = int(invite['max_seats'])
+        expires_at = int(invite['expires_at'])
+
+        with closing(self._connect()) as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            try:
+                rev = conn.execute(
+                    'SELECT revoked_at FROM classroom_revocations WHERE classroom_id=?',
+                    (cid,),
+                ).fetchone()
+                if rev is not None:
+                    conn.rollback()
+                    raise EntitlementDenied('Classroom has been revoked by teacher')
+
+                existing = conn.execute(
+                    'SELECT redeemed_at FROM classroom_seats WHERE classroom_id=? AND student_id=?',
+                    (cid, clean_student),
+                ).fetchone()
+                if existing is None:
+                    count_row = conn.execute(
+                        'SELECT COUNT(*) FROM classroom_seats WHERE classroom_id=? AND expires_at > ?',
+                        (cid, ts),
+                    ).fetchone()
+                    active_seats = int(count_row[0]) if count_row else 0
+                    if active_seats >= max_seats:
+                        conn.rollback()
+                        raise EntitlementDenied(f'Classroom seat limit reached ({max_seats}/{max_seats})')
+                    conn.execute(
+                        """
+                        INSERT INTO classroom_seats(classroom_id, student_id, redeemed_at, expires_at)
+                        VALUES (?, ?, ?, ?)
+                        """,
+                        (cid, clean_student, ts, expires_at),
+                    )
+                    active_seats += 1
+                else:
+                    count_row = conn.execute(
+                        'SELECT COUNT(*) FROM classroom_seats WHERE classroom_id=? AND expires_at > ?',
+                        (cid, ts),
+                    ).fetchone()
+                    active_seats = int(count_row[0]) if count_row else 1
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+
+        lic = sign_commercial_license(
+            {
+                'account_id': f'classroom:{cid}:{clean_student}',
+                'edition': 'edu_classroom_seat',
+                'expires_at': expires_at,
+                'issued_at': ts,
+                'market': 'BR',
+                'trial': False,
+                'classroom_id': cid,
+                'institution_domain': invite['institution_domain'],
+            },
+            secret,
+        )
+        return {
+            'classroom_id': cid,
+            'active_seats': active_seats,
+            'max_seats': max_seats,
+            'license_record': lic,
+        }
+
+
 def sign_commercial_license(payload: dict[str, Any], secret: str) -> dict[str, Any]:
-    """Create a deterministic HMAC-SHA256 signed commercial license token for Pro/Business."""
+    """Create a deterministic HMAC-SHA256 signed license token for Pro/Edu/Ultra/Business."""
     if not isinstance(secret, str) or len(secret) < 16:
         raise EntitlementDenied('Strong signing secret required')
     plan = payload.get('edition')
-    if plan not in ('pro', 'business'):
-        raise EntitlementDenied('License edition must be pro or business')
+    if plan not in LICENSED_EDITIONS:
+        raise EntitlementDenied(f'License edition must be one of {", ".join(LICENSED_EDITIONS)}')
     body = {
         'account_id': str(payload['account_id']),
         'edition': plan,
@@ -258,6 +625,12 @@ def sign_commercial_license(payload: dict[str, Any], secret: str) -> dict[str, A
         'schema': 1,
         'trial': bool(payload.get('trial', False)),
     }
+    if payload.get('institution_domain'):
+        body['institution_domain'] = str(payload['institution_domain'])
+    if payload.get('classroom_id'):
+        body['classroom_id'] = str(payload['classroom_id'])
+    if payload.get('edu_discount_applied'):
+        body['edu_discount_applied'] = True
     encoded = json.dumps(body, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('ascii')
     sig = hmac.new(secret.encode('utf8'), encoded, hashlib.sha256).hexdigest()
     return {'license': body, 'signature_hmac_sha256': sig}
@@ -277,7 +650,7 @@ def verify_commercial_license(record: dict[str, Any], secret: str, now: int | No
     if not hmac.compare_digest(expected, sig):
         raise EntitlementDenied('Invalid license signature')
     edition = body.get('edition')
-    if edition not in ('pro', 'business'):
+    if edition not in LICENSED_EDITIONS:
         raise EntitlementDenied('Unsupported license edition')
     expires_at = int(body.get('expires_at', 0))
     if expires_at <= ts:
@@ -296,6 +669,9 @@ def verify_commercial_license(record: dict[str, Any], secret: str, now: int | No
         'expires_at': expires_at,
         'trial': bool(body.get('trial', False)),
         'market': str(body.get('market', 'BR')),
+        'institution_domain': body.get('institution_domain'),
+        'classroom_id': body.get('classroom_id'),
+        'edu_discount_applied': bool(body.get('edu_discount_applied', False)),
     }
 
 
@@ -392,11 +768,11 @@ class PolicyContext:
 
     @property
     def write_allowed(self) -> bool:
-        return 'write' in self.scopes and self.edition in ('owner_full', 'pro', 'business')
+        return 'write' in self.scopes and self.edition in ELEVATED_EDITIONS
 
     @property
     def exec_allowed(self) -> bool:
-        return self.allow_process_exec and 'exec' in self.scopes and self.edition in ('owner_full', 'pro', 'business')
+        return self.allow_process_exec and 'exec' in self.scopes and self.edition in ELEVATED_EDITIONS
 
     @property
     def monthly_limit(self) -> int | None:
@@ -445,14 +821,14 @@ def resolve_policy(
             account_id = lic['account_id']
             downgraded_from = lic.get('downgraded_from')
         root = validate_project_root(Path(raw['root']), owner_mode=False)
-        scopes = frozenset(('read', 'write', 'exec')) if edition in ('pro', 'business') else frozenset(('read',))
+        scopes = frozenset(('read', 'write', 'exec')) if edition in LICENSED_EDITIONS else frozenset(('read',))
         return PolicyContext(
             edition=edition,
             account_id=account_id,
             grant_token=grant_token,
             roots=[root],
             scopes=scopes,
-            allow_process_exec=edition in ('pro', 'business'),
+            allow_process_exec=edition in LICENSED_EDITIONS,
             rolling_daily_hours=None,
             expires_at=None,
             policy_file=p,
@@ -466,8 +842,8 @@ def resolve_policy(
     account_id = str(raw.get('account_id', 'nexus-owner' if edition == 'owner_full' else 'local-user'))
     downgraded_from = None
 
-    # External pro/business editions must pass license signature check when secret provided
-    if edition in ('pro', 'business') and license_file and license_secret:
+    # External licensed editions must pass license signature check when secret provided
+    if edition in LICENSED_EDITIONS and license_file and license_secret:
         if not license_file.is_file():
             downgraded_from = edition
             edition = 'local_free'

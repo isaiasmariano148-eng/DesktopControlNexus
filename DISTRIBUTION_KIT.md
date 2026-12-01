@@ -1,66 +1,45 @@
-# Kit de Distribuição & Captação — Desktop Control Nexus v1.0.0
+# Kit de Distribuição Ampla — Desktop Control Nexus v1.2.0
 
 **Produto:** Desktop Control Nexus  
-**Marca:** Nexus IA by BeFree  
-**Desenvolvedor:** Isaías Mariano  
+**Marca:** Nexus IA by BeFree · **Desenvolvedor:** Isaías Mariano  
 **Repositório oficial:** https://github.com/isaiasmariano148-eng/DesktopControlNexus  
-**Registro Oficial MCP:** `io.github.isaiasmariano148-eng/desktop-control-nexus`  
-**Logo oficial:** `nexus.png` (SHA-256 `f394fdd2a81dbc7f991f509133427de0f822049faf7b097ebb19a9ce601d7d18`)
+**Registro Oficial MCP:** `io.github.isaiasmariano148-eng/desktop-control-nexus`
+
+> **Regra de Governança do Dono:** Nenhuma exclusividade, contrato comercial ou divisão de lucros pode ser aceita ou assinada sem aprovação expressa e individual de Isaías Mariano.
 
 ---
 
-## 1. Canais de Publicação & Diretórios MCP
+## Grupo A — Diretórios Abertos (ZERO Exclusividade · ZERO Rev-Share · Prontos para Distribuição)
 
-| Canal | URL / Ação | Status / Observação |
+| Canal / Ecossistema | URL / Ação | Compromisso / Exclusividade | Status |
+|---|---|---|---|
+| **Official MCP Registry** | https://registry.modelcontextprotocol.io (`io.github.isaiasmariano148-eng/desktop-control-nexus`) | Nenhum (registro aberto oficial MCP) | **Publicado** (atualizar `server.json` ao lançar v1.2.0) |
+| **GitHub Releases + Topics** | https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases | Nenhum | **Ativo** (`mcp`, `mcp-server`, `windows`, `claude-desktop`, `cursor`, `antigravity`) |
+| **Glama.ai MCP Directory** | https://glama.ai/mcp/servers | Nenhum (indexa `server.json` / GitHub público) | **Pronto p/ submissão imediata** |
+| **Smithery.ai** | https://smithery.ai/new | Nenhum (catálogo aberto MCP) | **Pronto p/ submissão imediata** |
+| **PulseMCP** | https://www.pulsemcp.com/submit | Nenhum (diretório aberto) | **Pronto p/ submissão imediata** |
+| **MCP.so** | https://mcp.so/submit | Nenhum (diretório aberto) | **Pronto p/ submissão imediata** |
+| **awesome-mcp-servers (GitHub PRs)** | `punkpeye/awesome-mcp-servers` e `wong2/awesome-mcp-servers` | Nenhum (lista comunitária aberta) | **Pronto p/ PR** |
+| **Clientes compatíveis via `stdio` / `.mcpb`** | Claude Desktop (`.mcpb`), Antigravity, VS Code MCP, Cursor, Windsurf, Cline, Codex/Copilot | Nenhum (protocolo aberto MCP) | **Suportado nativamente** |
+
+---
+
+## Grupo B — Marketplaces que Exigem Termos / Conta Publisher / Aprovação Expressa do Dono
+
+| Canal | Motivo da Trava | Ação |
 |---|---|---|
-| **GitHub Public Release (`v1.0.0`)** | https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/tag/v1.0.0 | Publicação automatizada via `gh` CLI com `DesktopControlNexus.exe`, `.mcpb` e `SHA256SUMS.txt` |
-| **Official MCP Registry** | https://registry.modelcontextprotocol.io (`io.github.isaiasmariano148-eng/desktop-control-nexus`) | Publicação via `mcp-publisher.exe publish` usando `server.json` |
-| **Glama MCP Directory** | https://glama.ai/mcp/servers | Indexa automaticamente repositórios GitHub com `server.json` / `mcpb-manifest.json` ou submissão direta da URL do repo |
-| **Smithery.ai** | https://smithery.ai/new | Conectar repositório `isaiasmariano148-eng/DesktopControlNexus` |
-| **PulseMCP** | https://www.pulsemcp.com/submit | Submeter URL oficial do GitHub + `server.json` |
-| **MCP.so** | https://mcp.so/submit | Submeter URL oficial do GitHub |
-| **awesome-mcp-servers (GitHub)** | `punkpeye/awesome-mcp-servers` & `wong2/awesome-mcp-servers` | Pull Request listando `Desktop Control Nexus` na categoria Windows / Local Automation |
-| **Hacker News (Show HN) / Reddit / Dev.to** | `r/ClaudeAI`, `r/LocalLLaMA`, `r/mcp`, `r/brdev`, Show HN, Product Hunt | Copy pronta abaixo (EN & PT-BR) |
+| **VS Code Marketplace (Azure DevOps Publisher)** | Exige aceite de *Marketplace Publisher Agreement* | **Aguardar aprovação expressa do dono** |
+| **JetBrains Marketplace** | Exige contrato de distribuição e verificação comercial | **Aguardar aprovação expressa do dono** |
+| **Microsoft Store / Lojas Pagas** | Exige conta comercial, taxas/repasse e revisão jurídica | **Aguardar aprovação expressa do dono** |
+| **Qualquer plataforma com exclusividade ou rev-share** | Bloqueado por diretriz do dono | **Nunca assinar; encaminhar proposta ao dono** |
 
 ---
 
-## 2. Copy de Lançamento (Inglês — Global / Show HN / Reddit / Directories)
+## Copy Pronta para Submissão (EN & PT-BR — Destaque Educacional + Zero Telemetria)
 
-**Title:**
-> Show HN: Desktop Control Nexus v1.0 – Zero-telemetry Windows MCP alternative to Desktop Commander (SHA-256 surgical edits, UTF-8 PowerShell, 4x cheaper)
+### English (Global MCP Directories & PRs)
+- **One-liner:** `Desktop Control Nexus — Zero-telemetry native Windows MCP server (24 tools, SHA-256 surgical edits, UTF-8 PowerShell, verified auto-updates, Free Pro for public university students & teachers).`
+- **Pricing highlight:** Free Forever ($0, 14 tools, 15k ops/mo) · Pro ($4.90/mo — **100% Free for verified university students & teachers + 30-seat classrooms**) · Ultra ($9.90/mo, **30% student discount**) · Business ($16.90/seat/mo).
 
-**Body:**
-> Hi everyone! I'm Isaías Mariano (Nexus IA by BeFree) and I built **Desktop Control Nexus v1.0** for Windows after hitting the biggest recurring pain points with existing local MCP executors:
->
-> - **Zero telemetry (permanently disabled):** 100% local execution, no analytics or phone-home.
-> - **No Windows log-bloat freezes:** Rotating bounded JSONL audit trail (5 MiB × 3) with SHA-256 receipts and <0.5s cold start.
-> - **Surgical `nexus_edit_block` without silent fuzzy corruption:** Exact match + optional `expected_sha256` optimistic lock + `dry_run` diff preview + automatic backup. If it misses, it returns `closest_match` diagnostics instead of guessing and corrupting code.
-> - **Clean Windows process engine:** Direct `argv` (`shell=False`) or UTF-8 PowerShell `-EncodedCommand` (zero quoting/encoding bugs), destructive-command prompt-injection guard, 256 KiB ring buffer, and full process-tree cleanup (`taskkill /T /F`).
-> - **Verified SHA-256 auto-updates + `--self-check` auto-rollback** and **sanitized 1-click issue reporting** (`nexus_report_issue`).
->
-> **Pricing (built for adoption, not gatekeeping):**
-> - **Free Forever:** $0 (no card, 15,000 ops/mo, 14 read/search/document/diagnostic tools).
-> - **Pro:** $4.90/mo or $39/yr ($3.25/mo effective — 4x cheaper than Desktop Commander Pro and 6x cheaper than AnyDesk Solo), 100k ops/mo, all 24 tools.
-> - **Windows `.exe` + `.mcpb` bundle:** https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/tag/v1.0.0
-
----
-
-## 3. Copy de Lançamento (Português — Brasil / r/brdev / LinkedIn / Comunidades IA)
-
-**Título:**
-> Desktop Control Nexus v1.0 — Alternativa nativa para Windows ao Desktop Commander MCP: zero telemetria, edição cirúrgica SHA-256, atualização automática e R$ 14,90/mês
-
-**Texto:**
-> Acabamos de lançar o **Desktop Control Nexus v1.0** (Nexus IA by BeFree · desenvolvido por Isaías Mariano), um servidor MCP nativo para Windows compatível com **Claude Desktop (`.mcpb`), Antigravity, Codex, Copilot e VS Code**.
->
-> **Por que criamos:** resolvemos as principais reclamações de quem usa executores MCP no Windows:
-> 1. **Zero telemetria** permanente (100% local).
-> 2. **Sem travamentos** por logs gigantes (auditoria rotativa limitada + recibo SHA-256 + cold start <0,5s).
-> 3. **Edição cirúrgica sem corromper código:** trava otimista `expected_sha256`, preview de diff (`dry_run`), backup automático e lixeira reversível.
-> 4. **Terminal Windows sem dor de cabeça:** UTF-8 nativo no PowerShell, guarda contra comandos destrutivos (`rm -rf`, `format`) e limpeza de processos zumbis.
-> 5. **Atualizações automáticas verificadas por SHA-256** com notas da versão e rollback automático + relato de erro sanitizado em 1 clique.
->
-> **Planos pensados para o Brasil:**
-> - **Free Local Permanente:** **R$ 0,00** (sem cartão, 15.000 ops/mês, 14 ferramentas).
-> - **Pro:** **R$ 14,90/mês** ou **R$ 119,00/ano** (R$ 9,91/mês!) — 24 ferramentas completas.
-> - Download oficial: https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/tag/v1.0.0
+### Português (Brasil & Comunidades Universitárias / Dev)
+- **Resumo:** `Desktop Control Nexus v1.2.0 — Alternativa nativa para Windows ao Desktop Commander MCP: zero telemetria, edição cirúrgica SHA-256, PowerShell UTF-8 seguro, Plano Pro 100% GRÁTIS para alunos e professores de universidades públicas (com turmas de até 30 alunos estilo Canva Education) e 30% OFF no Ultra.`

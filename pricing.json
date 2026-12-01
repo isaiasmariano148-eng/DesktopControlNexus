@@ -1,19 +1,21 @@
 {
-  "schema": 2,
-  "version": "1.1.0",
+  "schema": 3,
+  "version": "1.2.0",
   "product": "Desktop Control Nexus",
   "brand": "Nexus IA by BeFree",
   "developer": "Isaías Mariano",
   "status": "homologated_dual_mode_pending_external_checkout_activation",
   "telemetry": "disabled_permanently",
-  "pricing_strategy": "penetration_and_mass_adoption",
+  "pricing_strategy": "penetration_education_and_mass_adoption",
   "competitive_benchmarks_usd_month": {
     "anydesk_solo": 28.90,
     "desktop_commander_pro": 20.00,
     "rustdesk_server_pro": 9.90,
     "splashtop_solo_annualized": 6.00,
     "desktop_control_nexus_pro_monthly": 4.90,
-    "desktop_control_nexus_pro_annualized": 3.25
+    "desktop_control_nexus_pro_annualized": 3.25,
+    "desktop_control_nexus_ultra_monthly": 9.90,
+    "desktop_control_nexus_ultra_student_monthly": 6.90
   },
   "owner_internal": {
     "edition": "owner_full",
@@ -29,6 +31,7 @@
     "card_required": false,
     "permanent_free": true,
     "monthly_operations": 15000,
+    "max_concurrent_sessions": 0,
     "tools_included": 14,
     "capabilities": [
       "read",
@@ -49,6 +52,7 @@
     "trial_card_required": false,
     "downgrade_to_free": true,
     "monthly_operations": 100000,
+    "max_concurrent_sessions": 4,
     "tools_included": 24,
     "capabilities": [
       "all_free",
@@ -85,17 +89,101 @@
       }
     ]
   },
-  "business": {
-    "edition": "business",
+  "education": {
+    "program_name": "Nexus Education (Universidades Públicas, Estudantes & Professores)",
+    "model_reference": "Canva Education + GitHub Education",
+    "verification": "institutional_email_domain_or_academic_enrollment_proof",
+    "renewal_period_days": 180,
+    "downgrade_to_free": true,
+    "student": {
+      "edition": "edu_student",
+      "pro_access_free": true,
+      "unit_amount": 0,
+      "monthly_operations": 100000,
+      "max_concurrent_sessions": 4,
+      "tools_included": 24,
+      "ultra_upgrade_discount_pct": 30,
+      "eligible_institutions": "Universidades públicas federais e estaduais, Institutos Federais (IFs) e instituições acadêmicas com e-mail institucional verificado (.edu.br, *.uf*.br, *.if*.br, usp.br, unicamp.br, unesp.br, unb.br, uerj.br, *.edu, *.ac.*)"
+    },
+    "teacher_classroom": {
+      "edition": "edu_teacher",
+      "seat_edition": "edu_classroom_seat",
+      "pro_access_free": true,
+      "unit_amount": 0,
+      "max_seats_per_classroom": 30,
+      "max_active_classrooms_per_teacher": 3,
+      "seat_monthly_operations": 50000,
+      "seat_tools_included": 24,
+      "invite_ttl_days_max": 180,
+      "teacher_controls": [
+        "hmac_signed_classroom_invite",
+        "seat_cap_enforced_30",
+        "teacher_revoke_classroom",
+        "auto_downgrade_to_free_on_semester_end"
+      ]
+    }
+  },
+  "ultra": {
+    "edition": "ultra",
+    "audience": "Uso individual intensivo (não-empresa)",
     "trial_days": 7,
     "trial_card_required": false,
     "downgrade_to_free": true,
-    "monthly_operations": 300000,
+    "monthly_operations": 350000,
+    "max_concurrent_sessions": 12,
     "tools_included": 24,
+    "student_discount_pct": 30,
     "capabilities": [
       "all_pro",
+      "extended_parallel_sessions_12",
+      "unlimited_local_roots",
       "priority_quotas",
+      "fast_issue_triage"
+    ],
+    "markets": [
+      {
+        "market": "BR",
+        "currency": "BRL",
+        "minor_unit": 2,
+        "month": 2990,
+        "year": 23900,
+        "edu_month": 2090,
+        "edu_year": 16730
+      },
+      {
+        "market": "US",
+        "currency": "USD",
+        "minor_unit": 2,
+        "month": 990,
+        "year": 7900,
+        "edu_month": 690,
+        "edu_year": 5530
+      },
+      {
+        "market": "EUR_ZONE",
+        "currency": "EUR",
+        "minor_unit": 2,
+        "month": 950,
+        "year": 7500,
+        "edu_month": 665,
+        "edu_year": 5250
+      }
+    ]
+  },
+  "business": {
+    "edition": "business",
+    "audience": "Empresas e equipes corporativas (por assento)",
+    "trial_days": 7,
+    "trial_card_required": false,
+    "downgrade_to_free": true,
+    "monthly_operations": 600000,
+    "max_concurrent_sessions": 24,
+    "tools_included": 24,
+    "capabilities": [
+      "all_ultra",
       "multi_device_audit_receipts",
+      "corporate_workspace_allowlist_policy",
+      "centralized_team_seat_management",
       "fast_track_recovery_sla"
     ],
     "markets": [
@@ -103,22 +191,22 @@
         "market": "BR",
         "currency": "BRL",
         "minor_unit": 2,
-        "month": 3990,
-        "year": 34900
+        "month": 4990,
+        "year": 44900
       },
       {
         "market": "US",
         "currency": "USD",
         "minor_unit": 2,
-        "month": 1490,
-        "year": 12900
+        "month": 1690,
+        "year": 14900
       },
       {
         "market": "EUR_ZONE",
         "currency": "EUR",
         "minor_unit": 2,
-        "month": 1390,
-        "year": 11900
+        "month": 1590,
+        "year": 13900
       }
     ]
   },
