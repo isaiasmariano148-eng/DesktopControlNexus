@@ -118,6 +118,22 @@ class NexusUITests(unittest.TestCase):
             pg.wait_for_function("() => document.getElementById('fbNote').textContent.includes('Avaliação 5/5 salva')", timeout=5000)
             pg.locator('#btnCloseFeedback').click()
 
+            # Verify Auto-Update ON/OFF Switch + Warning Banner + Guided Tour
+            pg.locator('.topbar-nav [data-view="overview"]').click()
+            pg.wait_for_timeout(100)
+            pg.locator('#btnToggleAuto').click()
+            pg.wait_for_function("() => !document.getElementById('autoWarnBanner').classList.contains('hidden')", timeout=5000)
+            self.assertIn('Religue a atualização automática', pg.locator('#autoWarnText').inner_text())
+            pg.locator('#btnToggleAuto').click()
+            pg.wait_for_function("() => document.getElementById('autoWarnBanner').classList.contains('hidden')", timeout=5000)
+
+            pg.locator('#btnStartTour').click()
+            pg.wait_for_timeout(100)
+            self.assertIn('1/5', pg.locator('#tourTitle').inner_text())
+            pg.locator('#btnTourNext').click()
+            self.assertIn('2/5', pg.locator('#tourTitle').inner_text())
+            pg.locator('#btnCloseTour').click()
+
             b.close()
         self.assertEqual(errors, [])
 

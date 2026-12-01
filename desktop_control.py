@@ -722,6 +722,20 @@ def gui_tk() -> None:
     app.mainloop()
 
 
+def _hide_console_window() -> None:
+    """Hide the Windows console window immediately in GUI mode while keeping --mcp stdio intact."""
+    if os.name != 'nt':
+        return
+    try:
+        import ctypes
+        hwnd = ctypes.windll.kernel32.GetConsoleWindow()
+        if hwnd:
+            ctypes.windll.user32.ShowWindow(hwnd, 0)  # SW_HIDE
+            ctypes.windll.kernel32.FreeConsole()
+    except Exception:
+        pass
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--mcp']:
         serve()
@@ -730,8 +744,10 @@ if __name__ == '__main__':
     elif sys.argv[1:] == ['--pick-folder']:
         raise SystemExit(pick_folder_cli())
     elif sys.argv[1:] == ['--tk']:
+        _hide_console_window()
         gui_tk()
     elif len(sys.argv) == 3 and sys.argv[1] == '--mcp-policy':
         serve(Path(sys.argv[2]))
     else:
+        _hide_console_window()
         gui()

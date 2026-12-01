@@ -188,6 +188,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 .user-avatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.3px}
 .blue-check{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#1d9bf0;color:#fff;font-size:10px;font-weight:900;line-height:1}
 .btn.connected{border-color:#10b981;color:#34d399;background:rgba(16,185,129,.12)}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 10px}
+.switch-btn{position:relative;width:52px;height:28px;border-radius:999px;border:1px solid var(--edge);background:#4b5563;cursor:pointer;transition:background .2s}
+.switch-btn::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch-btn.on{background:#10b981;border-color:#059669}
+.switch-btn.on::after{transform:translateX(24px)}
+.warn-banner{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.55);color:#fbbf24;font-size:12px;line-height:1.45;margin:8px 0 10px}
+.warn-banner.hidden{display:none}
+[data-theme="daylight"] .warn-banner{color:#92400e;background:rgba(245,158,11,.16)}
 
 @media(max-width:920px){
   [data-layout="studio"] .shell{grid-template-columns:1fr}
@@ -305,12 +313,21 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           </div>
 
           <div class="card">
-            <h3>Atualização Automática Segura</h3>
-            <p class="sub">Verifica novas versões no GitHub oficial, valida SHA-256 + <code>--self-check</code> e faz rollback automático se algo falhar.</p>
+            <div class="toggle-row" style="margin-top:0">
+              <h3 style="margin:0">Atualização Automática Segura</h3>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span id="autoSwitchLabel" style="font-size:12px;font-weight:700">ON</span>
+                <button id="btnToggleAuto" class="switch-btn on" type="button" role="switch" aria-checked="true" aria-label="Ligar ou desligar atualização automática"></button>
+              </div>
+            </div>
+            <div id="autoWarnBanner" class="warn-banner hidden">
+              <span style="font-size:16px">⚠️</span>
+              <span id="autoWarnText">Religue a atualização automática para garantir que seja atualizado de forma automática e segura.</span>
+            </div>
+            <p class="sub" id="updateDateLine">Versão instalada: <strong>v__VERSION__</strong> · Verificação em 2 camadas com SHA-256 e rollback automático.</p>
             <div class="row">
-              <button id="btnCheckUpdate" class="btn primary">Verificar agora</button>
-              <button id="btnToggleAuto" class="btn">Alternar automático</button>
-              <button id="btnCreateShortcuts" class="btn">Criar atalhos (Área de Trabalho + Menu Iniciar)</button>
+              <button id="btnCheckUpdate" class="btn">Verificar agora</button>
+              <button id="btnInstallUpdate" class="btn primary hidden">⬇ Instalar atualização agora</button>
             </div>
             <div id="updateNote" class="note">Pronto.</div>
           </div>
@@ -380,12 +397,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <!-- VIEW: UPDATES -->
       <section id="view-updates" class="view hidden">
         <div class="card">
-          <h3>Central de Atualizações &amp; Novidades</h3>
-          <p class="sub">Versão instalada: <strong>v__VERSION__</strong> · Repositório oficial verificado por SHA-256.</p>
+          <h3>Novidades, Atalhos &amp; Recuperação</h3>
+          <p class="sub">Versão instalada: <strong>v__VERSION__</strong> · Repositório oficial verificado em 2 camadas por SHA-256.</p>
           <div class="row" style="margin-bottom:12px">
-            <button id="btnCheckUpdate2" class="btn primary">Verificar e preparar atualização</button>
+            <button id="btnCreateShortcuts" class="btn primary">Criar atalhos (Área de Trabalho + Menu Iniciar)</button>
             <button id="btnRollback" class="btn danger">Restaurar versão anterior</button>
+            <button id="btnShutdownApp" class="btn">Encerrar painel local</button>
           </div>
+          <div id="shortcutNote" class="note" style="margin-bottom:10px">Use o botão acima para adicionar o ícone do Desktop Control Nexus na Área de Trabalho e no Menu Iniciar.</div>
           <div id="whatsNewBox" class="note">Nenhuma atualização pendente. Quando uma nova versão for aplicada, o resumo das melhorias aparecerá aqui.</div>
         </div>
       </section>
@@ -562,8 +581,28 @@ async function refresh(){
     $('kRoots').textContent=String(st.roots_count||0);
     $('kPersist').textContent=st.rolling_daily_hours?('Persistência '+st.rolling_daily_hours+'h'):'Consentimento local';
     const au=st.auto_update||{};
-    $('kUpdate').textContent=au.enabled?'Ativo':'Pausado';
+    const isAutoOn=(au.enabled!==false);
+    $('kUpdate').textContent=isAutoOn?'Automático ON':'Manual (OFF)';
     $('kUpdateSub').textContent=au.available_version?('v'+au.available_version+' disponível'):(au.last_result||'SHA-256 verificado');
+    $('btnToggleAuto').classList.toggle('on',isAutoOn);
+    $('btnToggleAuto').setAttribute('aria-checked',String(isAutoOn));
+    $('autoSwitchLabel').textContent=isAutoOn?'ON':'OFF';
+    const tsRef=au.last_applied_at||au.last_check_at||0;
+    const fmtDate=tsRef?new Date(tsRef*1000).toLocaleString('pt-BR'):'agora';
+    const isToday=tsRef?(new Date(tsRef*1000).toDateString()===new Date().toDateString()):false;
+    $('autoWarnBanner').classList.toggle('hidden',isAutoOn);
+    if(!isAutoOn){
+      $('autoWarnText').textContent='Religue a atualização automática para garantir que seja atualizado de forma automática e segura. Versão atual: v__VERSION__ · Última verificação/atualização: '+fmtDate+'.';
+    }
+    $('updateDateLine').textContent=isAutoOn
+      ? ((isToday?'✓ Atualizado hoje':'Última atualização')+': v__VERSION__ ('+fmtDate+') · Atualização automática ligada.')
+      : ('Versão atual: v__VERSION__ · Modo manual (clique em Verificar agora para checar novidades).');
+    if(au.staged_version && au.staged_version!=='__VERSION__'){
+      $('btnInstallUpdate').classList.remove('hidden');
+      $('btnInstallUpdate').textContent='⬇ Instalar atualização agora (v'+au.staged_version+')';
+    }else{
+      $('btnInstallUpdate').classList.add('hidden');
+    }
     $('rootsNote').className='note'+(ok?' ok':'');
     $('rootsNote').textContent=ok?('Autorizado ('+st.roots_count+' pasta(s))'+(st.roots&&st.roots.length?': '+st.roots.join(' · '):'')):'Nenhuma pasta autorizada ainda. Clique em "Escolher pasta e autorizar".';
     if(au.whats_new){$('whatsNewBox').textContent='Novidades v'+(au.last_applied_version||'')+':\n'+au.whats_new}
@@ -615,28 +654,42 @@ $('btnCopyMcpJson').addEventListener('click',async()=>{
   }
 });
 async function runCheck(){
-  $('updateNote').textContent='Verificando releases oficiais com SHA-256…';
+  $('updateNote').textContent='Verificando releases oficiais em 2 camadas com SHA-256…';
   try{
     const r=await api('check-update',{force:true});
     if(r.update_available){
-      const msg='Nova versão v'+r.release.version+' encontrada!\n'+(r.release.changelog||'').slice(0,500);
+      const relDate=r.release.published_at?(' ('+new Date(r.release.published_at).toLocaleDateString('pt-BR')+')'):'';
+      const msg='Nova versão v'+r.release.version+relDate+' pronta para instalar!\n'+(r.release.changelog||'').slice(0,500);
       $('updateNote').className='note ok';$('updateNote').textContent=msg;$('whatsNewBox').textContent=msg;
+      $('btnInstallUpdate').classList.remove('hidden');
+      $('btnInstallUpdate').textContent='⬇ Instalar atualização agora (v'+r.release.version+')';
     }else{$('updateNote').className='note ok';$('updateNote').textContent='Você já está na versão mais recente (v__VERSION__).'}
     refresh();
   }catch(e){$('updateNote').className='note err';$('updateNote').textContent=e.message}
 }
 $('btnCheckUpdate').addEventListener('click',runCheck);
-$('btnCheckUpdate2').addEventListener('click',runCheck);
+$('btnInstallUpdate').addEventListener('click',async()=>{
+  try{
+    $('updateNote').className='note ok';
+    $('updateNote').textContent='Validando SHA-256 + --self-check e aplicando atualização… o app será reaberto automaticamente.';
+    const r=await api('apply-update',{relaunch:true});
+    $('updateNote').textContent='Atualizando para v'+r.applying_version+'… aguarde 2 segundos que a nova versão abrirá automaticamente.';
+  }catch(e){$('updateNote').className='note err';$('updateNote').textContent=e.message}
+});
 $('btnToggleAuto').addEventListener('click',async()=>{
-  const next=!(currentState?.status?.auto_update?.enabled);
+  const next=!(currentState?.status?.auto_update?.enabled!==false);
   await api('toggle-auto',{enabled:next});refresh();
 });
 $('btnCreateShortcuts').addEventListener('click',async()=>{
   try{
     const r=await api('create-shortcuts',{start_menu:true,desktop:true});
-    $('updateNote').className='note ok';
-    $('updateNote').textContent='Atalhos criados com sucesso no Menu Iniciar e na Área de Trabalho ('+Object.keys(r.created||{}).join(', ')+').';
-  }catch(e){$('updateNote').className='note err';$('updateNote').textContent=e.message}
+    $('shortcutNote').className='note ok';
+    $('shortcutNote').textContent='Atalhos criados no Menu Iniciar e Área de Trabalho ('+Object.keys(r.created||{}).join(', ')+').';
+  }catch(e){$('shortcutNote').className='note err';$('shortcutNote').textContent=e.message}
+});
+$('btnShutdownApp').addEventListener('click',async()=>{
+  if(!confirm('Encerrar o painel local agora?')) return;
+  try{await api('shutdown',{confirmed:true});document.body.innerHTML='<div style="padding:40px;text-align:center;font-family:sans-serif"><h2>Painel Desktop Control Nexus encerrado.</h2><p>Você pode fechar esta aba.</p></div>'}catch{}
 });
 
 const TOUR_STEPS=[
@@ -886,8 +939,21 @@ def make_ui_server(
                     return self.emit(200, {'ok': True})
                 if p == prefix + 'api/check-update':
                     upd = AutoUpdater(app_dir, VERSION)
-                    target = app_dir / 'DesktopControlNexus.exe' if getattr(sys, 'frozen', False) else None
-                    return self.emit(200, upd.check_and_stage_if_due(force=True, apply_to=target))
+                    target = Path(sys.executable) if getattr(sys, 'frozen', False) else None
+                    return self.emit(200, upd.check_and_stage_if_due(force=True, apply_to=None))
+                if p == prefix + 'api/apply-update':
+                    upd = AutoUpdater(app_dir, VERSION)
+                    target = Path(sys.executable) if getattr(sys, 'frozen', False) else (app_dir / 'DesktopControlNexus.exe')
+                    res = upd.schedule_live_swap_and_relaunch(target, relaunch=bool(d.get('relaunch', True)))
+                    self.emit(200, res)
+                    import threading as _th
+                    _th.Timer(0.4, lambda: os._exit(0)).start()
+                    return
+                if p == prefix + 'api/shutdown':
+                    self.emit(200, {'ok': True})
+                    import threading as _th
+                    _th.Timer(0.25, lambda: self.server.shutdown()).start()
+                    return
                 if p == prefix + 'api/toggle-auto':
                     upd = AutoUpdater(app_dir, VERSION)
                     return self.emit(200, upd.set_enabled(bool(d.get('enabled', True))))

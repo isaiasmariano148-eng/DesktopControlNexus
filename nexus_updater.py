@@ -241,6 +241,48 @@ class AutoUpdater:
     def save_state(self, state: dict[str, Any]) -> None:
         _atomic_write_json(self.state_file, state)
 
+    def schedule_live_swap_and_relaunch(self, target_exe: Path, *, relaunch: bool = True) -> dict[str, Any]:
+        """Verify staged EXE (SHA-256 + --self-check) and launch a hidden helper to swap and relaunch."""
+        st = self.load_state()
+        staged_raw = st.get('staged_path')
+        expected_sha = st.get('staged_sha256')
+        staged_ver = st.get('staged_version')
+        if not staged_raw or not expected_sha or not staged_ver:
+            raise UpdateDenied('Nenhuma atualização preparada para instalar. Clique em Verificar agora.')
+        staged_path = no_links(Path(staged_raw))
+        verify_exe_sha256(staged_path, expected_sha)
+        # Validate staged binary before replacing running EXE
+        chk = subprocess.run([str(staged_path), '--self-check'], capture_output=True, text=True, timeout=30)
+        if chk.returncode != 0:
+            raise UpdateDenied('O binário baixado falhou no --self-check de segurança.')
+        target = no_links(Path(target_exe).resolve())
+        backup = target.with_name(target.stem + '.previous.exe')
+        relaunch_cmd = f"Start-Process -FilePath {json.dumps(str(target))};" if relaunch else ""
+        ps_helper = (
+            "Start-Sleep -Milliseconds 1200; "
+            f"$src = {json.dumps(str(staged_path))}; "
+            f"$dst = {json.dumps(str(target))}; "
+            f"$bak = {json.dumps(str(backup))}; "
+            "for ($i=0; $i -lt 15; $i++) { "
+            "  try { "
+            "    if (Test-Path $dst) { Copy-Item $dst $bak -Force }; "
+            "    Copy-Item $src $dst -Force; "
+            f"    {relaunch_cmd} break "
+            "  } catch { Start-Sleep -Milliseconds 500 } "
+            "}"
+        )
+        creationflags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+        subprocess.Popen(
+            ['powershell.exe', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps_helper],
+            creationflags=creationflags,
+        )
+        st['last_applied_version'] = staged_ver
+        st['last_applied_at'] = int(time.time())
+        st['last_applied_changelog'] = st.get('staged_changelog', '')
+        st['last_result'] = 'applying_restart'
+        self.save_state(st)
+        return {'ok': True, 'applying_version': staged_ver, 'target': str(target), 'relaunch': relaunch}
+
     def set_enabled(self, enabled: bool) -> dict[str, Any]:
         with self._lock:
             st = self.load_state()

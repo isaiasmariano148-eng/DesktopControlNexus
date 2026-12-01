@@ -2,6 +2,12 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.2.3] - 2026-12-01
+### Adicionado e Corrigido
+- **Zero Janela Preta de Console no Windows:** em modo aplicativo (duplo clique no `.exe`), a janela preta do CMD é ocultada instantaneamente, mantendo `--mcp` stdio 100% compatível com todas as IAs.
+- **Switch Real ON/OFF de Atualização Automática + Plaquinha de Alerta ⚠️:** desligando o switch verde, aparece alerta destacado com versão e data/hora da última atualização; quando ligado, exibe data/hora atualizada e botão direto **"⬇ Instalar atualização agora"** com troca segura do `.exe` e reinício automático.
+- **Painel sem Duplicação + Botão Encerrar Painel:** controle unificado no Painel Principal; histórico, atalhos e rollback na aba de Novidades & Atalhos.
+
 ## [1.2.2] - 2026-12-01
 ### Adicionado e Melhorado
 - **Atualização em Múltiplas Camadas Redundantes:** Camada 1 via GitHub Releases API + Camada 2 automática via `raw.githubusercontent.com/.../main/server.json` + validação obrigatória `SHA256SUMS.txt` (imune a rate-limit da API).
