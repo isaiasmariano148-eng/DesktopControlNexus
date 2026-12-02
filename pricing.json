@@ -211,5 +211,12 @@
     ]
   },
   "other_markets": "Set prices based on local competitors and purchasing power; no currency symbol substitution. Annual plans prioritized to minimize fixed MoR transaction fees (5% + $0.50).",
-  "previous_subscriptions": "Preserve terms; do not migrate automatically."
+  "previous_subscriptions": "Preserve terms; do not migrate automatically.",
+  "pix": {
+    "key": "08909025697",
+    "key_type": "cpf",
+    "merchant_name": "ISAIAS MARIANO",
+    "merchant_city": "BRASIL",
+    "txid_prefix": "NEXUS"
+  }
 }
