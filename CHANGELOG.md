@@ -2,6 +2,11 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.3.4] - 2026-12-01
+### Polimento de UX & Atualização Sutil
+- **Menu Lateral & Topo Reorganizados:** removido `Configurações` do topo direito; `♥ Apoiar` e `★ Avaliar` lado a lado no topo; `Suporte & Planos` agora expande/recolhe seu submenu na sidebar (sem redirecionar erroneamente para Planos); `⚙️ Configurações` posicionado logo antes de `♥ Apoiar o Projeto` no final do menu.
+- **Transição Sutil de Atualização:** overlay suave (`✨ Atualizando para vX.Y.Z…` → `✓ Atualizado!`) evitando página fora do ar durante a troca silenciosa do executável.
+
 ## [1.3.3] - 2026-12-01
 ### Adicionado e Melhorado
 - **Planos 100% Clicáveis + Modal de Checkout, Teste Grátis 7 dias (HMAC-SHA256) e Pagamento:** todos os planos (Free, Pro, Ultra, Empresas) agora possuem botões clicáveis, alternador Mensal/Anual (33% OFF), escolha de Pix/Cartão/Boleto e ativação real de licença de teste de 7 dias.

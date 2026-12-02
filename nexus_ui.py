@@ -238,7 +238,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
     </div>
   </div>
   <div class="controls">
-    <button id="btnOpenSettings" class="btn" data-jump="settings" title="Aparência, layout, idioma, tour e atualizações">⚙️ Configurações</button>
+    <button id="btnTopDonate" class="btn" data-jump="donate" title="Apoiar financeiramente o projeto">♥ Apoiar</button>
     <button id="btnOpenFeedback" class="btn" title="Avaliar aplicativo e enviar comentários">★ Avaliar</button>
     <span id="statusChip" class="user-pill" title="Plano ativo e selo de verificação">
       <span class="user-avatar" id="userAvatar">NX</span>
@@ -259,9 +259,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
     <button class="nav-btn" data-view="tools">24 Ferramentas</button>
     <button class="nav-btn" data-view="education">Educação &amp; Equipe</button>
     <button class="nav-btn" data-view="updates">Novidades</button>
-    <button class="nav-btn" data-view="settings">⚙️ Configurações</button>
     <button class="nav-btn" data-view="help">Ajuda</button>
     <button class="nav-btn" data-view="plans">Planos</button>
+    <button class="nav-btn" data-view="settings">⚙️ Configurações</button>
     <button class="nav-btn" data-view="donate">♥ Apoiar</button>
   </div>
 
@@ -272,11 +272,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <button class="nav-btn" data-view="tools">Catálogo (24 Ferramentas)</button>
       <button class="nav-btn" data-view="education">Educação &amp; Turmas</button>
       <button class="nav-btn" data-view="updates">Novidades &amp; Atalhos</button>
+      <button type="button" id="btnToggleSupportGroup" class="side-title-btn" aria-expanded="true" title="Expandir ou recolher Suporte &amp; Planos"><span>Suporte &amp; Planos</span><span id="supportGroupArrow" style="opacity:.75">▾</span></button>
+      <div id="supportSubmenu" style="display:flex;flex-direction:column;gap:4px">
+        <button class="nav-btn" data-view="help">Central de Ajuda</button>
+        <button class="nav-btn" data-view="support">Relatar Erro / Suporte</button>
+        <button class="nav-btn" data-view="plans">Planos Free / Pro / Ultra</button>
+      </div>
+      <div class="side-title">Preferências</div>
       <button class="nav-btn" data-view="settings">⚙️ Configurações</button>
-      <button type="button" class="side-title-btn" data-jump="plans" title="Abrir Planos &amp; Suporte"><span>Suporte &amp; Planos</span><span style="opacity:.7">›</span></button>
-      <button class="nav-btn" data-view="help">Central de Ajuda</button>
-      <button class="nav-btn" data-view="support">Relatar Erro / Suporte</button>
-      <button class="nav-btn" data-view="plans">Planos Free / Pro / Ultra</button>
       <button class="nav-btn" data-view="donate">♥ Apoiar o Projeto</button>
       <div class="quota-box">
         <div style="display:flex;justify-content:space-between;font-weight:700">
@@ -669,6 +672,15 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
   </div>
 </div>
 
+<!-- SUBTLE UPDATE OVERLAY (NO BROKEN PAGE / NO BLACK SCREEN) -->
+<div id="updateOverlay" class="modal-backdrop hidden" role="status" aria-live="polite">
+  <div class="modal-card" style="text-align:center;max-width:420px">
+    <div style="font-size:28px;margin-bottom:8px">✨</div>
+    <h3 id="updOvTitle" style="margin:0 0 8px">Atualização em andamento…</h3>
+    <p id="updOvSub" class="sub" style="line-height:1.5">Aplicando nova versão verificada por SHA-256 em segundo plano. A nova versão será aberta automaticamente em instantes.</p>
+  </div>
+</div>
+
 <!-- PLAN CHECKOUT / TRIAL / LICENSE MODAL -->
 <div id="checkoutModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Assinar Plano Desktop Control Nexus">
   <div class="modal-card">
@@ -981,6 +993,27 @@ async function copyMcpJson(){
 }
 $('btnCopyMcpJson').addEventListener('click',copyMcpJson);
 if($('btnCopyMcpJson2')) $('btnCopyMcpJson2').addEventListener('click',copyMcpJson);
+if($('btnToggleSupportGroup')){
+  $('btnToggleSupportGroup').addEventListener('click',()=>{
+    const box=$('supportSubmenu');
+    const open=box.style.display!=='none';
+    box.style.display=open?'none':'flex';
+    $('btnToggleSupportGroup').setAttribute('aria-expanded',String(!open));
+    if($('supportGroupArrow')) $('supportGroupArrow').textContent=open?'▸':'▾';
+  });
+}
+function showSubtleUpdateTransition(ver){
+  const ov=$('updateOverlay');
+  if(!ov) return;
+  $('updOvTitle').textContent='Atualizando para v'+ver+'…';
+  $('updOvSub').textContent='Validação SHA-256 concluída. A nova versão será aberta suavemente em instantes.';
+  ov.classList.remove('hidden');
+  setTimeout(()=>{
+    $('updOvTitle').textContent='✓ Atualizado para v'+ver+'!';
+    $('updOvSub').textContent='A nova versão já foi aberta. Esta aba anterior pode ser fechada.';
+    try{window.close()}catch{}
+  },2400);
+}
 async function runCheck(isAutoBg=false){
   if(!isAutoBg) $('updateNote').textContent='Verificando releases oficiais em 2 camadas com SHA-256…';
   try{
@@ -988,7 +1021,8 @@ async function runCheck(isAutoBg=false){
     const r=await api('check-update',{force:!isAutoBg,auto_apply:autoOn});
     if(r.auto_applying){
       $('updateNote').className='note ok';
-      $('updateNote').textContent='🔄 Atualização automática em andamento para v'+r.release.version+' (SHA-256 + --self-check verificados). O aplicativo será reaberto em 2 segundos…';
+      $('updateNote').textContent='✨ Atualizando suavemente para v'+r.release.version+'…';
+      showSubtleUpdateTransition(r.release.version);
       return;
     }
     if(r.update_available){
@@ -1007,9 +1041,9 @@ $('btnCheckUpdate').addEventListener('click',()=>runCheck(false));
 $('btnInstallUpdate').addEventListener('click',async()=>{
   try{
     $('updateNote').className='note ok';
-    $('updateNote').textContent='Validando SHA-256 + --self-check e aplicando atualização… o app será reaberto automaticamente.';
+    $('updateNote').textContent='Validando SHA-256 + --self-check e aplicando atualização suavemente…';
     const r=await api('apply-update',{relaunch:true});
-    $('updateNote').textContent='Atualizando para v'+r.applying_version+'… aguarde 2 segundos que a nova versão abrirá automaticamente.';
+    showSubtleUpdateTransition(r.applying_version);
   }catch(e){$('updateNote').className='note err';$('updateNote').textContent=e.message}
 });
 $('btnToggleAuto').addEventListener('click',async()=>{

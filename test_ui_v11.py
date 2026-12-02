@@ -65,7 +65,7 @@ class NexusUITests(unittest.TestCase):
             self.assertEqual(pg.locator('header [data-set-layout]').count(), 0)
             self.assertNotEqual(pg.locator('#kUpdateSub').inner_text().strip().lower(), 'idle')
 
-            pg.locator('#btnOpenSettings').click()
+            pg.locator('.topbar-nav [data-view="settings"]').click()
             pg.wait_for_timeout(120)
 
             for theme in nexus_ui.VALID_THEMES:
@@ -142,8 +142,12 @@ class NexusUITests(unittest.TestCase):
             pg.locator('#btnToggleAuto').click()
             pg.wait_for_function("() => document.getElementById('autoWarnBanner').classList.contains('hidden')", timeout=5000)
 
-            pg.locator('#btnOpenSettings').click()
+            # Verify Top bar has Apoiar + Avaliar (no Settings button) & Settings view opens cleanly
+            self.assertEqual(pg.locator('#btnOpenSettings').count(), 0)
+            self.assertEqual(pg.locator('#btnTopDonate').count(), 1)
+            pg.locator('.topbar-nav [data-view="settings"]').click()
             pg.wait_for_timeout(100)
+            self.assertTrue(pg.locator('#view-settings').is_visible())
             pg.locator('#btnStartTour').click()
             pg.wait_for_timeout(100)
             self.assertIn('1/5', pg.locator('#tourTitle').inner_text())
