@@ -2,6 +2,11 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.3.3] - 2026-12-01
+### Adicionado e Melhorado
+- **Planos 100% Clicáveis + Modal de Checkout, Teste Grátis 7 dias (HMAC-SHA256) e Pagamento:** todos os planos (Free, Pro, Ultra, Empresas) agora possuem botões clicáveis, alternador Mensal/Anual (33% OFF), escolha de Pix/Cartão/Boleto e ativação real de licença de teste de 7 dias.
+- **Apoio Financeiro Interativo Separado de Colaboração GitHub + Idiomas (6 línguas):** seletor Pix Único / Apoio Mensal Fixo com botões R$ 10–100 + valor livre, separado da área de colaboração técnica no GitHub, mais seletor de 6 idiomas (PT/EN/ES/FR/DE/ZH).
+
 ## [1.3.2] - 2026-12-01
 ### Correção Crítica
 - **Corrigido fechamento imediato ao dar duplo clique no `.exe`:** removido `FreeConsole()` (que invalidava `stdout` no Windows antes de abrir o navegador) e adicionado `os.startfile(url)` como abertura nativa garantida do painel no navegador padrão.

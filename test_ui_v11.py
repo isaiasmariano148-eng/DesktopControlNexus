@@ -142,6 +142,17 @@ class NexusUITests(unittest.TestCase):
             pg.wait_for_timeout(100)
             self.assertIn('Apoiar o Projeto', pg.locator('#view-donate').inner_text())
 
+            # Verify Plans are clickable & Checkout/Trial modal works end-to-end
+            pg.locator('.topbar-nav [data-view="plans"]').click()
+            pg.wait_for_timeout(100)
+            pg.locator('[data-select-plan="pro"]').click()
+            pg.wait_for_timeout(100)
+            self.assertIn('Adquirir Plano Pro', pg.locator('#chkTitle').inner_text())
+            pg.locator('#chkBillYear').click()
+            pg.locator('#btnStartTrial').click()
+            pg.wait_for_function("() => document.getElementById('chkResult').textContent.includes('Teste grátis de 7 dias ativado')", timeout=5000)
+            pg.locator('#btnCloseCheckout').click()
+
             b.close()
         self.assertEqual(errors, [])
 

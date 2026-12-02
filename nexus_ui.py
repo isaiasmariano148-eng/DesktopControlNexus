@@ -631,6 +631,32 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
   </div>
 </div>
 
+<!-- PLAN CHECKOUT / TRIAL / LICENSE MODAL -->
+<div id="checkoutModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Assinar Plano Desktop Control Nexus">
+  <div class="modal-card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <h3 id="chkTitle" style="margin:0">Assinar Plano</h3>
+      <button id="btnCloseCheckout" class="btn" type="button">✕</button>
+    </div>
+    <p id="chkSummary" class="sub" style="margin:6px 0 10px"></p>
+    <div class="row" style="gap:8px;margin-bottom:10px">
+      <button type="button" class="btn primary" id="chkBillMonth" data-chk-cycle="month">Mensal</button>
+      <button type="button" class="btn" id="chkBillYear" data-chk-cycle="year">Anual (33% OFF)</button>
+    </div>
+    <select id="chkPayMethod" class="field">
+      <option value="pix">Pix (Aprovação imediata · Brasil)</option>
+      <option value="card">Cartão de Crédito (BRL / USD / EUR)</option>
+      <option value="boleto">Boleto / Fatura Corporativa</option>
+    </select>
+    <div id="chkPriceBox" class="note ok" style="margin-bottom:10px"></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn primary" id="btnStartTrial">Iniciar Teste Grátis (7 dias · sem cartão)</button>
+      <button type="button" class="btn" id="btnProceedCheckout">Ir para Pagamento →</button>
+    </div>
+    <div id="chkResult" class="note" style="margin-top:10px">Downgrade automático para Free garantido ao cancelar ou terminar o período.</div>
+  </div>
+</div>
+
 <script nonce="__NONCE__">
 const TOKEN='__TOKEN__';
 const $=id=>document.getElementById(id);
@@ -681,22 +707,58 @@ function renderTools(filter=''){
 }
 
 const PLAN_DATA={
-  BR:{sym:'R$ ',proM:'14,90',proY:'119,00',proEq:'R$ 9,91/mês',ultM:'29,90',ultEdu:'20,90',bizM:'49,90',bizY:'449,00'},
-  US:{sym:'US$ ',proM:'4.90',proY:'39.00',proEq:'US$ 3.25/mo',ultM:'9.90',ultEdu:'6.90',bizM:'16.90',bizY:'149.00'},
-  EUR_ZONE:{sym:'€ ',proM:'4.50',proY:'36.00',proEq:'€ 3.00/mo',ultM:'9.50',ultEdu:'6.65',bizM:'15.90',bizY:'139.00'}
+  BR:{sym:'R$ ',proM:'14,90',proY:'119,00',proEq:'R$ 9,91/mês',ultM:'29,90',ultY:'239,00',ultEdu:'20,90',bizM:'49,90',bizY:'449,00'},
+  US:{sym:'US$ ',proM:'4.90',proY:'39.00',proEq:'US$ 3.25/mo',ultM:'9.90',ultY:'79.00',ultEdu:'6.90',bizM:'16.90',bizY:'149.00'},
+  EUR_ZONE:{sym:'€ ',proM:'4.50',proY:'36.00',proEq:'€ 3.00/mo',ultM:'9.50',ultY:'75.00',ultEdu:'6.65',bizM:'15.90',bizY:'139.00'}
 };
+
+let chkPlan='pro', chkCycle='month';
+function paintCheckout(){
+  const m=PLAN_DATA[market]||PLAN_DATA.BR;
+  const map={
+    pro:{label:'Pro',month:m.sym+m.proM+'/mês',year:m.sym+m.proY+'/ano ('+m.proEq+')',ops:'100.000 ops/mês · 24 ferramentas'},
+    ultra:{label:'Ultra (Uso Intensivo)',month:m.sym+m.ultM+'/mês',year:m.sym+m.ultY+'/ano',ops:'350.000 ops/mês · 24 ferramentas · até 12 sessões'},
+    business:{label:'Empresas (Business)',month:m.sym+m.bizM+'/assento/mês',year:m.sym+m.bizY+'/assento/ano',ops:'600.000 ops/mês · multi-dispositivo · SLA'}
+  };
+  const info=map[chkPlan]||map.pro;
+  $('chkTitle').textContent='Adquirir Plano '+info.label;
+  $('chkSummary').textContent=info.ops+' · Mercado: '+market+' · Zero telemetria.';
+  $('chkBillMonth').classList.toggle('primary',chkCycle==='month');
+  $('chkBillYear').classList.toggle('primary',chkCycle==='year');
+  $('chkPriceBox').textContent='Valor selecionado ('+(chkCycle==='year'?'Anual':'Mensal')+'): '+(chkCycle==='year'?info.year:info.month)+' · 7 dias grátis sem cartão.';
+}
+function openCheckout(planId){
+  chkPlan=planId;chkCycle='month';
+  $('chkResult').className='note';
+  $('chkResult').textContent='Downgrade automático para Free garantido ao cancelar ou terminar o período.';
+  paintCheckout();
+  $('checkoutModal').classList.remove('hidden');
+}
 
 function renderPlans(){
   const m=PLAN_DATA[market]||PLAN_DATA.BR;
   const items=[
-    {name:'Free Local',price:m.sym+'0',sub:'Permanente · Sem cartão',ops:'15.000 ops/mês · 14 ferramentas (leitura, regex, documentos, diagnóstico)',feat:false},
-    {name:'Pro · 🎓 Grátis p/ Estudantes & Profs',price:m.sym+m.proM+'/mês',sub:'ou '+m.sym+m.proY+'/ano ('+m.proEq+') · R$ 0 p/ univ. públicas',ops:'100.000 ops/mês · 24 ferramentas + edição SHA-256 + turmas até 30 alunos (prof.)',feat:true},
-    {name:'Ultra (Uso Intensivo)',price:m.sym+m.ultM+'/mês',sub:'🎓 Estudantes: '+m.sym+m.ultEdu+'/mês (30% OFF)',ops:'350.000 ops/mês · 24 ferramentas + até 12 sessões paralelas + multi-root ilimitado',feat:false},
-    {name:'Empresas (Business)',price:m.sym+m.bizM+'/mês',sub:'por assento · ou '+m.sym+m.bizY+'/ano',ops:'600.000 ops/mês · recibos multi-dispositivo + política corporativa + SLA prioritário',feat:false}
+    {id:'free',name:'Free Local',price:m.sym+'0',sub:'Permanente · Sem cartão',ops:'15.000 ops/mês · 14 ferramentas (leitura, regex, documentos, diagnóstico)',feat:false,cta:'Plano Gratuito Permanente',eduBtn:false},
+    {id:'pro',name:'Pro · 🎓 Grátis p/ Estudantes & Profs',price:m.sym+m.proM+'/mês',sub:'ou '+m.sym+m.proY+'/ano ('+m.proEq+') · R$ 0 p/ univ. públicas',ops:'100.000 ops/mês · 24 ferramentas + edição SHA-256 + turmas até 30 alunos (prof.)',feat:true,cta:'Assinar Pro (7 dias grátis)',eduBtn:true},
+    {id:'ultra',name:'Ultra (Uso Intensivo)',price:m.sym+m.ultM+'/mês',sub:'🎓 Estudantes: '+m.sym+m.ultEdu+'/mês (30% OFF)',ops:'350.000 ops/mês · 24 ferramentas + até 12 sessões paralelas + multi-root ilimitado',feat:false,cta:'Assinar Ultra (7 dias grátis)',eduBtn:false},
+    {id:'business',name:'Empresas (Business)',price:m.sym+m.bizM+'/mês',sub:'por assento · ou '+m.sym+m.bizY+'/ano',ops:'600.000 ops/mês · recibos multi-dispositivo + política corporativa + SLA prioritário',feat:false,cta:'Contratar para Equipe',eduBtn:false}
   ];
   $('planCards').replaceChildren(...items.map(p=>{
     const card=document.createElement('div');card.className='plan'+(p.feat?' featured':'');
     card.innerHTML=`<strong>${p.name}</strong><div class="price">${p.price}</div><div class="subprice">${p.sub}</div><div class="sub">${p.ops}</div>`;
+    const act=document.createElement('div');act.className='row';act.style.marginTop='10px';act.style.gap='6px';act.style.flexWrap='wrap';
+    const btn=document.createElement('button');btn.type='button';btn.className='btn'+(p.feat?' primary':'');btn.textContent=p.cta;
+    btn.dataset.selectPlan=p.id;
+    btn.addEventListener('click',()=>{
+      if(p.id==='free'){showView('overview');}else{openCheckout(p.id);}
+    });
+    act.append(btn);
+    if(p.eduBtn){
+      const eb=document.createElement('button');eb.type='button';eb.className='btn';eb.textContent='🎓 Sou Estudante/Prof (Grátis)';
+      eb.addEventListener('click',()=>showView('education'));
+      act.append(eb);
+    }
+    card.append(act);
     return card;
   }));
   document.querySelectorAll('[data-market]').forEach(b=>b.classList.toggle('active',b.dataset.market===market));
@@ -939,6 +1001,27 @@ $('btnStartTour').addEventListener('click',()=>{tourIdx=0;renderTour();$('tourMo
 $('btnCloseTour').addEventListener('click',()=>$('tourModal').classList.add('hidden'));
 $('btnTourPrev').addEventListener('click',()=>{if(tourIdx>0){tourIdx--;renderTour()}});
 $('btnTourNext').addEventListener('click',()=>{if(tourIdx<TOUR_STEPS.length-1){tourIdx++;renderTour()}else{$('tourModal').classList.add('hidden')}});
+
+$('btnCloseCheckout').addEventListener('click',()=>$('checkoutModal').classList.add('hidden'));
+document.querySelectorAll('[data-chk-cycle]').forEach(b=>b.addEventListener('click',()=>{chkCycle=b.dataset.chkCycle;paintCheckout()}));
+$('btnStartTrial').addEventListener('click',async()=>{
+  try{
+    const r=await api('plan/start-trial',{edition:chkPlan,market,cycle:chkCycle});
+    $('chkResult').className='note ok';
+    $('chkResult').textContent='✓ Teste grátis de 7 dias ativado para '+r.edition.toUpperCase()+'! Licença local assinada (HMAC '+r.signature_prefix+'…), válida até '+new Date(r.expires_at*1000).toLocaleDateString('pt-BR')+'.';
+  }catch(e){$('chkResult').className='note err';$('chkResult').textContent=e.message}
+});
+$('btnProceedCheckout').addEventListener('click',async()=>{
+  try{
+    const r=await api('plan/checkout',{edition:chkPlan,market,cycle:chkCycle,payment_method:$('chkPayMethod').value});
+    $('chkResult').className='note ok';
+    if(r.checkout_url){
+      $('chkResult').innerHTML='Checkout seguro pronto: <a href="'+r.checkout_url+'" target="_blank" rel="noopener">Abrir página de pagamento →</a>';
+    }else{
+      $('chkResult').textContent=r.message+' (Pedido #'+r.order_ref+').';
+    }
+  }catch(e){$('chkResult').className='note err';$('chkResult').textContent=e.message}
+});
 $('btnRollback').addEventListener('click',async()=>{
   if(!confirm('Restaurar a versão anterior do executável local?')) return;
   try{await api('rollback',{confirmed:true});$('whatsNewBox').textContent='Versão anterior restaurada com sucesso.'}
@@ -1283,6 +1366,47 @@ def make_ui_server(
                 if p == prefix + 'api/edu/classroom/announce':
                     store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
                     return self.emit(200, store.post_announcement(str(d.get('classroom_id', '')), str(d.get('message', ''))))
+                if p == prefix + 'api/plan/start-trial':
+                    import time as _t
+                    from nexus_entitlement import sign_commercial_license
+                    ed = str(d.get('edition', 'pro')).strip().lower()
+                    if ed not in ('pro', 'ultra', 'business'):
+                        raise ValueError('Plano inválido para teste.')
+                    now_ts = int(_t.time())
+                    exp_ts = now_ts + 7 * 86400
+                    lic = sign_commercial_license(
+                        {
+                            'account_id': f'trial-{platform.node() or "local"}',
+                            'edition': ed,
+                            'expires_at': exp_ts,
+                            'issued_at': now_ts,
+                            'market': str(d.get('market', 'BR')),
+                            'trial': True,
+                        },
+                        token,
+                    )
+                    (app_dir / 'trial_license.json').write_text(json.dumps(lic, ensure_ascii=False, indent=2), encoding='utf8')
+                    return self.emit(200, {'ok': True, 'edition': ed, 'expires_at': exp_ts, 'signature_prefix': lic['signature_hmac_sha256'][:14]})
+                if p == prefix + 'api/plan/checkout':
+                    ed = str(d.get('edition', 'pro')).strip().lower()
+                    mkt = str(d.get('market', 'BR')).strip().upper()
+                    cyc = str(d.get('cycle', 'month')).strip().lower()
+                    pm = str(d.get('payment_method', 'pix')).strip().lower()
+                    pricing_file = Path(__file__).with_name('pricing.json')
+                    checkout_url = None
+                    if pricing_file.is_file():
+                        try:
+                            pdata = json.loads(pricing_file.read_text(encoding='utf8'))
+                            checkout_url = (pdata.get('checkout_urls') or {}).get(f'{ed}_{mkt}_{cyc}')
+                        except Exception:
+                            checkout_url = None
+                    order_ref = f'NX-{ed[:3].upper()}-{secrets.token_hex(4).upper()}'
+                    msg = (
+                        f'Gateway externo (Pix/Cartão) pronto para ativação no checkout oficial do criador '
+                        f'[{ed.upper()} · {mkt} · {cyc} · {pm.upper()}]. Enquanto o checkout externo não for ligado, '
+                        f'clique em "Iniciar Teste Grátis (7 dias)" acima para liberar todas as 24 ferramentas imediatamente.'
+                    )
+                    return self.emit(200, {'ok': True, 'order_ref': order_ref, 'checkout_url': checkout_url, 'message': msg})
                 return self.emit(404, {'error': 'Not found'})
             except Exception as exc:
                 return self.emit(400, {'error': str(exc)})
