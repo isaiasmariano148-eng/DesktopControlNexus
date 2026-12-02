@@ -12,7 +12,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/download/v1.3.2/DesktopControlNexus-win-x64.mcpb",
-      "fileSha256": "35eff47a9510ad2e3575ee6b9beb2b47265bcda48849db0246b05b755e52a00a",
+      "fileSha256": "271863e9626e55ebce51f85fa956f6a407ac247e6c1290aff1e935cc5c2086e0",
       "transport": {
         "type": "stdio"
       }

@@ -401,10 +401,28 @@ class AutoUpdater:
                     os.replace(tmp_new, target)
                     tmp_new = None
                 except OSError as exc:
-                    st['last_result'] = 'pending_restart_locked'
-                    st['last_error'] = str(exc)
-                    self.save_state(st)
-                    return {'applied': False, 'pending_restart': True, 'version': new_ver, 'reason': 'binary_in_use'}
+                    # Windows allows renaming a running .exe aside, then placing the new verified .exe in its path!
+                    if os.name == 'nt' and target.is_file():
+                        aside = no_links(target.with_name(f'{target.stem}.replacing.{int(time.time())}.exe'))
+                        try:
+                            target.rename(aside)
+                            os.replace(tmp_new, target)
+                            tmp_new = None
+                        except OSError as win_exc:
+                            if aside.is_file() and not target.is_file():
+                                try:
+                                    aside.rename(target)
+                                except OSError:
+                                    pass
+                            st['last_result'] = 'pending_restart_locked'
+                            st['last_error'] = str(win_exc)
+                            self.save_state(st)
+                            return {'applied': False, 'pending_restart': True, 'version': new_ver, 'reason': 'binary_in_use'}
+                    else:
+                        st['last_result'] = 'pending_restart_locked'
+                        st['last_error'] = str(exc)
+                        self.save_state(st)
+                        return {'applied': False, 'pending_restart': True, 'version': new_ver, 'reason': 'binary_in_use'}
             finally:
                 if tmp_new is not None:
                     tmp_new.unlink(missing_ok=True)
@@ -457,6 +475,12 @@ class AutoUpdater:
             applied = None
             if apply_to is not None:
                 applied = self.apply_staged(apply_to, run_self_check=True)
+                if (
+                    isinstance(applied, dict)
+                    and applied.get('pending_restart')
+                    and st.get('auto_update_enabled', True)
+                ):
+                    applied = self.schedule_live_swap_and_relaunch(apply_to, relaunch=True)
             return {'checked': True, 'update_available': True, 'release': rel, 'applied': applied, 'state': self.load_state()}
         except Exception as exc:
             st['last_check_at'] = now
