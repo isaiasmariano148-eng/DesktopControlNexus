@@ -13,6 +13,7 @@ import hmac
 import json
 import os
 import pathlib
+import platform
 import secrets
 import sys
 import webbrowser
@@ -196,8 +197,26 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 .warn-banner{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.55);color:#fbbf24;font-size:12px;line-height:1.45;margin:8px 0 10px}
 .warn-banner.hidden{display:none}
 [data-theme="daylight"] .warn-banner{color:#92400e;background:rgba(245,158,11,.16)}
+.quota-box{margin-top:14px;padding:11px;border-radius:12px;border:1px solid var(--edge);background:var(--bg);font-size:11px}
+.quota-bar{height:6px;border-radius:999px;background:var(--edge);overflow:hidden;margin:7px 0}
+.quota-fill{height:100%;background:linear-gradient(90deg,#0ea5e9,#10b981);width:8%;transition:width .25s}
+.ai-list{display:grid;gap:8px;margin-top:8px}
+.ai-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:10px;border:1px solid var(--edge);background:var(--bg)}
+.ai-row-left{display:flex;align-items:center;gap:10px;min-width:0}
+.ai-ico{width:30px;height:30px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#fff;flex-shrink:0}
+.ai-ico.agy{background:linear-gradient(135deg,#2563eb,#7c3aed)}
+.ai-ico.claude{background:#d97757}
+.ai-ico.codex{background:#10a37f}
+.ai-ico.vscode{background:#007acc}
+.ai-ico.mcp{background:#374151}
+.dev-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--edge);background:var(--bg);margin-top:8px}
+.help-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+.help-card{padding:12px;border-radius:12px;border:1px solid var(--edge);background:var(--bg)}
+.donate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.donate-card{padding:14px;border-radius:12px;border:1px solid var(--edge);background:var(--bg)}
 
 @media(max-width:920px){
+  .help-grid,.donate-grid{grid-template-columns:1fr}
   [data-layout="studio"] .shell{grid-template-columns:1fr}
   [data-layout="studio"] .sidebar{display:none}
   [data-layout="studio"] .topbar-nav{display:flex}
@@ -250,21 +269,33 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
     <button class="nav-btn active" data-view="overview">Painel</button>
     <button class="nav-btn" data-view="tools">24 Ferramentas</button>
     <button class="nav-btn" data-view="education">Educação &amp; Equipe</button>
-    <button class="nav-btn" data-view="updates">Atualizações</button>
-    <button class="nav-btn" data-view="support">Relatar Erro</button>
+    <button class="nav-btn" data-view="updates">Novidades</button>
+    <button class="nav-btn" data-view="help">Ajuda</button>
     <button class="nav-btn" data-view="plans">Planos</button>
+    <button class="nav-btn" data-view="donate">♥ Apoiar</button>
   </div>
 
   <div class="shell">
     <aside class="sidebar">
       <div class="side-title">Controle Local</div>
-      <button class="nav-btn active" data-view="overview">Painel Principal</button>
+      <button class="nav-btn active" data-view="overview">Painel &amp; Dispositivos</button>
       <button class="nav-btn" data-view="tools">Catálogo (24 Ferramentas)</button>
       <button class="nav-btn" data-view="education">Educação &amp; Turmas</button>
-      <button class="nav-btn" data-view="updates">Atualizações &amp; Novidades</button>
-      <div class="side-title">Qualidade &amp; Planos</div>
+      <button class="nav-btn" data-view="updates">Novidades &amp; Atalhos</button>
+      <div class="side-title">Suporte &amp; Planos</div>
+      <button class="nav-btn" data-view="help">Central de Ajuda</button>
       <button class="nav-btn" data-view="support">Relatar Erro / Suporte</button>
       <button class="nav-btn" data-view="plans">Planos Free / Pro / Ultra</button>
+      <button class="nav-btn" data-view="donate">♥ Apoiar o Projeto</button>
+      <div class="quota-box">
+        <div style="display:flex;justify-content:space-between;font-weight:700">
+          <span>Uso mensal</span>
+          <span id="quotaPct">—</span>
+        </div>
+        <div class="quota-bar"><div id="quotaFill" class="quota-fill"></div></div>
+        <div id="quotaSub" style="color:var(--muted)">Carregando cota…</div>
+        <button class="btn primary" data-jump="plans" style="width:100%;margin-top:8px;padding:6px 8px;font-size:11px">Ver planos &amp; upgrade</button>
+      </div>
     </aside>
 
     <main>
@@ -298,18 +329,43 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           </div>
 
           <div class="card">
-            <h3>Conectar às suas IAs (MCP)</h3>
-            <p class="sub">Clique no cliente instalado para registrar automaticamente o servidor <code>desktop-control-nexus</code>, ou copie o código JSON abaixo para colar em Claude Desktop, Cursor, Windsurf ou outra IA.</p>
-            <div class="clients">
-              <button class="btn" data-client="agy">Antigravity</button>
-              <button class="btn" data-client="codex">Codex</button>
-              <button class="btn" data-client="copilot">Copilot</button>
-              <button class="btn" data-client="code">VS Code</button>
+            <h3>Onde você utiliza (IAs &amp; Clientes MCP)</h3>
+            <p class="sub">Qualquer cliente MCP pode usar o mesmo conector local <code>desktop-control-nexus</code> — clique para conectar ou copie o JSON MCP.</p>
+            <div class="ai-list">
+              <div class="ai-row">
+                <div class="ai-row-left"><span class="ai-ico agy">AG</span><div><strong>Antigravity</strong><div style="font-size:11px;color:var(--muted)">Conector MCP nativo no Windows</div></div></div>
+                <button class="btn" data-client="agy">Conectar</button>
+              </div>
+              <div class="ai-row">
+                <div class="ai-row-left"><span class="ai-ico claude">CL</span><div><strong>Claude Desktop</strong><div style="font-size:11px;color:var(--muted)">Use o pacote <code>.mcpb</code> ou copie o JSON</div></div></div>
+                <button class="btn" id="btnCopyMcpJson2" type="button">Copiar JSON</button>
+              </div>
+              <div class="ai-row">
+                <div class="ai-row-left"><span class="ai-ico codex">CX</span><div><strong>ChatGPT / Codex &amp; Copilot</strong><div style="font-size:11px;color:var(--muted)">Registro automático via CLI local</div></div></div>
+                <div style="display:flex;gap:6px"><button class="btn" data-client="codex">Codex</button><button class="btn" data-client="copilot">Copilot</button></div>
+              </div>
+              <div class="ai-row">
+                <div class="ai-row-left"><span class="ai-ico vscode">VS</span><div><strong>VS Code · Cursor · Windsurf · Outros</strong><div style="font-size:11px;color:var(--muted)">Qualquer cliente MCP via stdio</div></div></div>
+                <div style="display:flex;gap:6px"><button class="btn" data-client="code">VS Code</button><button id="btnCopyMcpJson" class="btn" type="button">JSON MCP</button></div>
+              </div>
             </div>
-            <div class="row" style="margin-top:8px">
-              <button id="btnCopyMcpJson" class="btn">Copiar código de conexão (JSON MCP)</button>
+            <div id="clientNote" class="note">Pronto para conectar em qualquer assistente de IA compatível com MCP.</div>
+          </div>
+
+          <div class="card">
+            <h3>Dispositivos Conectados</h3>
+            <p class="sub">Máquinas autorizadas localmente para acesso pelas suas IAs. Planos <strong>Empresas</strong> suportam auditoria multi-dispositivo.</p>
+            <div class="dev-row">
+              <div>
+                <div><span class="presence-dot on"></span><strong id="devHostname">Este Computador</strong></div>
+                <div id="devOs" style="font-size:11px;color:var(--muted)">Windows · Conector MCP Local</div>
+              </div>
+              <span class="verified-badge teacher" style="margin:0">Online</span>
             </div>
-            <div id="clientNote" class="note">Clique no cliente desejado ou copie o JSON MCP para adicionar em qualquer IA.</div>
+            <div class="row" style="margin-top:10px">
+              <button class="btn" data-jump="help">Como conectar outro dispositivo</button>
+              <button class="btn" data-jump="donate">♥ Apoiar o projeto</button>
+            </div>
           </div>
 
           <div class="card">
@@ -409,6 +465,63 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
         </div>
       </section>
 
+      <!-- VIEW: HELP -->
+      <section id="view-help" class="view hidden">
+        <div class="card">
+          <h3>Central de Ajuda — Desktop Control Nexus</h3>
+          <p class="sub">Guia rápido sobre visão geral, conexões com IAs, dispositivos, segurança, planos e programa educacional.</p>
+          <div class="help-grid">
+            <div class="help-card">
+              <strong>1. Começando &amp; Visão Geral</strong>
+              <p class="sub">O Desktop Control Nexus conecta suas IAs ao seu computador Windows com <strong>zero telemetria</strong>, edição cirúrgica SHA-256 e proteção contra danos ao sistema (bloqueando disco C:\ inteiro e arquivos secretos).</p>
+            </div>
+            <div class="help-card">
+              <strong>2. Como Conectar em cada IA</strong>
+              <p class="sub">Use os botões no Painel Principal para <strong>Antigravity, Codex, Copilot e VS Code</strong>. Para <strong>Claude Desktop</strong> instale o pacote <code>.mcpb</code>; para <strong>Cursor, Windsurf ou Gemini</strong>, clique em <em>JSON MCP</em> e cole na configuração MCP.</p>
+            </div>
+            <div class="help-card">
+              <strong>3. Dispositivos &amp; Atualizações</strong>
+              <p class="sub">Mantenha o switch de <strong>Atualização Automática</strong> ligado (verde) para receber melhorias verificadas por SHA-256 em 2 camadas. Crie atalhos no Menu Iniciar e Área de Trabalho na aba <em>Novidades &amp; Atalhos</em>.</p>
+            </div>
+            <div class="help-card">
+              <strong>4. Conta, Planos &amp; Educação</strong>
+              <p class="sub">Plano <strong>Free</strong> permanente (15k ops/mês). Estudantes e professores de universidades públicas ganham <strong>Pro 100% Grátis</strong> + <strong>30% OFF no Ultra</strong>, e professores podem criar turmas de até 30 alunos.</p>
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn primary" data-jump="support">Contatar suporte / relatar erro</button>
+            <button class="btn" data-jump="plans">Ver planos e limites</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: DONATE / SUPPORT PROJECT -->
+      <section id="view-donate" class="view hidden">
+        <div class="card">
+          <h3>♥ Apoiar o Projeto Nexus IA by BeFree</h3>
+          <p class="sub">Seu apoio voluntário ajuda a manter o <strong>Desktop Control Nexus</strong> com zero telemetria, código seguro e <strong>Plano Pro 100% gratuito para estudantes e professores de universidades públicas</strong>.</p>
+          <div class="donate-grid">
+            <div class="donate-card">
+              <strong>⚡ Apoio Único (Pix / Valor Livre)</strong>
+              <p class="sub">Contribuição pontual sem recorrência (ex.: R$ 10, R$ 25, R$ 50 ou qualquer valor).</p>
+              <div class="note">Canal oficial de apoio Pix/cartão publicado na página oficial do projeto no GitHub (nunca transfira para terceiros fora do link oficial).</div>
+            </div>
+            <div class="donate-card">
+              <strong>🔁 Apoio Mensal Fixo</strong>
+              <p class="sub">Incentivo recorrente mensal (ex.: R$ 9,90/mês ou R$ 19,90/mês) para financiar servidores de teste, melhorias contínuas e bolsas educacionais.</p>
+              <div class="note">Sem fidelidade — você cancela quando quiser.</div>
+            </div>
+            <div class="donate-card">
+              <strong>🌍 GitHub Sponsors &amp; Cartão</strong>
+              <p class="sub">Apoie globalmente em BRL, USD ou EUR ou dê uma estrela ⭐ no repositório oficial para ajudar outros desenvolvedores a conhecerem o projeto.</p>
+              <div class="row" style="margin-top:8px">
+                <a class="btn primary" href="https://github.com/isaiasmariano148-eng/DesktopControlNexus" target="_blank" rel="noopener" style="text-decoration:none">Abrir página oficial de apoio →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- VIEW: SUPPORT -->
       <section id="view-support" class="view hidden">
         <div class="card">
@@ -449,6 +562,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
         </div>
       </section>
 
+      <div id="footerAutoWarn" class="warn-banner hidden" role="alert" style="margin-top:18px;justify-content:space-between;align-items:center">
+        <div><strong>❗ Atenção:</strong> <span id="footerAutoWarnText">A atualização automática está desativada.</span></div>
+        <button id="btnGoUpdatesFooter" class="btn" type="button" style="flex-shrink:0">Ativar em Configurações</button>
+      </div>
       <footer>Desktop Control Nexus v__VERSION__ · Nexus IA by BeFree · Desenvolvido por Isaías Mariano · Interface 100% local (127.0.0.1) · Zero telemetria</footer>
     </main>
   </div>
@@ -591,8 +708,11 @@ async function refresh(){
     const fmtDate=tsRef?new Date(tsRef*1000).toLocaleString('pt-BR'):'agora';
     const isToday=tsRef?(new Date(tsRef*1000).toDateString()===new Date().toDateString()):false;
     $('autoWarnBanner').classList.toggle('hidden',isAutoOn);
+    $('footerAutoWarn').classList.toggle('hidden',isAutoOn);
     if(!isAutoOn){
-      $('autoWarnText').textContent='Religue a atualização automática para garantir que seja atualizado de forma automática e segura. Versão atual: v__VERSION__ · Última verificação/atualização: '+fmtDate+'.';
+      const warnMsg='Última atualização em '+fmtDate+' (v__VERSION__). O aplicativo NÃO está sendo atualizado de forma automática. Religue a atualização automática em Configurações/Atualizações para garantir atualizações automáticas e seguras.';
+      $('autoWarnText').textContent=warnMsg;
+      $('footerAutoWarnText').textContent=warnMsg;
     }
     $('updateDateLine').textContent=isAutoOn
       ? ((isToday?'✓ Atualizado hoje':'Última atualização')+': v__VERSION__ ('+fmtDate+') · Atualização automática ligada.')
@@ -605,6 +725,22 @@ async function refresh(){
     }
     $('rootsNote').className='note'+(ok?' ok':'');
     $('rootsNote').textContent=ok?('Autorizado ('+st.roots_count+' pasta(s))'+(st.roots&&st.roots.length?': '+st.roots.join(' · '):'')):'Nenhuma pasta autorizada ainda. Clique em "Escolher pasta e autorizar".';
+    if(d.device){
+      $('devHostname').textContent=d.device.hostname||'Este Computador';
+      $('devOs').textContent=(d.device.os||'Windows')+' · Conector MCP Local';
+    }
+    const qUsed=Number(st.monthly_used||d.audit?.total_calls||0);
+    const qLim=st.monthly_limit;
+    if(qLim===null||qLim===undefined){
+      $('quotaPct').textContent='Ilimitado';
+      $('quotaFill').style.width='100%';
+      $('quotaSub').textContent=qUsed+' chamadas nesta sessão · '+edHuman;
+    }else{
+      const pct=Math.min(100,Math.round((qUsed/Math.max(1,qLim))*100));
+      $('quotaPct').textContent=pct+'%';
+      $('quotaFill').style.width=Math.max(4,pct)+'%';
+      $('quotaSub').textContent=qUsed.toLocaleString('pt-BR')+' de '+Number(qLim).toLocaleString('pt-BR')+' ops/mês · Reinicia dia 1';
+    }
     if(au.whats_new){$('whatsNewBox').textContent='Novidades v'+(au.last_applied_version||'')+':\n'+au.whats_new}
     if(d.audit){$('auditNote').textContent='Chamadas nesta sessão: '+d.audit.total_calls+' · Log rotativo: '+d.audit.audit_log_bytes+' bytes · Zero telemetria'}
     renderTools($('toolFilter').value||'');
@@ -614,6 +750,7 @@ async function refresh(){
 }
 
 document.querySelectorAll('[data-set-layout]').forEach(b=>b.addEventListener('click',()=>applyPrefs(document.documentElement.dataset.theme,b.dataset.setLayout)));
+$('btnGoUpdatesFooter').addEventListener('click',()=>{showView('updates');$('btnToggleAuto').focus();});
 $('themeSel').addEventListener('change',()=>applyPrefs($('themeSel').value,document.documentElement.dataset.layout));
 $('dayNightBtn').addEventListener('click',()=>{
   const cur=document.documentElement.dataset.theme;
@@ -642,7 +779,7 @@ document.querySelectorAll('[data-client]').forEach(b=>b.addEventListener('click'
     $('clientNote').textContent='Conectado com sucesso em '+b.textContent.replace('✓ ','')+' como servidor MCP "desktop-control-nexus". Reinicie a IA se ela já estiver aberta.';
   }catch(e){$('clientNote').className='note err';$('clientNote').textContent=e.message}
 }));
-$('btnCopyMcpJson').addEventListener('click',async()=>{
+async function copyMcpJson(){
   const cfg=JSON.stringify({mcpServers:{'desktop-control-nexus':{command:'DesktopControlNexus.exe',args:['--mcp']}}},null,2);
   try{
     await navigator.clipboard.writeText(cfg);
@@ -652,7 +789,9 @@ $('btnCopyMcpJson').addEventListener('click',async()=>{
     $('clientNote').className='note ok';
     $('clientNote').textContent='JSON MCP: '+cfg;
   }
-});
+}
+$('btnCopyMcpJson').addEventListener('click',copyMcpJson);
+if($('btnCopyMcpJson2')) $('btnCopyMcpJson2').addEventListener('click',copyMcpJson);
 async function runCheck(){
   $('updateNote').textContent='Verificando releases oficiais em 2 camadas com SHA-256…';
   try{
@@ -893,7 +1032,19 @@ def make_ui_server(
                     {'name': t['name'], 'description': t['description'], 'tier': 'free' if t['name'] in FREE_TOOLS else 'pro'}
                     for t in core.tool_schemas(include_pro=True)
                 ]
-                return self.emit(200, {'status': core.tool_status(), 'tools': tools, 'audit': core.audit.stats()})
+                return self.emit(
+                    200,
+                    {
+                        'status': core.tool_status(),
+                        'tools': tools,
+                        'audit': core.audit.stats(),
+                        'device': {
+                            'hostname': platform.node() or 'Windows-PC',
+                            'os': f'{platform.system()} {platform.release()}',
+                            'online': True,
+                        },
+                    },
+                )
             return self.emit(404, {'error': 'Not found'})
 
         def do_POST(self):

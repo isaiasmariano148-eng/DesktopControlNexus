@@ -134,6 +134,14 @@ class NexusUITests(unittest.TestCase):
             self.assertIn('2/5', pg.locator('#tourTitle').inner_text())
             pg.locator('#btnCloseTour').click()
 
+            # Verify Help Center & Donate/Support Project views
+            pg.locator('.topbar-nav [data-view="help"]').click()
+            pg.wait_for_timeout(100)
+            self.assertIn('Central de Ajuda', pg.locator('#view-help').inner_text())
+            pg.locator('.topbar-nav [data-view="donate"]').click()
+            pg.wait_for_timeout(100)
+            self.assertIn('Apoiar o Projeto', pg.locator('#view-donate').inner_text())
+
             b.close()
         self.assertEqual(errors, [])
 
