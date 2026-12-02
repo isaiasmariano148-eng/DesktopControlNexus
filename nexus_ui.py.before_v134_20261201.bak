@@ -1,0 +1,1438 @@
+"""Desktop Control Nexus — Ultra-Light Matte Local Dashboard UI (Zero External Dependencies).
+
+Features:
+- 4 curated matte & daylight themes: Fosco Escuro (default), Dia Claro, Noite Nexus, Fosco Esmeralda
+  plus 1-click Dia/Noite switch persisted locally.
+- 4 selectable dashboard layouts: Bento Operacional, Enxuto, Estúdio (Sidebar + Hero), Foco Comando.
+- Strictly loopback-only (`127.0.0.1:<ephemeral_port>/<csrf_token>/`) with CSP nonce, Host check,
+  Origin check, and `X-Nexus-Session` token — zero network exposure, zero telemetry, <40ms load.
+"""
+from __future__ import annotations
+
+import hmac
+import json
+import os
+import pathlib
+import platform
+import secrets
+import sys
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+from nexus_diagnostics import (
+    VALID_CATEGORIES,
+    build_github_issue_url,
+    build_sanitized_report,
+    list_app_feedback,
+    save_app_feedback,
+    save_local_report,
+)
+from nexus_entitlement import (
+    COMMERCIAL_PLANS,
+    FREE_TOOLS,
+    ClassroomSeatStore,
+    grant_owner_policy,
+    issue_classroom_invite,
+    revoke_owner_policy,
+    verify_academic_email,
+)
+from nexus_remote_core import NexusRemoteCore, VERSION
+from nexus_updater import AutoUpdater
+
+VALID_THEMES = ('matte-dark', 'daylight', 'nexus-midnight', 'matte-emerald')
+VALID_LAYOUTS = ('bento', 'studio', 'compact', 'command')
+
+HTML_TEMPLATE = r"""<!doctype html>
+<html lang="pt-BR" data-theme="matte-dark" data-layout="bento">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desktop Control Nexus • Nexus IA by BeFree</title>
+<link rel="icon" href="nexus.png">
+<style>
+:root{
+  --bg:#121215;--bg-elev:#18181c;--bg-soft:#1f1f24;--edge:#2a2a31;--edge-hi:#3b3b45;
+  --text:#f4f4f6;--muted:#a1a1aa;--accent:#e5bf6e;--accent-ink:#1a1406;
+  --green:#34d399;--blue:#60a5fa;--red:#f87171;--shadow:0 10px 30px rgba(0,0,0,.28);
+  --hero-bg:linear-gradient(125deg,#1d1d24,#141419 72%);
+  --radius:14px;
+}
+[data-theme="daylight"]{
+  --bg:#f4f5f7;--bg-elev:#ffffff;--bg-soft:#eef0f4;--edge:#dfe3ea;--edge-hi:#c7ceda;
+  --text:#18181b;--muted:#52525b;--accent:#b4831a;--accent-ink:#ffffff;
+  --green:#059669;--blue:#2563eb;--red:#dc2626;--shadow:0 6px 20px rgba(15,23,42,.07);
+  --hero-bg:linear-gradient(125deg,#ffffff,#eef1f6 80%);
+}
+[data-theme="nexus-midnight"]{
+  --bg:#0b101b;--bg-elev:#121a2b;--bg-soft:#182339;--edge:#24334f;--edge-hi:#39507a;
+  --text:#f1f5f9;--muted:#9fb0cc;--accent:#f5c973;--accent-ink:#1b1304;
+  --green:#5eead4;--blue:#7da7ff;--red:#fb7185;--shadow:0 12px 34px rgba(0,0,0,.36);
+  --hero-bg:radial-gradient(ellipse at 85% 40%,#2a3f7a 0,#15203b 45%,#0f1627 100%);
+}
+[data-theme="matte-emerald"]{
+  --bg:#0f1514;--bg-elev:#151e1c;--bg-soft:#1c2825;--edge:#273834;--edge-hi:#39544d;
+  --text:#eff7f5;--muted:#96b0aa;--accent:#34d399;--accent-ink:#052117;
+  --green:#34d399;--blue:#67e8f9;--red:#fb7185;--shadow:0 10px 30px rgba(0,0,0,.32);
+  --hero-bg:linear-gradient(125deg,#182723,#101715 75%);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 'Segoe UI',system-ui,-apple-system,sans-serif;min-height:100vh;transition:background .18s,color .18s}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Header */
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg-elev) 90%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--edge);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--accent) 35%,transparent))}
+.brand h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.2px}
+.brand small{display:block;font-size:11px;color:var(--muted)}
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill-group{display:inline-flex;background:var(--bg-soft);border:1px solid var(--edge);border-radius:10px;padding:3px;gap:2px}
+.pill-btn{border:0;background:transparent;color:var(--muted);padding:5px 10px;border-radius:7px;font-size:12px;font-weight:600;transition:all .15s}
+.pill-btn.active{background:var(--bg-elev);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.sel{background:var(--bg-soft);border:1px solid var(--edge);border-radius:9px;padding:6px 10px;font-size:12px;font-weight:600}
+.status-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:1px solid var(--edge);background:var(--bg-soft);font-size:12px;font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.status-chip.ok .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
+
+/* Shell Layouts */
+.wrap{max-width:1280px;margin:0 auto;padding:22px 24px 40px}
+.shell{display:grid;grid-template-columns:1fr;gap:18px}
+.sidebar{display:none}
+.topbar-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.nav-btn{border:1px solid var(--edge);background:var(--bg-elev);color:var(--muted);padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600;transition:all .15s}
+.nav-btn:hover{border-color:var(--edge-hi);color:var(--text)}
+.nav-btn.active{background:color-mix(in srgb,var(--accent) 16%,var(--bg-elev));border-color:var(--accent);color:var(--text)}
+
+/* Layout: Studio (Sidebar + Hero) */
+[data-layout="studio"] .shell{grid-template-columns:220px minmax(0,1fr);gap:24px}
+[data-layout="studio"] .sidebar{display:flex;flex-direction:column;gap:4px;position:sticky;top:84px;align-self:start;background:var(--bg-elev);border:1px solid var(--edge);border-radius:var(--radius);padding:14px}
+[data-layout="studio"] .sidebar .nav-btn{width:100%;text-align:left;border:0;background:transparent}
+[data-layout="studio"] .sidebar .nav-btn.active{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--text);border-left:3px solid var(--accent);border-radius:8px}
+[data-layout="studio"] .topbar-nav{display:none}
+.side-title{font-size:10px;letter-spacing:1.4px;color:var(--muted);font-weight:700;padding:8px 10px 4px;text-transform:uppercase}
+
+/* Layout: Compact (Enxuto) */
+[data-layout="compact"] .wrap{max-width:860px}
+[data-layout="compact"] .hero{display:none}
+[data-layout="compact"] .bento-grid{grid-template-columns:1fr}
+
+/* Layout: Command (Raycast Foco) */
+[data-layout="command"] .wrap{max-width:980px}
+[data-layout="command"] .hero{min-height:110px;padding:18px 22px}
+[data-layout="command"] .cmd-bar{display:flex}
+.cmd-bar{display:none;gap:10px;margin-bottom:16px;background:var(--bg-elev);border:1px solid var(--edge-hi);border-radius:12px;padding:10px 14px;align-items:center}
+.cmd-bar input{flex:1;background:transparent;border:0;font-size:14px;outline:none}
+
+/* Hero */
+.hero{position:relative;overflow:hidden;border:1px solid var(--edge);border-radius:18px;background:var(--hero-bg);padding:22px 26px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:var(--shadow)}
+.hero-kicker{font-size:11px;font-weight:700;letter-spacing:1.6px;color:var(--accent);text-transform:uppercase}
+.hero h2{margin:4px 0 6px;font-size:24px;line-height:1.2;letter-spacing:-.4px}
+.hero p{margin:0;color:var(--muted);max-width:620px;font-size:13px}
+.hero-logo{width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--accent) 40%,transparent));flex-shrink:0}
+
+/* Cards & Bento Grid */
+.bento-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--bg-elev);border:1px solid var(--edge);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.card.span2{grid-column:span 2}
+.card h3{margin:0 0 4px;font-size:15px;font-weight:700}
+.sub{font-size:12px;color:var(--muted);margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--bg-elev);border:1px solid var(--edge);border-radius:12px;padding:14px 16px}
+.kpi span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.kpi strong{display:block;font-size:20px;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+
+.btn{border:1px solid var(--edge-hi);background:var(--bg-soft);color:var(--text);padding:9px 14px;border-radius:9px;font-size:13px;font-weight:600;transition:all .14s}
+.btn:hover:not(:disabled){border-color:var(--accent);transform:translateY(-1px)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,var(--edge))}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.clients{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.note{margin-top:12px;padding:10px 12px;border-radius:9px;background:var(--bg-soft);border:1px solid var(--edge);font-size:12px;color:var(--muted)}
+.note.ok{border-color:color-mix(in srgb,var(--green) 50%,var(--edge));color:var(--green)}
+.note.err{border-color:color-mix(in srgb,var(--red) 50%,var(--edge));color:var(--red)}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--edge);background:var(--bg-soft);color:var(--muted)}
+.badge.free{color:var(--green);border-color:color-mix(in srgb,var(--green) 45%,var(--edge))}
+.badge.pro{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--edge))}
+
+.tool-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.tool-item{background:var(--bg-soft);border:1px solid var(--edge);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:start;gap:10px}
+.tool-item b{display:block;font-size:13px;font-family:Consolas,monospace}
+.tool-item small{color:var(--muted);font-size:11px;display:block;margin-top:2px}
+
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.plan{background:var(--bg-soft);border:1px solid var(--edge);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.plan.featured{border-color:var(--accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
+.plan .price{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.plan .subprice{font-size:12px;color:var(--muted)}
+
+.field{width:100%;padding:9px 12px;border-radius:9px;border:1px solid var(--edge-hi);background:var(--bg-soft);color:var(--text);margin-bottom:10px}
+.hidden{display:none!important}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;padding-top:14px;border-top:1px solid var(--edge)}
+.verified-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(37,99,235,.16);color:#60a5fa;border:1px solid rgba(59,130,246,.35);margin-bottom:10px}
+.verified-badge.teacher{background:rgba(16,185,129,.16);color:#34d399;border-color:rgba(16,185,129,.35)}
+.presence-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#6b7280}
+.presence-dot.on{background:#10b981;box-shadow:0 0 6px rgba(16,185,129,.7)}
+.member-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border:1px solid var(--edge);border-radius:10px;margin-top:7px;font-size:12px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}
+.modal-backdrop.hidden{display:none}
+.modal-card{width:100%;max-width:480px;background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.stars{display:flex;gap:6px;margin:8px 0 12px}
+.star-btn{font-size:22px;background:transparent;border:1px solid var(--edge);border-radius:8px;padding:4px 10px;cursor:pointer;color:var(--muted)}
+.star-btn.on{color:#f59e0b;border-color:#f59e0b;background:rgba(245,158,11,.12)}
+.user-pill{display:inline-flex;align-items:center;gap:8px;padding:5px 11px 5px 6px;border-radius:999px;background:var(--card);border:1px solid var(--edge);font-size:12px;font-weight:600}
+.user-avatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.3px}
+.blue-check{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#1d9bf0;color:#fff;font-size:10px;font-weight:900;line-height:1}
+.btn.connected{border-color:#10b981;color:#34d399;background:rgba(16,185,129,.12)}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 10px}
+.switch-btn{position:relative;width:52px;height:28px;border-radius:999px;border:1px solid var(--edge);background:#4b5563;cursor:pointer;transition:background .2s}
+.switch-btn::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch-btn.on{background:#10b981;border-color:#059669}
+.switch-btn.on::after{transform:translateX(24px)}
+.warn-banner{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.55);color:#fbbf24;font-size:12px;line-height:1.45;margin:8px 0 10px}
+.warn-banner.hidden{display:none}
+[data-theme="daylight"] .warn-banner{color:#92400e;background:rgba(245,158,11,.16)}
+.quota-box{margin-top:14px;padding:11px;border-radius:12px;border:1px solid var(--edge);background:var(--bg);font-size:11px}
+.quota-bar{height:6px;border-radius:999px;background:var(--edge);overflow:hidden;margin:7px 0}
+.quota-fill{height:100%;background:linear-gradient(90deg,#0ea5e9,#10b981);width:8%;transition:width .25s}
+.ai-list{display:grid;gap:8px;margin-top:8px}
+.ai-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:10px;border:1px solid var(--edge);background:var(--bg)}
+.ai-row-left{display:flex;align-items:center;gap:10px;min-width:0}
+.ai-ico{width:30px;height:30px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#fff;flex-shrink:0}
+.ai-ico.agy{background:linear-gradient(135deg,#2563eb,#7c3aed)}
+.ai-ico.claude{background:#d97757}
+.ai-ico.codex{background:#10a37f}
+.ai-ico.vscode{background:#007acc}
+.ai-ico.mcp{background:#374151}
+.dev-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--edge);background:var(--bg);margin-top:8px}
+.help-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+.help-card{padding:12px;border-radius:12px;border:1px solid var(--edge);background:var(--bg)}
+.donate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.donate-card{padding:14px;border-radius:12px;border:1px solid var(--edge);background:var(--bg)}
+
+@media(max-width:920px){
+  .help-grid,.donate-grid{grid-template-columns:1fr}
+  [data-layout="studio"] .shell{grid-template-columns:1fr}
+  [data-layout="studio"] .sidebar{display:none}
+  [data-layout="studio"] .topbar-nav{display:flex}
+  .bento-grid,.tool-list,.plans,.kpis{grid-template-columns:1fr}
+  .card.span2{grid-column:span 1}
+  .clients{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="nexus.png" alt="Desktop Control Nexus">
+    <div>
+      <h1>Desktop Control Nexus</h1>
+      <small>Nexus IA by BeFree · v__VERSION__ · Desenvolvido por Isaías Mariano</small>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="pill-group" role="group" aria-label="Layout do painel">
+      <button class="pill-btn" data-set-layout="bento">Bento</button>
+      <button class="pill-btn" data-set-layout="studio">Estúdio</button>
+      <button class="pill-btn" data-set-layout="compact">Enxuto</button>
+      <button class="pill-btn" data-set-layout="command">Foco</button>
+    </div>
+    <select id="themeSel" class="sel" aria-label="Tema visual">
+      <option value="matte-dark">Fosco Escuro</option>
+      <option value="daylight">Dia Claro</option>
+      <option value="nexus-midnight">Noite Nexus</option>
+      <option value="matte-emerald">Fosco Esmeralda</option>
+    </select>
+    <select id="langSel" class="btn" title="Idioma / Language" aria-label="Selecionar idioma">
+      <option value="pt">🌐 PT-BR</option>
+      <option value="en">🌐 English</option>
+      <option value="es">🌐 Español</option>
+      <option value="fr">🌐 Français</option>
+      <option value="de">🌐 Deutsch</option>
+      <option value="zh">🌐 中文</option>
+    </select>
+    <button id="btnStartTour" class="btn" title="Iniciar tour guiado passo a passo">🧭 Tour</button>
+    <button id="btnOpenFeedback" class="btn" title="Avaliar aplicativo e enviar comentários">★ Avaliar</button>
+    <button id="dayNightBtn" class="btn" title="Alternar Dia / Noite">☀ / ☾</button>
+    <span id="statusChip" class="user-pill" title="Plano ativo e selo de verificação">
+      <span class="user-avatar" id="userAvatar">NX</span>
+      <span id="planLabelChip">Verificando…</span>
+      <span id="verifiedTick" class="blue-check" title="Conta / licença verificada">✓</span>
+    </span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="cmd-bar">
+    <span>⌘</span>
+    <input id="cmdSearch" placeholder="Filtrar ferramentas MCP ou ações rápidas (ex: edit_block, process, search, report)...">
+  </div>
+
+  <div class="topbar-nav">
+    <button class="nav-btn active" data-view="overview">Painel</button>
+    <button class="nav-btn" data-view="tools">24 Ferramentas</button>
+    <button class="nav-btn" data-view="education">Educação &amp; Equipe</button>
+    <button class="nav-btn" data-view="updates">Novidades</button>
+    <button class="nav-btn" data-view="help">Ajuda</button>
+    <button class="nav-btn" data-view="plans">Planos</button>
+    <button class="nav-btn" data-view="donate">♥ Apoiar</button>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="side-title">Controle Local</div>
+      <button class="nav-btn active" data-view="overview">Painel &amp; Dispositivos</button>
+      <button class="nav-btn" data-view="tools">Catálogo (24 Ferramentas)</button>
+      <button class="nav-btn" data-view="education">Educação &amp; Turmas</button>
+      <button class="nav-btn" data-view="updates">Novidades &amp; Atalhos</button>
+      <div class="side-title">Suporte &amp; Planos</div>
+      <button class="nav-btn" data-view="help">Central de Ajuda</button>
+      <button class="nav-btn" data-view="support">Relatar Erro / Suporte</button>
+      <button class="nav-btn" data-view="plans">Planos Free / Pro / Ultra</button>
+      <button class="nav-btn" data-view="donate">♥ Apoiar o Projeto</button>
+      <div class="quota-box">
+        <div style="display:flex;justify-content:space-between;font-weight:700">
+          <span>Uso mensal</span>
+          <span id="quotaPct">—</span>
+        </div>
+        <div class="quota-bar"><div id="quotaFill" class="quota-fill"></div></div>
+        <div id="quotaSub" style="color:var(--muted)">Carregando cota…</div>
+        <button class="btn primary" data-jump="plans" style="width:100%;margin-top:8px;padding:6px 8px;font-size:11px">Ver planos &amp; upgrade</button>
+      </div>
+    </aside>
+
+    <main>
+      <section class="hero">
+        <div>
+          <div class="hero-kicker">ZERO TELEMETRIA · WINDOWS NATIVO · MCP</div>
+          <h2>Controle preciso para suas IAs, no seu ritmo.</h2>
+          <p>24 ferramentas MCP com edição cirúrgica SHA-256, PowerShell UTF-8 seguro, atualizações automáticas verificadas e relato sanitizado direto para o Nexus.</p>
+        </div>
+        <img class="hero-logo" src="nexus.png" alt="Logo Nexus">
+      </section>
+
+      <div class="kpis">
+        <div class="kpi"><span>Edição Ativa</span><strong id="kEdition">—</strong><small id="kTelemetry">Zero telemetria</small></div>
+        <div class="kpi"><span>Ferramentas MCP</span><strong id="kTools">—</strong><small id="kScopes">Escopos ativos</small></div>
+        <div class="kpi"><span>Pastas Autorizadas</span><strong id="kRoots">0</strong><small id="kPersist">Permissão local</small></div>
+        <div class="kpi"><span>Auto-Update</span><strong id="kUpdate">Ativo</strong><small id="kUpdateSub">SHA-256 verificado</small></div>
+      </div>
+
+      <!-- VIEW: OVERVIEW -->
+      <section id="view-overview" class="view">
+        <div class="bento-grid">
+          <div class="card">
+            <h3>Autorização de Pasta &amp; Escopos</h3>
+            <p class="sub">Proteção real do Windows: escolha uma pasta de trabalho específica (ex.: Documentos ou D:\Projetos) em vez de expor o disco C:\ inteiro. Segredos (.env, chaves) são sempre bloqueados.</p>
+            <div class="row">
+              <button id="btnChooseFolder" class="btn primary">Escolher pasta e autorizar</button>
+              <button id="btnRevoke" class="btn danger">Revogar acesso</button>
+            </div>
+            <div id="rootsNote" class="note">Verificando autorização local…</div>
+          </div>
+
+          <div class="card">
+            <h3>Onde você utiliza (IAs &amp; Clientes MCP)</h3>
+            <p class="sub">Qualquer cliente MCP pode usar o mesmo conector local <code>desktop-control-nexus</code> — clique para conectar ou copie o JSON MCP.</p>
+            <div class="ai-list">
+              <div class="ai-row">
+                <div class="ai-row-left"><span class="ai-ico agy">AG</span><div><strong>Antigravity</strong><div style="font-size:11px;color:var(--muted)">Conector MCP nativo no Windows</div></div></div>
+                <button class="btn" data-client="agy">Conectar</button>
+              </div>
+              <div class="ai-row">
+                <div class="ai-row-left"><span class="ai-ico claude">CL</span><div><strong>Claude Desktop</strong><div style="font-size:11px;color:var(--muted)">Use o pacote <code>.mcpb</code> ou copie o JSON</div></div></div>
+                <button class="btn" id="btnCopyMcpJson2" type="button">Copiar JSON</button>
+              </div>
+              <div class="ai-row">
+                <div class="ai-row-left"><span class="ai-ico codex">CX</span><div><strong>ChatGPT / Codex &amp; Copilot</strong><div style="font-size:11px;color:var(--muted)">Registro automático via CLI local</div></div></div>
+                <div style="display:flex;gap:6px"><button class="btn" data-client="codex">Codex</button><button class="btn" data-client="copilot">Copilot</button></div>
+              </div>
+              <div class="ai-row">
+                <div class="ai-row-left"><span class="ai-ico vscode">VS</span><div><strong>VS Code · Cursor · Windsurf · Outros</strong><div style="font-size:11px;color:var(--muted)">Qualquer cliente MCP via stdio</div></div></div>
+                <div style="display:flex;gap:6px"><button class="btn" data-client="code">VS Code</button><button id="btnCopyMcpJson" class="btn" type="button">JSON MCP</button></div>
+              </div>
+            </div>
+            <div id="clientNote" class="note">Pronto para conectar em qualquer assistente de IA compatível com MCP.</div>
+          </div>
+
+          <div class="card">
+            <h3>Dispositivos Conectados</h3>
+            <p class="sub">Máquinas autorizadas localmente para acesso pelas suas IAs. Planos <strong>Empresas</strong> suportam auditoria multi-dispositivo.</p>
+            <div class="dev-row">
+              <div>
+                <div><span class="presence-dot on"></span><strong id="devHostname">Este Computador</strong></div>
+                <div id="devOs" style="font-size:11px;color:var(--muted)">Windows · Conector MCP Local</div>
+              </div>
+              <span class="verified-badge teacher" style="margin:0">Online</span>
+            </div>
+            <div class="row" style="margin-top:10px">
+              <button class="btn" data-jump="help">Como conectar outro dispositivo</button>
+              <button class="btn" data-jump="donate">♥ Apoiar o projeto</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="toggle-row" style="margin-top:0">
+              <h3 style="margin:0">Atualização Automática Segura</h3>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span id="autoSwitchLabel" style="font-size:12px;font-weight:700">ON</span>
+                <button id="btnToggleAuto" class="switch-btn on" type="button" role="switch" aria-checked="true" aria-label="Ligar ou desligar atualização automática"></button>
+              </div>
+            </div>
+            <div id="autoWarnBanner" class="warn-banner hidden">
+              <span style="font-size:16px">⚠️</span>
+              <span id="autoWarnText">Religue a atualização automática para garantir que seja atualizado de forma automática e segura.</span>
+            </div>
+            <p class="sub" id="updateDateLine">Versão instalada: <strong>v__VERSION__</strong> · Verificação em 2 camadas com SHA-256 e rollback automático.</p>
+            <div class="row">
+              <button id="btnCheckUpdate" class="btn">Verificar agora</button>
+              <button id="btnInstallUpdate" class="btn primary hidden">⬇ Instalar atualização agora</button>
+            </div>
+            <div id="updateNote" class="note">Pronto.</div>
+          </div>
+
+          <div class="card">
+            <h3>Qualidade &amp; Relato Rápido</h3>
+            <p class="sub">Encontrou qualquer erro ou sugestão? O diagnóstico remove caminhos pessoais e segredos e cai direto na fila de correção do Nexus.</p>
+            <div class="row">
+              <button class="btn primary" data-jump="support">Relatar erro / melhoria</button>
+              <button class="btn" data-jump="tools">Ver todas as ferramentas</button>
+            </div>
+            <div id="auditNote" class="note">Auditoria local rotativa (máx 5 MiB × 3) · Zero telemetria.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: TOOLS -->
+      <section id="view-tools" class="view hidden">
+        <div class="card">
+          <h3>Catálogo Completo de Ferramentas MCP (24)</h3>
+          <p class="sub">14 ferramentas gratuitas permanentes (leitura, busca regex, documentos, diagnóstico) + 10 ferramentas Pro/Owner (edição cirúrgica SHA-256, escrita atômica, processos gerenciados).</p>
+          <input id="toolFilter" class="field" placeholder="Buscar ferramenta por nome ou descrição...">
+          <div id="toolList" class="tool-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: EDUCATION -->
+      <section id="view-education" class="view hidden">
+        <div class="bento-grid">
+          <div class="card">
+            <h3>Programa Nexus Education (Universidades Públicas &amp; IFs)</h3>
+            <p class="sub">Estudantes e professores com e-mail institucional verificado ganham <strong>Plano Pro 100% Grátis</strong> (renovável a cada 180 dias) + <strong>30% OFF no Ultra</strong>.</p>
+            <div id="eduBadgeWrap"></div>
+            <select id="eduRole" class="field">
+              <option value="student">Sou Estudante (Acesso Pro Grátis)</option>
+              <option value="teacher">Sou Professor (Pro Grátis + Gestão de Turma até 30 alunos)</option>
+            </select>
+            <input id="eduEmail" class="field" maxlength="180" placeholder="Seu e-mail institucional (ex: nome@ufrj.br, prof@usp.br, aluno@ifsp.edu.br)">
+            <div class="row">
+              <button id="btnEduVerify" class="btn primary">Verificar e-mail institucional</button>
+            </div>
+            <div id="eduNote" class="note">Validação 100% local com hash SHA-256 (zero telemetria). Provedores comuns (Gmail/Outlook) são bloqueados.</div>
+          </div>
+
+          <div class="card" id="teacherPanelCard">
+            <h3>Painel do Professor · Equipe &amp; Turma (até 30 alunos)</h3>
+            <p class="sub">Modelo Canva Education: nomeie a equipe, defina a pasta de salvamento da turma, acompanhe quem está online/offline e revogue convites com proteção anti-abuso.</p>
+            <input id="clsId" class="field" maxlength="48" placeholder="Código da turma (ex: turma_algoritmos_2026)">
+            <input id="clsName" class="field" maxlength="80" placeholder="Nome da equipe / turma (ex: Algoritmos I — UFRJ)">
+            <input id="clsFolder" class="field" maxlength="260" placeholder="Pasta de salvamento da equipe (opcional, ex: D:\Turmas\Algoritmos)">
+            <div class="row">
+              <button id="btnClsSave" class="btn primary">Salvar equipe &amp; gerar convite</button>
+              <button id="btnClsRefresh" class="btn">Atualizar presença</button>
+              <button id="btnClsRevokeAll" class="btn danger">Revogar turma</button>
+            </div>
+            <div id="clsNote" class="note">Verifique um e-mail institucional de professor para criar ou gerenciar turmas.</div>
+            <div id="clsMembers"></div>
+            <div style="margin-top:12px">
+              <input id="clsAnnMsg" class="field" maxlength="280" placeholder="Aviso curto para a turma (máx. 280 caracteres)...">
+              <button id="btnClsAnn" class="btn">Publicar aviso na turma</button>
+              <div id="clsAnnList" class="note" style="margin-top:8px">Nenhum aviso publicado ainda.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: UPDATES -->
+      <section id="view-updates" class="view hidden">
+        <div class="card">
+          <h3>Novidades, Atalhos &amp; Recuperação</h3>
+          <p class="sub">Versão instalada: <strong>v__VERSION__</strong> · Repositório oficial verificado em 2 camadas por SHA-256.</p>
+          <div class="row" style="margin-bottom:12px">
+            <button id="btnCreateShortcuts" class="btn primary">Criar atalhos (Área de Trabalho + Menu Iniciar)</button>
+            <button id="btnRollback" class="btn danger">Restaurar versão anterior</button>
+            <button id="btnShutdownApp" class="btn">Encerrar painel local</button>
+          </div>
+          <div id="shortcutNote" class="note" style="margin-bottom:10px">Use o botão acima para adicionar o ícone do Desktop Control Nexus na Área de Trabalho e no Menu Iniciar.</div>
+          <div id="whatsNewBox" class="note">Nenhuma atualização pendente. Quando uma nova versão for aplicada, o resumo das melhorias aparecerá aqui.</div>
+        </div>
+      </section>
+
+      <!-- VIEW: HELP -->
+      <section id="view-help" class="view hidden">
+        <div class="card">
+          <h3>Central de Ajuda — Desktop Control Nexus</h3>
+          <p class="sub">Guia rápido sobre visão geral, conexões com IAs, dispositivos, segurança, planos e programa educacional.</p>
+          <div class="help-grid">
+            <div class="help-card">
+              <strong>1. Começando &amp; Visão Geral</strong>
+              <p class="sub">O Desktop Control Nexus conecta suas IAs ao seu computador Windows com <strong>zero telemetria</strong>, edição cirúrgica SHA-256 e proteção contra danos ao sistema (bloqueando disco C:\ inteiro e arquivos secretos).</p>
+            </div>
+            <div class="help-card">
+              <strong>2. Como Conectar em cada IA</strong>
+              <p class="sub">Use os botões no Painel Principal para <strong>Antigravity, Codex, Copilot e VS Code</strong>. Para <strong>Claude Desktop</strong> instale o pacote <code>.mcpb</code>; para <strong>Cursor, Windsurf ou Gemini</strong>, clique em <em>JSON MCP</em> e cole na configuração MCP.</p>
+            </div>
+            <div class="help-card">
+              <strong>3. Dispositivos &amp; Atualizações</strong>
+              <p class="sub">Mantenha o switch de <strong>Atualização Automática</strong> ligado (verde) para receber melhorias verificadas por SHA-256 em 2 camadas. Crie atalhos no Menu Iniciar e Área de Trabalho na aba <em>Novidades &amp; Atalhos</em>.</p>
+            </div>
+            <div class="help-card">
+              <strong>4. Conta, Planos &amp; Educação</strong>
+              <p class="sub">Plano <strong>Free</strong> permanente (15k ops/mês). Estudantes e professores de universidades públicas ganham <strong>Pro 100% Grátis</strong> + <strong>30% OFF no Ultra</strong>, e professores podem criar turmas de até 30 alunos.</p>
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn primary" data-jump="support">Contatar suporte / relatar erro</button>
+            <button class="btn" data-jump="plans">Ver planos e limites</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: DONATE / SUPPORT PROJECT -->
+      <section id="view-donate" class="view hidden">
+        <div class="card">
+          <h3>♥ Apoiar o Projeto Nexus IA by BeFree</h3>
+          <p class="sub">Seu apoio financeiro voluntário ajuda a manter o <strong>Desktop Control Nexus</strong> com zero telemetria, atualizações contínuas e <strong>Plano Pro 100% gratuito para estudantes e professores de universidades públicas</strong>.</p>
+
+          <div class="donate-grid" style="grid-template-columns:1.35fr .65fr">
+            <div class="donate-card">
+              <strong>💳 Apoio Financeiro (Escolha a modalidade e o valor)</strong>
+              <p class="sub" style="margin:4px 0 8px">Selecione se deseja fazer um apoio único no Pix ou um apoio fixo mensal:</p>
+              <div class="row" style="gap:8px;margin-bottom:10px">
+                <button type="button" class="btn primary" data-donate-mode="pix_unico" id="btnDonPix">⚡ Apoio Único (Pix)</button>
+                <button type="button" class="btn" data-donate-mode="mensal_fixo" id="btnDonMensal">🔁 Apoio Fixo Mensal</button>
+              </div>
+              <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">
+                <button type="button" class="btn" data-donate-amt="10">R$ 10</button>
+                <button type="button" class="btn primary" data-donate-amt="20">R$ 20</button>
+                <button type="button" class="btn" data-donate-amt="30">R$ 30</button>
+                <button type="button" class="btn" data-donate-amt="50">R$ 50</button>
+                <button type="button" class="btn" data-donate-amt="100">R$ 100</button>
+              </div>
+              <div class="row" style="gap:8px;align-items:center;margin-bottom:10px">
+                <input id="donCustomAmt" class="field" type="number" min="5" step="1" placeholder="Outro valor livre (ex.: 15, 75, 200)" style="margin:0;flex:1" />
+                <button type="button" class="btn primary" id="btnDonContinue">Continuar Apoio →</button>
+              </div>
+              <div id="donCheckoutBox" class="note" style="display:none;padding:12px;border:1px solid rgba(56,189,248,.45);border-radius:10px"></div>
+            </div>
+
+            <div class="donate-card">
+              <strong>🤝 Colaboração Técnica (Não Financeira · GitHub)</strong>
+              <p class="sub">Quer ajudar tecnicamente sem doar dinheiro? Dê uma estrela ⭐, relate melhorias ou envie sugestões no repositório oficial.</p>
+              <div class="note" style="margin:8px 0">Segurança: ninguém consegue alterar o código do projeto sem revisão e aprovação expressa do criador (Isaías Mariano).</div>
+              <div class="row" style="margin-top:8px">
+                <a class="btn" href="https://github.com/isaiasmariano148-eng/DesktopControlNexus" target="_blank" rel="noopener" style="text-decoration:none">Abrir repositório GitHub →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: SUPPORT -->
+      <section id="view-support" class="view hidden">
+        <div class="card">
+          <h3>Relatar Erro ou Sugestão (Direto para Triagem Nexus)</h3>
+          <p class="sub">Caminhos pessoais (<code>C:\Users\...</code>), e-mails e chaves são mascarados automaticamente antes de gerar o diagnóstico.</p>
+          <select id="repCat" class="field">
+            <option value="bug">Bug / Comportamento inesperado</option>
+            <option value="crash">Travamento / Crash</option>
+            <option value="update_failure">Falha de atualização</option>
+            <option value="security">Segurança</option>
+            <option value="ux_feedback">Sugestão de layout / melhoria</option>
+          </select>
+          <input id="repTitle" class="field" maxlength="140" placeholder="Título curto do problema ou sugestão (mín. 4 caracteres)">
+          <textarea id="repDesc" class="field" rows="4" maxlength="1500" placeholder="Descreva o que aconteceu (mín. 8 caracteres)..."></textarea>
+          <textarea id="repSteps" class="field" rows="2" maxlength="800" placeholder="Passos para reproduzir (opcional)"></textarea>
+          <div class="row">
+            <button id="btnSendReport" class="btn primary">Gerar diagnóstico sanitizado &amp; abrir envio</button>
+          </div>
+          <div id="repNote" class="note">Nenhum relato enviado nesta sessão.</div>
+        </div>
+      </section>
+
+      <!-- VIEW: PLANS -->
+      <section id="view-plans" class="view hidden">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <h3>Planos Globais — Preço Justo para Adoção em Massa</h3>
+              <p class="sub">4× mais barato que Desktop Commander Pro e 6× mais barato que AnyDesk Solo. Downgrade automático para Free garantido.</p>
+            </div>
+            <div class="pill-group">
+              <button class="pill-btn active" data-market="BR">Brasil (BRL)</button>
+              <button class="pill-btn" data-market="US">Global (USD)</button>
+              <button class="pill-btn" data-market="EUR_ZONE">Europa (EUR)</button>
+            </div>
+          </div>
+          <div id="planCards" class="plans"></div>
+        </div>
+      </section>
+
+      <div id="footerAutoWarn" class="warn-banner hidden" role="alert" style="margin-top:18px;justify-content:space-between;align-items:center">
+        <div><strong>❗ Atenção:</strong> <span id="footerAutoWarnText">A atualização automática está desativada.</span></div>
+        <button id="btnGoUpdatesFooter" class="btn" type="button" style="flex-shrink:0">Ativar em Configurações</button>
+      </div>
+      <footer>Desktop Control Nexus v__VERSION__ · Nexus IA by BeFree · Desenvolvido por Isaías Mariano · Interface 100% local (127.0.0.1) · Zero telemetria</footer>
+    </main>
+  </div>
+</div>
+
+<!-- GLOBAL FEEDBACK / RATING MODAL -->
+<div id="feedbackModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Avaliar Desktop Control Nexus">
+  <div class="modal-card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <h3 style="margin:0">Avaliar Aplicativo &amp; Comentários</h3>
+      <button id="btnCloseFeedback" class="btn" type="button">✕</button>
+    </div>
+    <p class="sub">Dê sua nota e diga o que achou positivo ou negativo. Caminhos pessoais e e-mails são removidos automaticamente.</p>
+    <div class="stars" id="starRow">
+      <button type="button" class="star-btn on" data-star="1">★</button>
+      <button type="button" class="star-btn on" data-star="2">★</button>
+      <button type="button" class="star-btn on" data-star="3">★</button>
+      <button type="button" class="star-btn on" data-star="4">★</button>
+      <button type="button" class="star-btn on" data-star="5">★</button>
+    </div>
+    <textarea id="fbPos" class="field" rows="2" maxlength="600" placeholder="O que você mais gostou (pontos positivos)..."></textarea>
+    <textarea id="fbNeg" class="field" rows="2" maxlength="600" placeholder="O que pode melhorar ou reclamações (pontos negativos)..."></textarea>
+    <div class="row">
+      <button id="btnSaveFeedback" class="btn primary" type="button">Salvar avaliação</button>
+    </div>
+    <div id="fbNote" class="note">Suas avaliações ficam registradas localmente com opção de envio ao Nexus.</div>
+  </div>
+</div>
+
+<!-- INTERACTIVE GUIDED TOUR MODAL -->
+<div id="tourModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Tour Guiado Desktop Control Nexus">
+  <div class="modal-card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <h3 id="tourTitle" style="margin:0">🧭 Tour Guiado (1/5)</h3>
+      <button id="btnCloseTour" class="btn" type="button">✕</button>
+    </div>
+    <p id="tourBody" class="sub" style="line-height:1.5;margin:10px 0 14px"></p>
+    <div class="row" style="justify-content:space-between">
+      <button id="btnTourPrev" class="btn" type="button">← Anterior</button>
+      <button id="btnTourNext" class="btn primary" type="button">Próximo →</button>
+    </div>
+  </div>
+</div>
+
+<!-- PLAN CHECKOUT / TRIAL / LICENSE MODAL -->
+<div id="checkoutModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Assinar Plano Desktop Control Nexus">
+  <div class="modal-card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <h3 id="chkTitle" style="margin:0">Assinar Plano</h3>
+      <button id="btnCloseCheckout" class="btn" type="button">✕</button>
+    </div>
+    <p id="chkSummary" class="sub" style="margin:6px 0 10px"></p>
+    <div class="row" style="gap:8px;margin-bottom:10px">
+      <button type="button" class="btn primary" id="chkBillMonth" data-chk-cycle="month">Mensal</button>
+      <button type="button" class="btn" id="chkBillYear" data-chk-cycle="year">Anual (33% OFF)</button>
+    </div>
+    <select id="chkPayMethod" class="field">
+      <option value="pix">Pix (Aprovação imediata · Brasil)</option>
+      <option value="card">Cartão de Crédito (BRL / USD / EUR)</option>
+      <option value="boleto">Boleto / Fatura Corporativa</option>
+    </select>
+    <div id="chkPriceBox" class="note ok" style="margin-bottom:10px"></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn primary" id="btnStartTrial">Iniciar Teste Grátis (7 dias · sem cartão)</button>
+      <button type="button" class="btn" id="btnProceedCheckout">Ir para Pagamento →</button>
+    </div>
+    <div id="chkResult" class="note" style="margin-top:10px">Downgrade automático para Free garantido ao cancelar ou terminar o período.</div>
+  </div>
+</div>
+
+<script nonce="__NONCE__">
+const TOKEN='__TOKEN__';
+const $=id=>document.getElementById(id);
+let allTools=[], market='BR', currentState=null;
+
+async function api(path,body){
+  const r=await fetch('./api/'+path,{
+    method:body===undefined?'GET':'POST',
+    headers:{'X-Nexus-Session':TOKEN,...(body===undefined?{}:{'Content-Type':'application/json'})},
+    body:body===undefined?undefined:JSON.stringify(body),
+    cache:'no-store'
+  });
+  const j=await r.json();
+  if(!r.ok) throw Error(j.error||'Operação recusada');
+  return j;
+}
+
+function applyPrefs(theme,layout){
+  const t=['matte-dark','daylight','nexus-midnight','matte-emerald'].includes(theme)?theme:'matte-dark';
+  const l=['bento','studio','compact','command'].includes(layout)?layout:'bento';
+  document.documentElement.dataset.theme=t;
+  document.documentElement.dataset.layout=l;
+  $('themeSel').value=t;
+  document.querySelectorAll('[data-set-layout]').forEach(b=>b.classList.toggle('active',b.dataset.setLayout===l));
+  try{localStorage.setItem('dcn_theme',t);localStorage.setItem('dcn_layout',l)}catch(e){}
+}
+
+function showView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.toggle('hidden',el.id!=='view-'+v));
+  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+}
+
+function renderTools(filter=''){
+  const q=filter.trim().toLowerCase();
+  const list=allTools.filter(t=>!q||t.name.toLowerCase().includes(q)||t.description.toLowerCase().includes(q));
+  $('toolList').replaceChildren(...list.map(t=>{
+    const el=document.createElement('div');el.className='tool-item';
+    const left=document.createElement('div');
+    const b=document.createElement('b');b.textContent=t.name;
+    const s=document.createElement('small');s.textContent=t.description;
+    left.append(b,s);
+    const badge=document.createElement('span');
+    badge.className='badge '+(t.tier==='free'?'free':'pro');
+    badge.textContent=t.tier==='free'?'Free':'Pro / Owner';
+    el.append(left,badge);
+    return el;
+  }));
+}
+
+const PLAN_DATA={
+  BR:{sym:'R$ ',proM:'14,90',proY:'119,00',proEq:'R$ 9,91/mês',ultM:'29,90',ultY:'239,00',ultEdu:'20,90',bizM:'49,90',bizY:'449,00'},
+  US:{sym:'US$ ',proM:'4.90',proY:'39.00',proEq:'US$ 3.25/mo',ultM:'9.90',ultY:'79.00',ultEdu:'6.90',bizM:'16.90',bizY:'149.00'},
+  EUR_ZONE:{sym:'€ ',proM:'4.50',proY:'36.00',proEq:'€ 3.00/mo',ultM:'9.50',ultY:'75.00',ultEdu:'6.65',bizM:'15.90',bizY:'139.00'}
+};
+
+let chkPlan='pro', chkCycle='month';
+function paintCheckout(){
+  const m=PLAN_DATA[market]||PLAN_DATA.BR;
+  const map={
+    pro:{label:'Pro',month:m.sym+m.proM+'/mês',year:m.sym+m.proY+'/ano ('+m.proEq+')',ops:'100.000 ops/mês · 24 ferramentas'},
+    ultra:{label:'Ultra (Uso Intensivo)',month:m.sym+m.ultM+'/mês',year:m.sym+m.ultY+'/ano',ops:'350.000 ops/mês · 24 ferramentas · até 12 sessões'},
+    business:{label:'Empresas (Business)',month:m.sym+m.bizM+'/assento/mês',year:m.sym+m.bizY+'/assento/ano',ops:'600.000 ops/mês · multi-dispositivo · SLA'}
+  };
+  const info=map[chkPlan]||map.pro;
+  $('chkTitle').textContent='Adquirir Plano '+info.label;
+  $('chkSummary').textContent=info.ops+' · Mercado: '+market+' · Zero telemetria.';
+  $('chkBillMonth').classList.toggle('primary',chkCycle==='month');
+  $('chkBillYear').classList.toggle('primary',chkCycle==='year');
+  $('chkPriceBox').textContent='Valor selecionado ('+(chkCycle==='year'?'Anual':'Mensal')+'): '+(chkCycle==='year'?info.year:info.month)+' · 7 dias grátis sem cartão.';
+}
+function openCheckout(planId){
+  chkPlan=planId;chkCycle='month';
+  $('chkResult').className='note';
+  $('chkResult').textContent='Downgrade automático para Free garantido ao cancelar ou terminar o período.';
+  paintCheckout();
+  $('checkoutModal').classList.remove('hidden');
+}
+
+function renderPlans(){
+  const m=PLAN_DATA[market]||PLAN_DATA.BR;
+  const items=[
+    {id:'free',name:'Free Local',price:m.sym+'0',sub:'Permanente · Sem cartão',ops:'15.000 ops/mês · 14 ferramentas (leitura, regex, documentos, diagnóstico)',feat:false,cta:'Plano Gratuito Permanente',eduBtn:false},
+    {id:'pro',name:'Pro · 🎓 Grátis p/ Estudantes & Profs',price:m.sym+m.proM+'/mês',sub:'ou '+m.sym+m.proY+'/ano ('+m.proEq+') · R$ 0 p/ univ. públicas',ops:'100.000 ops/mês · 24 ferramentas + edição SHA-256 + turmas até 30 alunos (prof.)',feat:true,cta:'Assinar Pro (7 dias grátis)',eduBtn:true},
+    {id:'ultra',name:'Ultra (Uso Intensivo)',price:m.sym+m.ultM+'/mês',sub:'🎓 Estudantes: '+m.sym+m.ultEdu+'/mês (30% OFF)',ops:'350.000 ops/mês · 24 ferramentas + até 12 sessões paralelas + multi-root ilimitado',feat:false,cta:'Assinar Ultra (7 dias grátis)',eduBtn:false},
+    {id:'business',name:'Empresas (Business)',price:m.sym+m.bizM+'/mês',sub:'por assento · ou '+m.sym+m.bizY+'/ano',ops:'600.000 ops/mês · recibos multi-dispositivo + política corporativa + SLA prioritário',feat:false,cta:'Contratar para Equipe',eduBtn:false}
+  ];
+  $('planCards').replaceChildren(...items.map(p=>{
+    const card=document.createElement('div');card.className='plan'+(p.feat?' featured':'');
+    card.innerHTML=`<strong>${p.name}</strong><div class="price">${p.price}</div><div class="subprice">${p.sub}</div><div class="sub">${p.ops}</div>`;
+    const act=document.createElement('div');act.className='row';act.style.marginTop='10px';act.style.gap='6px';act.style.flexWrap='wrap';
+    const btn=document.createElement('button');btn.type='button';btn.className='btn'+(p.feat?' primary':'');btn.textContent=p.cta;
+    btn.dataset.selectPlan=p.id;
+    btn.addEventListener('click',()=>{
+      if(p.id==='free'){showView('overview');}else{openCheckout(p.id);}
+    });
+    act.append(btn);
+    if(p.eduBtn){
+      const eb=document.createElement('button');eb.type='button';eb.className='btn';eb.textContent='🎓 Sou Estudante/Prof (Grátis)';
+      eb.addEventListener('click',()=>showView('education'));
+      act.append(eb);
+    }
+    card.append(act);
+    return card;
+  }));
+  document.querySelectorAll('[data-market]').forEach(b=>b.classList.toggle('active',b.dataset.market===market));
+}
+
+async function refresh(){
+  try{
+    const d=await api('status');
+    currentState=d;
+    allTools=d.tools||[];
+    const st=d.status||{};
+    const ok=!!st.read_authorized;
+    const edLabels={owner_full:'Owner Full',local_free:'Free',pro:'Pro',edu_student:'Estudante · Pro',edu_teacher:'Professor · Pro',edu_classroom_seat:'Turma · Pro',ultra:'Ultra',business:'Empresas'};
+    const edHuman=edLabels[st.edition]||(st.edition||'Free');
+    $('planLabelChip').textContent=ok?('Ativo · '+edHuman):('Aguardando pasta · '+edHuman);
+    $('verifiedTick').style.display=ok?'inline-flex':'none';
+    $('kEdition').textContent=edHuman;
+    $('kTools').textContent=(st.write_authorized?24:14)+' / 24';
+    $('kScopes').textContent=(st.scopes||[]).join(', ')||'nenhum';
+    $('kRoots').textContent=String(st.roots_count||0);
+    $('kPersist').textContent=st.rolling_daily_hours?('Persistência '+st.rolling_daily_hours+'h'):'Consentimento local';
+    const au=st.auto_update||{};
+    const isAutoOn=(au.enabled!==false);
+    $('kUpdate').textContent=isAutoOn?'Automático ON':'Manual (OFF)';
+    $('kUpdateSub').textContent=au.available_version?('v'+au.available_version+' disponível'):(au.last_result||'SHA-256 verificado');
+    $('btnToggleAuto').classList.toggle('on',isAutoOn);
+    $('btnToggleAuto').setAttribute('aria-checked',String(isAutoOn));
+    $('autoSwitchLabel').textContent=isAutoOn?'ON':'OFF';
+    const tsRef=au.last_applied_at||au.last_check_at||0;
+    const fmtDate=tsRef?new Date(tsRef*1000).toLocaleString('pt-BR'):'agora';
+    const isToday=tsRef?(new Date(tsRef*1000).toDateString()===new Date().toDateString()):false;
+    $('autoWarnBanner').classList.toggle('hidden',isAutoOn);
+    $('footerAutoWarn').classList.toggle('hidden',isAutoOn);
+    if(!isAutoOn){
+      const warnMsg='Última atualização em '+fmtDate+' (v__VERSION__). O aplicativo NÃO está sendo atualizado de forma automática. Religue a atualização automática em Configurações/Atualizações para garantir atualizações automáticas e seguras.';
+      $('autoWarnText').textContent=warnMsg;
+      $('footerAutoWarnText').textContent=warnMsg;
+    }
+    $('updateDateLine').textContent=isAutoOn
+      ? ((isToday?'✓ Atualizado hoje':'Última atualização')+': v__VERSION__ ('+fmtDate+') · Atualização automática ligada.')
+      : ('Versão atual: v__VERSION__ · Modo manual (clique em Verificar agora para checar novidades).');
+    if(au.staged_version && au.staged_version!=='__VERSION__'){
+      $('btnInstallUpdate').classList.remove('hidden');
+      $('btnInstallUpdate').textContent='⬇ Instalar atualização agora (v'+au.staged_version+')';
+    }else{
+      $('btnInstallUpdate').classList.add('hidden');
+    }
+    $('rootsNote').className='note'+(ok?' ok':'');
+    $('rootsNote').textContent=ok?('Autorizado ('+st.roots_count+' pasta(s))'+(st.roots&&st.roots.length?': '+st.roots.join(' · '):'')):'Nenhuma pasta autorizada ainda. Clique em "Escolher pasta e autorizar".';
+    if(d.device){
+      $('devHostname').textContent=d.device.hostname||'Este Computador';
+      $('devOs').textContent=(d.device.os||'Windows')+' · Conector MCP Local';
+    }
+    const qUsed=Number(st.monthly_used||d.audit?.total_calls||0);
+    const qLim=st.monthly_limit;
+    if(qLim===null||qLim===undefined){
+      $('quotaPct').textContent='Ilimitado';
+      $('quotaFill').style.width='100%';
+      $('quotaSub').textContent=qUsed+' chamadas nesta sessão · '+edHuman;
+    }else{
+      const pct=Math.min(100,Math.round((qUsed/Math.max(1,qLim))*100));
+      $('quotaPct').textContent=pct+'%';
+      $('quotaFill').style.width=Math.max(4,pct)+'%';
+      $('quotaSub').textContent=qUsed.toLocaleString('pt-BR')+' de '+Number(qLim).toLocaleString('pt-BR')+' ops/mês · Reinicia dia 1';
+    }
+    if(au.whats_new){$('whatsNewBox').textContent='Novidades v'+(au.last_applied_version||'')+':\n'+au.whats_new}
+    if(d.audit){$('auditNote').textContent='Chamadas nesta sessão: '+d.audit.total_calls+' · Log rotativo: '+d.audit.audit_log_bytes+' bytes · Zero telemetria'}
+    renderTools($('toolFilter').value||'');
+  }catch(e){
+    $('rootsNote').className='note err';$('rootsNote').textContent=e.message;
+  }
+}
+
+document.querySelectorAll('[data-set-layout]').forEach(b=>b.addEventListener('click',()=>applyPrefs(document.documentElement.dataset.theme,b.dataset.setLayout)));
+$('btnGoUpdatesFooter').addEventListener('click',()=>{showView('updates');$('btnToggleAuto').focus();});
+$('themeSel').addEventListener('change',()=>applyPrefs($('themeSel').value,document.documentElement.dataset.layout));
+$('dayNightBtn').addEventListener('click',()=>{
+  const cur=document.documentElement.dataset.theme;
+  applyPrefs(cur==='daylight'?'matte-dark':'daylight',document.documentElement.dataset.layout);
+});
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.jump)));
+let _donMode='pix_unico', _donAmt=20;
+document.querySelectorAll('[data-donate-mode]').forEach(b=>b.addEventListener('click',()=>{
+  _donMode=b.dataset.donateMode;
+  document.querySelectorAll('[data-donate-mode]').forEach(x=>x.classList.toggle('primary',x===b));
+}));
+document.querySelectorAll('[data-donate-amt]').forEach(b=>b.addEventListener('click',()=>{
+  _donAmt=Number(b.dataset.donateAmt)||20;
+  const inp=document.getElementById('donCustomAmt'); if(inp) inp.value='';
+  document.querySelectorAll('[data-donate-amt]').forEach(x=>x.classList.toggle('primary',x===b));
+}));
+const _btnDon=document.getElementById('btnDonContinue');
+if(_btnDon){
+  _btnDon.addEventListener('click',()=>{
+    const custom=Number((document.getElementById('donCustomAmt')||{}).value||0);
+    const val=custom>=5?custom:_donAmt;
+    const modeLbl=_donMode==='mensal_fixo'?'Apoio Fixo Mensal (sem fidelidade, cancele quando quiser)':'Apoio Único via Pix';
+    const box=document.getElementById('donCheckoutBox');
+    if(!box) return;
+    box.style.display='block';
+    box.innerHTML='<strong>Resumo do seu apoio:</strong> '+modeLbl+' — <strong>R$ '+val.toFixed(2).replace('.',',')+'</strong><br/>'
+      +'<span style="opacity:.85">Canal oficial verificado Nexus IA by BeFree (Isaías Mariano). Nunca transfira fora do link oficial do projeto.</span>'
+      +'<div class="row" style="margin-top:8px;gap:8px">'
+      +'<a class="btn primary" href="https://github.com/sponsors/isaiasmariano148-eng" target="_blank" rel="noopener" style="text-decoration:none">Prosseguir para pagamento oficial →</a>'
+      +'<button type="button" class="btn" id="btnCopyDonSum">Copiar resumo</button></div>';
+    const cp=document.getElementById('btnCopyDonSum');
+    if(cp) cp.addEventListener('click',()=>{ navigator.clipboard?.writeText('Apoio Nexus IA by BeFree | '+modeLbl+' | R$ '+val.toFixed(2)); cp.textContent='Copiado ✓'; });
+  });
+}
+
+// Multi-language UI switcher (PT-BR / EN / ES / FR / DE / ZH)
+const I18N={
+  pt:{kicker:'ZERO TELEMETRIA · WINDOWS NATIVO · MCP',h2:'Controle preciso para suas IAs, no seu ritmo.',p:'24 ferramentas MCP com edição cirúrgica SHA-256, PowerShell UTF-8 seguro, atualizações automáticas verificadas e relato sanitizado direto para o Nexus.',search:'Filtrar ferramentas MCP ou ações rápidas (ex: edit_block, process, search, report)...',nav:{overview:'Painel',tools:'24 Ferramentas',education:'Educação & Equipe',updates:'Novidades',help:'Ajuda',support:'Suporte',plans:'Planos',donate:'♥ Apoiar'},tour:'🧭 Tour',rate:'★ Avaliar'},
+  en:{kicker:'ZERO TELEMETRY · NATIVE WINDOWS · MCP',h2:'Precision desktop control for your AIs, at your pace.',p:'24 native MCP tools with SHA-256 surgical file edits, safe UTF-8 PowerShell, verified auto-updates, and privacy-sanitized issue reporting.',search:'Filter MCP tools or quick actions (e.g. edit_block, process, search, report)...',nav:{overview:'Dashboard',tools:'24 Tools',education:'Education & Team',updates:'Updates',help:'Help Center',support:'Support',plans:'Plans',donate:'♥ Support'},tour:'🧭 Tour',rate:'★ Rate'},
+  es:{kicker:'CERO TELEMETRÍA · WINDOWS NATIVO · MCP',h2:'Control preciso para tus IAs, a tu ritmo.',p:'24 herramientas MCP con edición quirúrgica SHA-256, PowerShell UTF-8 seguro, actualizaciones automáticas verificadas y soporte sanitizado.',search:'Filtrar herramientas MCP o acciones rápidas (ej: edit_block, process, search)...',nav:{overview:'Panel',tools:'24 Herramientas',education:'Educación y Equipo',updates:'Novedades',help:'Ayuda',support:'Soporte',plans:'Planes',donate:'♥ Apoyar'},tour:'🧭 Tour',rate:'★ Evaluar'},
+  fr:{kicker:'ZÉRO TÉLÉMÉTRIE · WINDOWS NATIF · MCP',h2:'Contrôle précis pour vos IAs, à votre rythme.',p:'24 outils MCP natifs avec édition chirurgicale SHA-256, PowerShell UTF-8 sécurisé, mises à jour automatiques vérifiées et support privé.',search:'Filtrer les outils MCP ou actions rapides (ex: edit_block, process, search)...',nav:{overview:'Tableau',tools:'24 Outils',education:'Éducation & Équipe',updates:'Nouveautés',help:'Aide',support:'Support',plans:'Offres',donate:'♥ Soutenir'},tour:'🧭 Visite',rate:'★ Noter'},
+  de:{kicker:'NULL TELEMETRIE · NATIVES WINDOWS · MCP',h2:'Präzise Steuerung für Ihre KIs, in Ihrem Tempo.',p:'24 native MCP-Tools mit SHA-256-Dateibearbeitung, sicherem UTF-8-PowerShell, verifizierten Auto-Updates und datenschutzfreundlichem Support.',search:'MCP-Tools oder Schnellaktionen filtern (z. B. edit_block, process, search)...',nav:{overview:'Übersicht',tools:'24 Tools',education:'Bildung & Team',updates:'Neuigkeiten',help:'Hilfe',support:'Support',plans:'Tarife',donate:'♥ Unterstützen'},tour:'🧭 Tour',rate:'★ Bewerten'},
+  zh:{kicker:'零遥测 · 原生 WINDOWS · MCP',h2:'按你的节奏，精准掌控所有 AI 助手。',p:'内置 24 个原生 MCP 工具，支持 SHA-256 精确编辑、安全 UTF-8 PowerShell、签名自动更新与隐私脱敏反馈。',search:'筛选 MCP 工具或快捷操作（如 edit_block, process, search）...',nav:{overview:'主面板',tools:'24 个工具',education:'教育与团队',updates:'更新日志',help:'帮助中心',support:'反馈支持',plans:'方案与价格',donate:'♥ 支持项目'},tour:'🧭 引导',rate:'★ 评分'}
+};
+function applyLang(code){
+  const t=I18N[code]||I18N.pt;
+  document.documentElement.lang=code;
+  const k=document.querySelector('.hero-kicker'); if(k) k.textContent=t.kicker;
+  const h=document.querySelector('.hero h2'); if(h) h.textContent=t.h2;
+  const p=document.querySelector('.hero p'); if(p) p.textContent=t.p;
+  const s=document.getElementById('cmdSearch'); if(s) s.placeholder=t.search;
+  const tr=document.getElementById('btnStartTour'); if(tr) tr.textContent=t.tour;
+  const rt=document.getElementById('btnOpenFeedback'); if(rt) rt.textContent=t.rate;
+  document.querySelectorAll('.topbar-nav .nav-btn[data-view], .sidebar .nav-btn[data-view]').forEach(b=>{
+    const v=b.dataset.view; if(t.nav[v]) b.textContent=t.nav[v];
+  });
+  try{localStorage.setItem('dcn_lang',code);}catch{}
+}
+const _langSel=document.getElementById('langSel');
+if(_langSel){
+  const savedLang=(()=>{try{return localStorage.getItem('dcn_lang')||'pt';}catch{return 'pt';}})();
+  _langSel.value=I18N[savedLang]?savedLang:'pt';
+  applyLang(_langSel.value);
+  _langSel.addEventListener('change',()=>applyLang(_langSel.value));
+}
+document.querySelectorAll('[data-market]').forEach(b=>b.addEventListener('click',()=>{market=b.dataset.market;renderPlans()}));
+$('toolFilter').addEventListener('input',()=>renderTools($('toolFilter').value));
+$('cmdSearch').addEventListener('input',()=>{showView('tools');$('toolFilter').value=$('cmdSearch').value;renderTools($('cmdSearch').value)});
+
+$('btnChooseFolder').addEventListener('click',async()=>{
+  try{const r=await api('choose-folder',{confirmed:true});$('rootsNote').className='note ok';$('rootsNote').textContent='Pasta autorizada: '+r.root;refresh()}
+  catch(e){$('rootsNote').className='note err';$('rootsNote').textContent=e.message}
+});
+$('btnRevoke').addEventListener('click',async()=>{
+  if(!confirm('Revogar o acesso local das IAs agora?')) return;
+  try{await api('revoke',{confirmed:true});refresh()}catch(e){$('rootsNote').className='note err';$('rootsNote').textContent=e.message}
+});
+document.querySelectorAll('[data-client]').forEach(b=>b.addEventListener('click',async()=>{
+  try{
+    await api('register',{client:b.dataset.client});
+    b.classList.add('connected');
+    if(!b.textContent.includes('✓')) b.textContent='✓ '+b.textContent;
+    $('clientNote').className='note ok';
+    $('clientNote').textContent='Conectado com sucesso em '+b.textContent.replace('✓ ','')+' como servidor MCP "desktop-control-nexus". Reinicie a IA se ela já estiver aberta.';
+  }catch(e){$('clientNote').className='note err';$('clientNote').textContent=e.message}
+}));
+async function copyMcpJson(){
+  const cfg=JSON.stringify({mcpServers:{'desktop-control-nexus':{command:'DesktopControlNexus.exe',args:['--mcp']}}},null,2);
+  try{
+    await navigator.clipboard.writeText(cfg);
+    $('clientNote').className='note ok';
+    $('clientNote').textContent='Código JSON MCP copiado! Cole nas configurações de MCP do Claude Desktop, Cursor, Windsurf ou outra IA.';
+  }catch{
+    $('clientNote').className='note ok';
+    $('clientNote').textContent='JSON MCP: '+cfg;
+  }
+}
+$('btnCopyMcpJson').addEventListener('click',copyMcpJson);
+if($('btnCopyMcpJson2')) $('btnCopyMcpJson2').addEventListener('click',copyMcpJson);
+async function runCheck(isAutoBg=false){
+  if(!isAutoBg) $('updateNote').textContent='Verificando releases oficiais em 2 camadas com SHA-256…';
+  try{
+    const autoOn=(currentState?.status?.auto_update?.enabled!==false);
+    const r=await api('check-update',{force:!isAutoBg,auto_apply:autoOn});
+    if(r.auto_applying){
+      $('updateNote').className='note ok';
+      $('updateNote').textContent='🔄 Atualização automática em andamento para v'+r.release.version+' (SHA-256 + --self-check verificados). O aplicativo será reaberto em 2 segundos…';
+      return;
+    }
+    if(r.update_available){
+      const relDate=r.release.published_at?(' ('+new Date(r.release.published_at).toLocaleDateString('pt-BR')+')'):'';
+      const msg='Nova versão v'+r.release.version+relDate+' pronta para instalar!\n'+(r.release.changelog||'').slice(0,500);
+      $('updateNote').className='note ok';$('updateNote').textContent=msg;$('whatsNewBox').textContent=msg;
+      $('btnInstallUpdate').classList.remove('hidden');
+      $('btnInstallUpdate').textContent='⬇ Instalar atualização agora (v'+r.release.version+')';
+    }else if(!isAutoBg){
+      $('updateNote').className='note ok';$('updateNote').textContent='Você já está na versão mais recente (v__VERSION__).';
+    }
+    refresh();
+  }catch(e){if(!isAutoBg){$('updateNote').className='note err';$('updateNote').textContent=e.message}}
+}
+$('btnCheckUpdate').addEventListener('click',()=>runCheck(false));
+$('btnInstallUpdate').addEventListener('click',async()=>{
+  try{
+    $('updateNote').className='note ok';
+    $('updateNote').textContent='Validando SHA-256 + --self-check e aplicando atualização… o app será reaberto automaticamente.';
+    const r=await api('apply-update',{relaunch:true});
+    $('updateNote').textContent='Atualizando para v'+r.applying_version+'… aguarde 2 segundos que a nova versão abrirá automaticamente.';
+  }catch(e){$('updateNote').className='note err';$('updateNote').textContent=e.message}
+});
+$('btnToggleAuto').addEventListener('click',async()=>{
+  const next=!(currentState?.status?.auto_update?.enabled!==false);
+  await api('toggle-auto',{enabled:next});refresh();
+});
+$('btnCreateShortcuts').addEventListener('click',async()=>{
+  try{
+    const r=await api('create-shortcuts',{start_menu:true,desktop:true});
+    $('shortcutNote').className='note ok';
+    $('shortcutNote').textContent='Atalhos criados no Menu Iniciar e Área de Trabalho ('+Object.keys(r.created||{}).join(', ')+').';
+  }catch(e){$('shortcutNote').className='note err';$('shortcutNote').textContent=e.message}
+});
+$('btnShutdownApp').addEventListener('click',async()=>{
+  if(!confirm('Encerrar o painel local agora?')) return;
+  try{await api('shutdown',{confirmed:true});document.body.innerHTML='<div style="padding:40px;text-align:center;font-family:sans-serif"><h2>Painel Desktop Control Nexus encerrado.</h2><p>Você pode fechar esta aba.</p></div>'}catch{}
+});
+
+const TOUR_STEPS=[
+  {view:'overview',title:'1/5 · Proteção de Pastas',body:'Escolha uma pasta de trabalho específica (ex.: Documentos ou D:\\Projetos). Por segurança, o Desktop Control Nexus bloqueia o disco C:\\ inteiro e arquivos secretos (.env, chaves).'},
+  {view:'overview',title:'2/5 · Conectar às suas IAs (MCP)',body:'Clique no botão da sua IA (Antigravity, Codex, Copilot ou VS Code) para registrar automaticamente, ou use "Copiar código de conexão (JSON MCP)" para colar em Claude Desktop, Cursor ou Windsurf.'},
+  {view:'education',title:'3/5 · Educação & Painel do Professor',body:'Estudantes e professores de universidades públicas com e-mail institucional têm Plano Pro 100% Grátis + 30% OFF no Ultra. Professores podem gerenciar turmas de até 30 alunos com status Online/Offline.'},
+  {view:'updates',title:'4/5 · Atualização em Camadas & Atalhos',body:'As atualizações são verificadas em múltiplas camadas com SHA-256 e rollback automático. Você também pode criar atalhos no Menu Iniciar e na Área de Trabalho com 1 clique.'},
+  {view:'plans',title:'5/5 · Planos & Avaliação Global ★',body:'Compare os 4 planos (Free, Pro, Ultra e Empresas) e clique em "★ Avaliar" no topo de qualquer tela para enviar sua nota e comentários sanitizados.'}
+];
+let tourIdx=0;
+function renderTour(){
+  const s=TOUR_STEPS[tourIdx];
+  showView(s.view);
+  $('tourTitle').textContent='🧭 Tour Guiado ('+s.title+')';
+  $('tourBody').textContent=s.body;
+  $('btnTourPrev').disabled=(tourIdx===0);
+  $('btnTourNext').textContent=(tourIdx===TOUR_STEPS.length-1)?'Concluir ✓':'Próximo →';
+}
+$('btnStartTour').addEventListener('click',()=>{tourIdx=0;renderTour();$('tourModal').classList.remove('hidden')});
+$('btnCloseTour').addEventListener('click',()=>$('tourModal').classList.add('hidden'));
+$('btnTourPrev').addEventListener('click',()=>{if(tourIdx>0){tourIdx--;renderTour()}});
+$('btnTourNext').addEventListener('click',()=>{if(tourIdx<TOUR_STEPS.length-1){tourIdx++;renderTour()}else{$('tourModal').classList.add('hidden')}});
+
+$('btnCloseCheckout').addEventListener('click',()=>$('checkoutModal').classList.add('hidden'));
+document.querySelectorAll('[data-chk-cycle]').forEach(b=>b.addEventListener('click',()=>{chkCycle=b.dataset.chkCycle;paintCheckout()}));
+$('btnStartTrial').addEventListener('click',async()=>{
+  try{
+    const r=await api('plan/start-trial',{edition:chkPlan,market,cycle:chkCycle});
+    $('chkResult').className='note ok';
+    $('chkResult').textContent='✓ Teste grátis de 7 dias ativado para '+r.edition.toUpperCase()+'! Licença local assinada (HMAC '+r.signature_prefix+'…), válida até '+new Date(r.expires_at*1000).toLocaleDateString('pt-BR')+'.';
+  }catch(e){$('chkResult').className='note err';$('chkResult').textContent=e.message}
+});
+$('btnProceedCheckout').addEventListener('click',async()=>{
+  try{
+    const r=await api('plan/checkout',{edition:chkPlan,market,cycle:chkCycle,payment_method:$('chkPayMethod').value});
+    $('chkResult').className='note ok';
+    if(r.checkout_url){
+      $('chkResult').innerHTML='Checkout seguro pronto: <a href="'+r.checkout_url+'" target="_blank" rel="noopener">Abrir página de pagamento →</a>';
+    }else{
+      $('chkResult').textContent=r.message+' (Pedido #'+r.order_ref+').';
+    }
+  }catch(e){$('chkResult').className='note err';$('chkResult').textContent=e.message}
+});
+$('btnRollback').addEventListener('click',async()=>{
+  if(!confirm('Restaurar a versão anterior do executável local?')) return;
+  try{await api('rollback',{confirmed:true});$('whatsNewBox').textContent='Versão anterior restaurada com sucesso.'}
+  catch(e){$('whatsNewBox').textContent='Não restaurado: '+e.message}
+});
+$('btnSendReport').addEventListener('click',async()=>{
+  try{
+    const r=await api('report-issue',{category:$('repCat').value,title:$('repTitle').value,description:$('repDesc').value,steps:$('repSteps').value});
+    $('repNote').className='note ok';
+    $('repNote').innerHTML='Diagnóstico sanitizado salvo (recibo <code>'+r.receipt_id+'</code>). <a href="'+r.github_issue_url+'" target="_blank" rel="noopener">Abrir formulário pré-preenchido no GitHub →</a>';
+    $('repTitle').value='';$('repDesc').value='';$('repSteps').value='';
+  }catch(e){$('repNote').className='note err';$('repNote').textContent=e.message}
+});
+
+let fbRating=5, verifiedEduEmail='';
+function paintStars(){
+  document.querySelectorAll('#starRow .star-btn').forEach(b=>b.classList.toggle('on',Number(b.dataset.star)<=fbRating));
+}
+document.querySelectorAll('#starRow .star-btn').forEach(b=>b.addEventListener('click',()=>{fbRating=Number(b.dataset.star);paintStars()}));
+$('btnOpenFeedback').addEventListener('click',()=>$('feedbackModal').classList.remove('hidden'));
+$('btnCloseFeedback').addEventListener('click',()=>$('feedbackModal').classList.add('hidden'));
+$('btnSaveFeedback').addEventListener('click',async()=>{
+  try{
+    const r=await api('feedback',{rating:fbRating,positives:$('fbPos').value,negatives:$('fbNeg').value});
+    $('fbNote').className='note ok';
+    $('fbNote').innerHTML='Avaliação '+r.rating+'/5 salva (recibo <code>'+r.receipt_id+'</code>). <a href="'+r.github_feedback_url+'" target="_blank" rel="noopener">Enviar feedback ao Nexus →</a>';
+    $('fbPos').value='';$('fbNeg').value='';
+  }catch(e){$('fbNote').className='note err';$('fbNote').textContent=e.message}
+});
+
+function renderClassroom(ov){
+  if(!ov){return;}
+  $('clsNote').className='note '+(ov.revoked?'err':'ok');
+  $('clsNote').textContent=(ov.revoked?'[TURMA REVOGADA] ':'')+ov.classroom_name+' · Assentos: '+ov.active_seats+'/'+ov.max_seats+' · Online: '+ov.online_count+' · Offline: '+ov.offline_count+' · Trocas 24h: '+ov.churn_24h+'/'+ov.max_churn_24h+(ov.workspace_folder?' · Pasta: '+ov.workspace_folder:'');
+  const box=$('clsMembers');
+  if(!ov.members||!ov.members.length){box.textContent='';}else{
+    box.replaceChildren(...ov.members.map(m=>{
+      const row=document.createElement('div');row.className='member-row';
+      const left=document.createElement('div');
+      const dot=document.createElement('span');dot.className='presence-dot'+(m.online?' on':'');
+      left.append(dot,document.createTextNode(m.display_label+' ('+(m.status==='active'?(m.online?'Online':'Offline'):m.status)+')'));
+      row.append(left);
+      if(m.status==='active'){
+        const btn=document.createElement('button');btn.className='btn danger';btn.textContent='Revogar';
+        btn.addEventListener('click',async()=>{
+          try{await api('edu/classroom/revoke-student',{classroom_id:ov.classroom_id,student_id:m.student_id});await loadClassroom()}
+          catch(e){$('clsNote').className='note err';$('clsNote').textContent=e.message}
+        });
+        row.append(btn);
+      }
+      return row;
+    }));
+  }
+  const anns=ov.announcements||[];
+  $('clsAnnList').textContent=anns.length?anns.map(a=>'['+a.author_label+'] '+a.message).join('\n'):'Nenhum aviso publicado ainda.';
+}
+
+async function loadClassroom(){
+  const cid=$('clsId').value.trim();
+  if(!cid) return;
+  try{const ov=await api('edu/classroom/overview',{classroom_id:cid});renderClassroom(ov)}
+  catch(e){$('clsNote').className='note err';$('clsNote').textContent=e.message}
+}
+
+$('btnEduVerify').addEventListener('click',async()=>{
+  try{
+    const role=$('eduRole').value, email=$('eduEmail').value.trim();
+    const r=await api('edu/verify',{email,role});
+    if(r.eligible){
+      verifiedEduEmail=email;
+      const isT=role==='teacher';
+      $('eduBadgeWrap').innerHTML='<div class="verified-badge'+(isT?' teacher':'')+'">✓ '+(isT?'Professor Verificado · Plano Pro Grátis + Turmas':'Estudante Verificado · Plano Pro Grátis')+' ('+r.domain+')</div>';
+      $('eduNote').className='note ok';
+      $('eduNote').textContent='Elegível! Plano Pro 100% gratuito por '+r.max_renewal_days+' dias + '+r.ultra_discount_pct+'% OFF no Ultra. Hash local: '+r.email_sha256.slice(0,16)+'…';
+    }else{
+      $('eduBadgeWrap').innerHTML='';
+      $('eduNote').className='note err';
+      $('eduNote').textContent=r.reason||'Domínio não reconhecido.';
+    }
+  }catch(e){$('eduNote').className='note err';$('eduNote').textContent=e.message}
+});
+
+$('btnClsSave').addEventListener('click',async()=>{
+  try{
+    const r=await api('edu/classroom/save',{teacher_email:verifiedEduEmail||$('eduEmail').value.trim(),classroom_id:$('clsId').value.trim(),classroom_name:$('clsName').value.trim(),workspace_folder:$('clsFolder').value.trim()||null});
+    renderClassroom(r.overview);
+    $('clsNote').textContent+=' · Convite HMAC pronto (assinatura '+r.invite.signature_hmac_sha256.slice(0,12)+'…)';
+  }catch(e){$('clsNote').className='note err';$('clsNote').textContent=e.message}
+});
+$('btnClsRefresh').addEventListener('click',loadClassroom);
+$('btnClsRevokeAll').addEventListener('click',async()=>{
+  try{await api('edu/classroom/revoke',{classroom_id:$('clsId').value.trim()});await loadClassroom()}
+  catch(e){$('clsNote').className='note err';$('clsNote').textContent=e.message}
+});
+$('btnClsAnn').addEventListener('click',async()=>{
+  try{await api('edu/classroom/announce',{classroom_id:$('clsId').value.trim(),message:$('clsAnnMsg').value.trim()});$('clsAnnMsg').value='';await loadClassroom()}
+  catch(e){$('clsNote').className='note err';$('clsNote').textContent=e.message}
+});
+
+try{applyPrefs(localStorage.getItem('dcn_theme')||'matte-dark',localStorage.getItem('dcn_layout')||'bento')}catch(e){applyPrefs('matte-dark','bento')}
+renderPlans();
+refresh().then(()=>{
+  if(currentState?.status?.auto_update?.enabled!==false && !window.__dcnBgChecked){
+    window.__dcnBgChecked=true;
+    setTimeout(()=>runCheck(true),1800);
+  }
+});
+</script>
+</body>
+</html>
+"""
+
+
+def make_ui_server(
+    *,
+    policy_getter,
+    owner_policy_getter,
+    grant_fn,
+    revoke_fn,
+    register_fn,
+    rollback_fn,
+    assets_dir: Path,
+):
+    token = secrets.token_urlsafe(32)
+    nonce = secrets.token_urlsafe(24)
+    prefix = '/' + token + '/'
+    page_bytes = (
+        HTML_TEMPLATE
+        .replace('__TOKEN__', token)
+        .replace('__NONCE__', nonce)
+        .replace('__VERSION__', VERSION)
+        .encode('utf8')
+    )
+
+    def _active_policy() -> Path:
+        op = owner_policy_getter()
+        if op.is_file():
+            try:
+                raw = json.loads(op.read_text(encoding='utf8'))
+                if isinstance(raw, dict) and raw.get('revoked') is not True:
+                    return op
+            except Exception:
+                pass
+        return policy_getter()
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def emit(self, code: int, body: Any, kind: str = 'application/json'):
+            if not isinstance(body, bytes):
+                body = json.dumps(body, ensure_ascii=False).encode('utf8')
+            self.send_response(code)
+            self.send_header('Content-Type', kind)
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('X-Frame-Options', 'DENY')
+            self.send_header('Referrer-Policy', 'no-referrer')
+            self.send_header(
+                'Content-Security-Policy',
+                f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+            )
+            self.end_headers()
+            self.wfile.write(body)
+
+        def host_ok(self) -> bool:
+            return self.headers.get('Host') == f'127.0.0.1:{self.server.server_port}' and self.client_address[0] == '127.0.0.1'
+
+        def auth_ok(self) -> bool:
+            return self.host_ok() and hmac.compare_digest(self.headers.get('X-Nexus-Session', ''), token)
+
+        def do_GET(self):
+            p = urlsplit(self.path).path
+            if not self.host_ok():
+                return self.emit(403, {'error': 'Origin refused'})
+            if p == prefix:
+                return self.emit(200, page_bytes, 'text/html; charset=utf-8')
+            if p == prefix + 'nexus.png':
+                return self.emit(200, (assets_dir / 'nexus.png').read_bytes(), 'image/png')
+            if p == prefix + 'api/status' and self.auth_ok():
+                core = NexusRemoteCore(_active_policy())
+                tools = [
+                    {'name': t['name'], 'description': t['description'], 'tier': 'free' if t['name'] in FREE_TOOLS else 'pro'}
+                    for t in core.tool_schemas(include_pro=True)
+                ]
+                return self.emit(
+                    200,
+                    {
+                        'status': core.tool_status(),
+                        'tools': tools,
+                        'audit': core.audit.stats(),
+                        'device': {
+                            'hostname': platform.node() or 'Windows-PC',
+                            'os': f'{platform.system()} {platform.release()}',
+                            'online': True,
+                        },
+                    },
+                )
+            return self.emit(404, {'error': 'Not found'})
+
+        def do_POST(self):
+            p = urlsplit(self.path).path
+            origin = f'http://127.0.0.1:{self.server.server_port}'
+            try:
+                n = int(self.headers.get('Content-Length', '0'))
+            except ValueError:
+                return self.emit(400, {'error': 'Invalid length'})
+            if not 0 <= n <= 16384:
+                return self.emit(400, {'error': 'Body too large'})
+            raw = self.rfile.read(n)
+            if not self.auth_ok() or self.headers.get('Origin') != origin or self.headers.get('Content-Type') != 'application/json':
+                return self.emit(403, {'error': 'Local session required'})
+            try:
+                d = json.loads(raw) if raw else {}
+                if not isinstance(d, dict):
+                    raise ValueError('Invalid JSON')
+                app_dir = policy_getter().parent
+                if p == prefix + 'api/choose-folder':
+                    chosen = ''
+                    if isinstance(d.get('path'), str) and d['path'].strip():
+                        chosen = d['path'].strip()
+                    else:
+                        import subprocess
+                        if getattr(sys, 'frozen', False):
+                            cmd = [sys.executable, '--pick-folder']
+                        else:
+                            cmd = [sys.executable, str(Path(__file__).with_name('desktop_control.py')), '--pick-folder']
+                        picked = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+                        if picked.returncode == 0:
+                            chosen = picked.stdout.strip()
+                    if not chosen:
+                        return self.emit(400, {'error': 'Seleção cancelada.'})
+                    grant_fn(policy_getter(), Path(chosen))
+                    return self.emit(200, {'ok': True, 'root': chosen})
+                if p == prefix + 'api/revoke':
+                    revoke_fn(policy_getter())
+                    revoke_owner_policy(owner_policy_getter())
+                    return self.emit(200, {'ok': True})
+                if p == prefix + 'api/register':
+                    register_fn(str(d.get('client', '')))
+                    return self.emit(200, {'ok': True})
+                if p == prefix + 'api/check-update':
+                    upd = AutoUpdater(app_dir, VERSION)
+                    res = upd.check_and_stage_if_due(force=bool(d.get('force', True)), apply_to=None)
+                    should_auto = bool(d.get('auto_apply', False)) and bool(upd.load_state().get('auto_update_enabled', True))
+                    if should_auto and res.get('update_available') and getattr(sys, 'frozen', False):
+                        swap = upd.schedule_live_swap_and_relaunch(Path(sys.executable), relaunch=True)
+                        res['auto_applying'] = True
+                        res['applied'] = swap
+                        self.emit(200, res)
+                        import threading as _th
+                        _th.Timer(0.5, lambda: os._exit(0)).start()
+                        return
+                    return self.emit(200, res)
+                if p == prefix + 'api/apply-update':
+                    upd = AutoUpdater(app_dir, VERSION)
+                    target = Path(sys.executable) if getattr(sys, 'frozen', False) else (app_dir / 'DesktopControlNexus.exe')
+                    res = upd.schedule_live_swap_and_relaunch(target, relaunch=bool(d.get('relaunch', True)))
+                    self.emit(200, res)
+                    import threading as _th
+                    _th.Timer(0.4, lambda: os._exit(0)).start()
+                    return
+                if p == prefix + 'api/shutdown':
+                    self.emit(200, {'ok': True})
+                    import threading as _th
+                    _th.Timer(0.25, lambda: self.server.shutdown()).start()
+                    return
+                if p == prefix + 'api/toggle-auto':
+                    upd = AutoUpdater(app_dir, VERSION)
+                    return self.emit(200, upd.set_enabled(bool(d.get('enabled', True))))
+                if p == prefix + 'api/create-shortcuts':
+                    import desktop_control as dc_mod
+                    exe_target = Path(sys.executable) if getattr(sys, 'frozen', False) else (Path(__file__).parent / 'dist' / 'DesktopControlNexus.exe')
+                    if not exe_target.is_file():
+                        exe_target = Path(sys.executable)
+                    created = dc_mod.create_windows_shortcuts(
+                        exe_target,
+                        start_menu=bool(d.get('start_menu', True)),
+                        desktop=bool(d.get('desktop', True)),
+                    )
+                    return self.emit(200, {'ok': True, 'created': created})
+                if p == prefix + 'api/rollback':
+                    rollback_fn(app_dir / 'DesktopControlNexus.exe', confirmed=True)
+                    return self.emit(200, {'ok': True})
+                if p == prefix + 'api/report-issue':
+                    core = NexusRemoteCore(_active_policy())
+                    st = core.tool_status()
+                    rep = build_sanitized_report(
+                        version=VERSION,
+                        edition=str(st.get('edition', 'local_free')),
+                        category=str(d.get('category', 'bug')),
+                        title=str(d.get('title', '')),
+                        description=str(d.get('description', '')),
+                        steps_to_reproduce=str(d.get('steps', '')),
+                        recent_receipts=core.audit.stats().get('recent_receipts', []),
+                        update_state=core.updater.load_state(),
+                    )
+                    save_local_report(app_dir, rep)
+                    return self.emit(200, {'receipt_id': rep['receipt_id'], 'github_issue_url': build_github_issue_url(rep)})
+                if p == prefix + 'api/feedback':
+                    core = NexusRemoteCore(_active_policy())
+                    st = core.tool_status()
+                    res = save_app_feedback(
+                        app_dir,
+                        rating=int(d.get('rating', 5)),
+                        positives=str(d.get('positives', '')),
+                        negatives=str(d.get('negatives', '')),
+                        edition=str(st.get('edition', 'local_free')),
+                        version=VERSION,
+                    )
+                    return self.emit(200, res)
+                if p == prefix + 'api/edu/verify':
+                    return self.emit(200, verify_academic_email(str(d.get('email', ''))))
+                if p == prefix + 'api/edu/classroom/save':
+                    store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
+                    meta = store.save_classroom_meta(
+                        classroom_id=str(d.get('classroom_id', '')),
+                        classroom_name=str(d.get('classroom_name', '')),
+                        teacher_email=str(d.get('teacher_email', '')),
+                        workspace_folder=d.get('workspace_folder') or None,
+                        max_seats=int(d.get('max_seats', 30)),
+                    )
+                    inv = issue_classroom_invite(
+                        teacher_email=str(d.get('teacher_email', '')),
+                        classroom_id=meta['classroom_id'],
+                        classroom_name=meta['classroom_name'],
+                        secret=token,
+                        max_seats=meta['max_seats'],
+                    )
+                    return self.emit(200, {'meta': meta, 'invite': inv, 'overview': store.get_classroom_overview(meta['classroom_id'])})
+                if p == prefix + 'api/edu/classroom/overview':
+                    store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
+                    return self.emit(200, store.get_classroom_overview(str(d.get('classroom_id', ''))))
+                if p == prefix + 'api/edu/classroom/revoke-student':
+                    store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
+                    return self.emit(200, store.revoke_student(str(d.get('classroom_id', '')), str(d.get('student_id', ''))))
+                if p == prefix + 'api/edu/classroom/revoke':
+                    store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
+                    store.revoke_classroom(str(d.get('classroom_id', '')))
+                    return self.emit(200, {'ok': True})
+                if p == prefix + 'api/edu/classroom/announce':
+                    store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
+                    return self.emit(200, store.post_announcement(str(d.get('classroom_id', '')), str(d.get('message', ''))))
+                if p == prefix + 'api/plan/start-trial':
+                    import time as _t
+                    from nexus_entitlement import sign_commercial_license
+                    ed = str(d.get('edition', 'pro')).strip().lower()
+                    if ed not in ('pro', 'ultra', 'business'):
+                        raise ValueError('Plano inválido para teste.')
+                    now_ts = int(_t.time())
+                    exp_ts = now_ts + 7 * 86400
+                    lic = sign_commercial_license(
+                        {
+                            'account_id': f'trial-{platform.node() or "local"}',
+                            'edition': ed,
+                            'expires_at': exp_ts,
+                            'issued_at': now_ts,
+                            'market': str(d.get('market', 'BR')),
+                            'trial': True,
+                        },
+                        token,
+                    )
+                    (app_dir / 'trial_license.json').write_text(json.dumps(lic, ensure_ascii=False, indent=2), encoding='utf8')
+                    return self.emit(200, {'ok': True, 'edition': ed, 'expires_at': exp_ts, 'signature_prefix': lic['signature_hmac_sha256'][:14]})
+                if p == prefix + 'api/plan/checkout':
+                    ed = str(d.get('edition', 'pro')).strip().lower()
+                    mkt = str(d.get('market', 'BR')).strip().upper()
+                    cyc = str(d.get('cycle', 'month')).strip().lower()
+                    pm = str(d.get('payment_method', 'pix')).strip().lower()
+                    pricing_file = Path(__file__).with_name('pricing.json')
+                    checkout_url = None
+                    if pricing_file.is_file():
+                        try:
+                            pdata = json.loads(pricing_file.read_text(encoding='utf8'))
+                            checkout_url = (pdata.get('checkout_urls') or {}).get(f'{ed}_{mkt}_{cyc}')
+                        except Exception:
+                            checkout_url = None
+                    order_ref = f'NX-{ed[:3].upper()}-{secrets.token_hex(4).upper()}'
+                    msg = (
+                        f'Gateway externo (Pix/Cartão) pronto para ativação no checkout oficial do criador '
+                        f'[{ed.upper()} · {mkt} · {cyc} · {pm.upper()}]. Enquanto o checkout externo não for ligado, '
+                        f'clique em "Iniciar Teste Grátis (7 dias)" acima para liberar todas as 24 ferramentas imediatamente.'
+                    )
+                    return self.emit(200, {'ok': True, 'order_ref': order_ref, 'checkout_url': checkout_url, 'message': msg})
+                return self.emit(404, {'error': 'Not found'})
+            except Exception as exc:
+                return self.emit(400, {'error': str(exc)})
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    server.daemon_threads = True
+    return server, f'http://127.0.0.1:{server.server_port}{prefix}', token
+
+
+def launch_dashboard(**kwargs) -> None:
+    server, url, _ = make_ui_server(**kwargs)
+    opened = False
+    if os.name == 'nt':
+        try:
+            os.startfile(url)  # type: ignore[attr-defined]
+            opened = True
+        except Exception:
+            opened = False
+    if not opened:
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()

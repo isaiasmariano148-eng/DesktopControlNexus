@@ -31,7 +31,7 @@ PUBLIC_REPO = 'https://github.com/isaiasmariano148-eng/DesktopControlNexus'
 RELEASE_API = 'https://api.github.com/repos/isaiasmariano148-eng/DesktopControlNexus/releases?per_page=20'
 FALLBACK_MANIFEST_URL = 'https://raw.githubusercontent.com/isaiasmariano148-eng/DesktopControlNexus/main/server.json'
 ALLOWED_DOWNLOAD_PREFIX = PUBLIC_REPO + '/releases/download/'
-CHECK_INTERVAL_SECONDS = 6 * 3600
+CHECK_INTERVAL_SECONDS = 15 * 60
 MAX_EXE_BYTES = 64 * 1024 * 1024  # 64 MiB safety ceiling
 
 

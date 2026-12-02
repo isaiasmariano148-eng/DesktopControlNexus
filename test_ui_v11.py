@@ -60,6 +60,14 @@ class NexusUITests(unittest.TestCase):
             pg.goto(self.url, wait_until='networkidle')
             pg.wait_for_timeout(300)
 
+            # Top header stays clean; open dedicated Settings view for theme/layout/dayNight/language/tour
+            self.assertEqual(pg.locator('header #themeSel').count(), 0)
+            self.assertEqual(pg.locator('header [data-set-layout]').count(), 0)
+            self.assertNotEqual(pg.locator('#kUpdateSub').inner_text().strip().lower(), 'idle')
+
+            pg.locator('#btnOpenSettings').click()
+            pg.wait_for_timeout(120)
+
             for theme in nexus_ui.VALID_THEMES:
                 pg.select_option('#themeSel', theme)
                 pg.wait_for_timeout(80)
@@ -71,6 +79,13 @@ class NexusUITests(unittest.TestCase):
                 self.assertEqual(pg.evaluate('document.documentElement.dataset.layout'), layout)
                 overflow = pg.evaluate('document.documentElement.scrollWidth > window.innerWidth')
                 self.assertFalse(overflow, f'Horizontal overflow in layout {layout}')
+
+            # Verify language switcher inside Settings
+            pg.select_option('#langSel', 'en')
+            pg.wait_for_timeout(80)
+            self.assertEqual(pg.evaluate('document.documentElement.lang'), 'en')
+            pg.select_option('#langSel', 'pt')
+            pg.wait_for_timeout(80)
 
             # Verify day/night toggle switches cleanly between matte-dark and daylight
             pg.select_option('#themeSel', 'matte-dark')
@@ -127,6 +142,8 @@ class NexusUITests(unittest.TestCase):
             pg.locator('#btnToggleAuto').click()
             pg.wait_for_function("() => document.getElementById('autoWarnBanner').classList.contains('hidden')", timeout=5000)
 
+            pg.locator('#btnOpenSettings').click()
+            pg.wait_for_timeout(100)
             pg.locator('#btnStartTour').click()
             pg.wait_for_timeout(100)
             self.assertIn('1/5', pg.locator('#tourTitle').inner_text())
@@ -134,13 +151,16 @@ class NexusUITests(unittest.TestCase):
             self.assertIn('2/5', pg.locator('#tourTitle').inner_text())
             pg.locator('#btnCloseTour').click()
 
-            # Verify Help Center & Donate/Support Project views
+            # Verify Help Center & Donate/Support Project views (including clickable Donate Continue button)
             pg.locator('.topbar-nav [data-view="help"]').click()
             pg.wait_for_timeout(100)
             self.assertIn('Central de Ajuda', pg.locator('#view-help').inner_text())
             pg.locator('.topbar-nav [data-view="donate"]').click()
             pg.wait_for_timeout(100)
             self.assertIn('Apoiar o Projeto', pg.locator('#view-donate').inner_text())
+            pg.locator('#btnDonContinue').click()
+            pg.wait_for_timeout(100)
+            self.assertIn('Resumo do seu apoio', pg.locator('#donCheckoutBox').inner_text())
 
             # Verify Plans are clickable & Checkout/Trial modal works end-to-end
             pg.locator('.topbar-nav [data-view="plans"]').click()
@@ -151,6 +171,8 @@ class NexusUITests(unittest.TestCase):
             pg.locator('#chkBillYear').click()
             pg.locator('#btnStartTrial').click()
             pg.wait_for_function("() => document.getElementById('chkResult').textContent.includes('Teste grátis de 7 dias ativado')", timeout=5000)
+            pg.locator('#btnProceedCheckout').click()
+            pg.wait_for_function("() => document.getElementById('chkResult').textContent.includes('Checkout seguro pronto')", timeout=5000)
             pg.locator('#btnCloseCheckout').click()
 
             b.close()

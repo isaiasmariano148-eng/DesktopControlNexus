@@ -5,7 +5,7 @@
 <h1 align="center">Desktop Control Nexus</h1>
 
 <p align="center">
-  <strong>Nexus IA by BeFree</strong> · Desenvolvido por <strong>Isaías Mariano</strong> · Windows Nativo · <strong>v1.3.2</strong> · Zero Telemetria · <strong>6 Idiomas (PT/EN/ES/FR/DE/ZH)</strong>
+  <strong>Nexus IA by BeFree</strong> · Desenvolvido por <strong>Isaías Mariano</strong> · Windows Nativo · <strong>v1.3.3</strong> · Zero Telemetria · <strong>6 Idiomas (PT/EN/ES/FR/DE/ZH)</strong>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
 ## Execução Real Comprovada no Antigravity + Demonstração da Interface
 
 <p align="center">
-  <img src="assets/dcn-live-proof-annotated.png" width="760" alt="Desktop Control Nexus v1.3.2 — Prova ao vivo no Antigravity MCP com 6 idiomas e recibos SHA-256">
+  <img src="assets/dcn-live-proof-annotated.png" width="760" alt="Desktop Control Nexus v1.3.3 — Prova ao vivo no Antigravity MCP com 6 idiomas e recibos SHA-256">
 </p>
 
 <p align="center">

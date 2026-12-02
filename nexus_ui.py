@@ -224,6 +224,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
   .card.span2{grid-column:span 1}
   .clients{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.side-title-btn{display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;border:0;text-align:left;cursor:pointer;padding:12px 10px 6px;font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:var(--muted);border-radius:6px;transition:color .14s,background .14s}
+.side-title-btn:hover{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
 </style>
 </head>
 <body>
@@ -236,29 +238,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
     </div>
   </div>
   <div class="controls">
-    <div class="pill-group" role="group" aria-label="Layout do painel">
-      <button class="pill-btn" data-set-layout="bento">Bento</button>
-      <button class="pill-btn" data-set-layout="studio">Estúdio</button>
-      <button class="pill-btn" data-set-layout="compact">Enxuto</button>
-      <button class="pill-btn" data-set-layout="command">Foco</button>
-    </div>
-    <select id="themeSel" class="sel" aria-label="Tema visual">
-      <option value="matte-dark">Fosco Escuro</option>
-      <option value="daylight">Dia Claro</option>
-      <option value="nexus-midnight">Noite Nexus</option>
-      <option value="matte-emerald">Fosco Esmeralda</option>
-    </select>
-    <select id="langSel" class="btn" title="Idioma / Language" aria-label="Selecionar idioma">
-      <option value="pt">🌐 PT-BR</option>
-      <option value="en">🌐 English</option>
-      <option value="es">🌐 Español</option>
-      <option value="fr">🌐 Français</option>
-      <option value="de">🌐 Deutsch</option>
-      <option value="zh">🌐 中文</option>
-    </select>
-    <button id="btnStartTour" class="btn" title="Iniciar tour guiado passo a passo">🧭 Tour</button>
+    <button id="btnOpenSettings" class="btn" data-jump="settings" title="Aparência, layout, idioma, tour e atualizações">⚙️ Configurações</button>
     <button id="btnOpenFeedback" class="btn" title="Avaliar aplicativo e enviar comentários">★ Avaliar</button>
-    <button id="dayNightBtn" class="btn" title="Alternar Dia / Noite">☀ / ☾</button>
     <span id="statusChip" class="user-pill" title="Plano ativo e selo de verificação">
       <span class="user-avatar" id="userAvatar">NX</span>
       <span id="planLabelChip">Verificando…</span>
@@ -278,6 +259,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
     <button class="nav-btn" data-view="tools">24 Ferramentas</button>
     <button class="nav-btn" data-view="education">Educação &amp; Equipe</button>
     <button class="nav-btn" data-view="updates">Novidades</button>
+    <button class="nav-btn" data-view="settings">⚙️ Configurações</button>
     <button class="nav-btn" data-view="help">Ajuda</button>
     <button class="nav-btn" data-view="plans">Planos</button>
     <button class="nav-btn" data-view="donate">♥ Apoiar</button>
@@ -290,7 +272,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <button class="nav-btn" data-view="tools">Catálogo (24 Ferramentas)</button>
       <button class="nav-btn" data-view="education">Educação &amp; Turmas</button>
       <button class="nav-btn" data-view="updates">Novidades &amp; Atalhos</button>
-      <div class="side-title">Suporte &amp; Planos</div>
+      <button class="nav-btn" data-view="settings">⚙️ Configurações</button>
+      <button type="button" class="side-title-btn" data-jump="plans" title="Abrir Planos &amp; Suporte"><span>Suporte &amp; Planos</span><span style="opacity:.7">›</span></button>
       <button class="nav-btn" data-view="help">Central de Ajuda</button>
       <button class="nav-btn" data-view="support">Relatar Erro / Suporte</button>
       <button class="nav-btn" data-view="plans">Planos Free / Pro / Ultra</button>
@@ -583,6 +566,61 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
         </div>
       </section>
 
+      <!-- VIEW: SETTINGS -->
+      <section id="view-settings" class="view hidden">
+        <div class="bento-grid">
+          <div class="card">
+            <h3>🎨 Aparência &amp; Tema</h3>
+            <p class="sub">Escolha o tema visual do painel ou alterne rapidamente entre modo claro e escuro.</p>
+            <div class="row" style="gap:10px;align-items:center">
+              <select id="themeSel" class="sel" aria-label="Tema visual">
+                <option value="matte-dark">Fosco Escuro</option>
+                <option value="daylight">Dia Claro</option>
+                <option value="nexus-midnight">Noite Nexus</option>
+                <option value="matte-emerald">Fosco Esmeralda</option>
+              </select>
+              <button id="dayNightBtn" class="btn" type="button" title="Alternar Dia / Noite">☀ / ☾ Alternar Dia / Noite</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>📐 Layout do Painel</h3>
+            <p class="sub">Ajuste a densidade e o formato de navegação do Desktop Control Nexus.</p>
+            <div class="pill-group" role="group" aria-label="Layout do painel">
+              <button class="pill-btn" data-set-layout="bento">Bento</button>
+              <button class="pill-btn" data-set-layout="studio">Estúdio</button>
+              <button class="pill-btn" data-set-layout="compact">Enxuto</button>
+              <button class="pill-btn" data-set-layout="command">Foco</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🌐 Idioma / Language</h3>
+            <p class="sub">Altere o idioma da interface instantaneamente (salvo localmente).</p>
+            <div class="row">
+              <select id="langSel" class="sel" title="Idioma / Language" aria-label="Selecionar idioma">
+                <option value="pt">🌐 Português (BR)</option>
+                <option value="en">🌐 English</option>
+                <option value="es">🌐 Español</option>
+                <option value="fr">🌐 Français</option>
+                <option value="de">🌐 Deutsch</option>
+                <option value="zh">🌐 中文</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🧭 Guia &amp; Atualizações</h3>
+            <p class="sub">Refaça o tour interativo ou acompanhe a data da última atualização verificada.</p>
+            <div id="settingsUpdateDate" class="note" style="margin-top:0;margin-bottom:10px">Verificando data da última atualização…</div>
+            <div class="row" style="gap:8px">
+              <button id="btnStartTour" class="btn" type="button" title="Iniciar tour guiado passo a passo">🧭 Iniciar Tour Guiado</button>
+              <button class="btn primary" type="button" data-jump="updates">Atualizações &amp; Atalhos →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <div id="footerAutoWarn" class="warn-banner hidden" role="alert" style="margin-top:18px;justify-content:space-between;align-items:center">
         <div><strong>❗ Atenção:</strong> <span id="footerAutoWarnText">A atualização automática está desativada.</span></div>
         <button id="btnGoUpdatesFooter" class="btn" type="button" style="flex-shrink:0">Ativar em Configurações</button>
@@ -687,6 +725,8 @@ function applyPrefs(theme,layout){
 function showView(v){
   document.querySelectorAll('.view').forEach(el=>el.classList.toggle('hidden',el.id!=='view-'+v));
   document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  if(v==='plans') renderPlans();
+  try{window.scrollTo({top:0,behavior:'smooth'})}catch{}
 }
 
 function renderTools(filter=''){
@@ -782,13 +822,16 @@ async function refresh(){
     $('kPersist').textContent=st.rolling_daily_hours?('Persistência '+st.rolling_daily_hours+'h'):'Consentimento local';
     const au=st.auto_update||{};
     const isAutoOn=(au.enabled!==false);
+    const tsRef=au.last_applied_at||au.last_check_at||0;
+    const fmtDate=tsRef?new Date(tsRef*1000).toLocaleString('pt-BR'):'agora';
+    const fmtShort=tsRef?new Date(tsRef*1000).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'v__VERSION__';
     $('kUpdate').textContent=isAutoOn?'Automático ON':'Manual (OFF)';
-    $('kUpdateSub').textContent=au.available_version?('v'+au.available_version+' disponível'):(au.last_result||'SHA-256 verificado');
+    $('kUpdateSub').textContent=au.available_version
+      ? ('v'+au.available_version+' disp. · '+fmtShort)
+      : (au.last_applied_at ? ('Atualizado · '+fmtShort) : (tsRef ? ('Verif. · '+fmtShort) : 'v__VERSION__ · Verificando…'));
     $('btnToggleAuto').classList.toggle('on',isAutoOn);
     $('btnToggleAuto').setAttribute('aria-checked',String(isAutoOn));
     $('autoSwitchLabel').textContent=isAutoOn?'ON':'OFF';
-    const tsRef=au.last_applied_at||au.last_check_at||0;
-    const fmtDate=tsRef?new Date(tsRef*1000).toLocaleString('pt-BR'):'agora';
     const isToday=tsRef?(new Date(tsRef*1000).toDateString()===new Date().toDateString()):false;
     $('autoWarnBanner').classList.toggle('hidden',isAutoOn);
     $('footerAutoWarn').classList.toggle('hidden',isAutoOn);
@@ -797,9 +840,11 @@ async function refresh(){
       $('autoWarnText').textContent=warnMsg;
       $('footerAutoWarnText').textContent=warnMsg;
     }
-    $('updateDateLine').textContent=isAutoOn
-      ? ((isToday?'✓ Atualizado hoje':'Última atualização')+': v__VERSION__ ('+fmtDate+') · Atualização automática ligada.')
-      : ('Versão atual: v__VERSION__ · Modo manual (clique em Verificar agora para checar novidades).');
+    const updSummary=isAutoOn
+      ? ((isToday?'✓ Atualizado hoje':'Última verificação/atualização')+': v__VERSION__ ('+fmtDate+') · Atualização automática ligada.')
+      : ('Versão atual: v__VERSION__ · Última verif.: '+fmtDate+' · Modo manual.');
+    $('updateDateLine').textContent=updSummary;
+    if($('settingsUpdateDate')) $('settingsUpdateDate').textContent=updSummary;
     if(au.staged_version && au.staged_version!=='__VERSION__'){
       $('btnInstallUpdate').classList.remove('hidden');
       $('btnInstallUpdate').textContent='⬇ Instalar atualização agora (v'+au.staged_version+')';
@@ -832,10 +877,11 @@ async function refresh(){
   }
 }
 
+const on=(id,ev,fn)=>{const el=$(id);if(el)el.addEventListener(ev,fn);};
 document.querySelectorAll('[data-set-layout]').forEach(b=>b.addEventListener('click',()=>applyPrefs(document.documentElement.dataset.theme,b.dataset.setLayout)));
-$('btnGoUpdatesFooter').addEventListener('click',()=>{showView('updates');$('btnToggleAuto').focus();});
-$('themeSel').addEventListener('change',()=>applyPrefs($('themeSel').value,document.documentElement.dataset.layout));
-$('dayNightBtn').addEventListener('click',()=>{
+on('btnGoUpdatesFooter','click',()=>{showView('updates');const bt=$('btnToggleAuto');if(bt)bt.focus();});
+on('themeSel','change',()=>applyPrefs($('themeSel').value,document.documentElement.dataset.layout));
+on('dayNightBtn','click',()=>{
   const cur=document.documentElement.dataset.theme;
   applyPrefs(cur==='daylight'?'matte-dark':'daylight',document.documentElement.dataset.layout);
 });
@@ -872,12 +918,12 @@ if(_btnDon){
 
 // Multi-language UI switcher (PT-BR / EN / ES / FR / DE / ZH)
 const I18N={
-  pt:{kicker:'ZERO TELEMETRIA · WINDOWS NATIVO · MCP',h2:'Controle preciso para suas IAs, no seu ritmo.',p:'24 ferramentas MCP com edição cirúrgica SHA-256, PowerShell UTF-8 seguro, atualizações automáticas verificadas e relato sanitizado direto para o Nexus.',search:'Filtrar ferramentas MCP ou ações rápidas (ex: edit_block, process, search, report)...',nav:{overview:'Painel',tools:'24 Ferramentas',education:'Educação & Equipe',updates:'Novidades',help:'Ajuda',support:'Suporte',plans:'Planos',donate:'♥ Apoiar'},tour:'🧭 Tour',rate:'★ Avaliar'},
-  en:{kicker:'ZERO TELEMETRY · NATIVE WINDOWS · MCP',h2:'Precision desktop control for your AIs, at your pace.',p:'24 native MCP tools with SHA-256 surgical file edits, safe UTF-8 PowerShell, verified auto-updates, and privacy-sanitized issue reporting.',search:'Filter MCP tools or quick actions (e.g. edit_block, process, search, report)...',nav:{overview:'Dashboard',tools:'24 Tools',education:'Education & Team',updates:'Updates',help:'Help Center',support:'Support',plans:'Plans',donate:'♥ Support'},tour:'🧭 Tour',rate:'★ Rate'},
-  es:{kicker:'CERO TELEMETRÍA · WINDOWS NATIVO · MCP',h2:'Control preciso para tus IAs, a tu ritmo.',p:'24 herramientas MCP con edición quirúrgica SHA-256, PowerShell UTF-8 seguro, actualizaciones automáticas verificadas y soporte sanitizado.',search:'Filtrar herramientas MCP o acciones rápidas (ej: edit_block, process, search)...',nav:{overview:'Panel',tools:'24 Herramientas',education:'Educación y Equipo',updates:'Novedades',help:'Ayuda',support:'Soporte',plans:'Planes',donate:'♥ Apoyar'},tour:'🧭 Tour',rate:'★ Evaluar'},
-  fr:{kicker:'ZÉRO TÉLÉMÉTRIE · WINDOWS NATIF · MCP',h2:'Contrôle précis pour vos IAs, à votre rythme.',p:'24 outils MCP natifs avec édition chirurgicale SHA-256, PowerShell UTF-8 sécurisé, mises à jour automatiques vérifiées et support privé.',search:'Filtrer les outils MCP ou actions rapides (ex: edit_block, process, search)...',nav:{overview:'Tableau',tools:'24 Outils',education:'Éducation & Équipe',updates:'Nouveautés',help:'Aide',support:'Support',plans:'Offres',donate:'♥ Soutenir'},tour:'🧭 Visite',rate:'★ Noter'},
-  de:{kicker:'NULL TELEMETRIE · NATIVES WINDOWS · MCP',h2:'Präzise Steuerung für Ihre KIs, in Ihrem Tempo.',p:'24 native MCP-Tools mit SHA-256-Dateibearbeitung, sicherem UTF-8-PowerShell, verifizierten Auto-Updates und datenschutzfreundlichem Support.',search:'MCP-Tools oder Schnellaktionen filtern (z. B. edit_block, process, search)...',nav:{overview:'Übersicht',tools:'24 Tools',education:'Bildung & Team',updates:'Neuigkeiten',help:'Hilfe',support:'Support',plans:'Tarife',donate:'♥ Unterstützen'},tour:'🧭 Tour',rate:'★ Bewerten'},
-  zh:{kicker:'零遥测 · 原生 WINDOWS · MCP',h2:'按你的节奏，精准掌控所有 AI 助手。',p:'内置 24 个原生 MCP 工具，支持 SHA-256 精确编辑、安全 UTF-8 PowerShell、签名自动更新与隐私脱敏反馈。',search:'筛选 MCP 工具或快捷操作（如 edit_block, process, search）...',nav:{overview:'主面板',tools:'24 个工具',education:'教育与团队',updates:'更新日志',help:'帮助中心',support:'反馈支持',plans:'方案与价格',donate:'♥ 支持项目'},tour:'🧭 引导',rate:'★ 评分'}
+  pt:{kicker:'ZERO TELEMETRIA · WINDOWS NATIVO · MCP',h2:'Controle preciso para suas IAs, no seu ritmo.',p:'24 ferramentas MCP com edição cirúrgica SHA-256, PowerShell UTF-8 seguro, atualizações automáticas verificadas e relato sanitizado direto para o Nexus.',search:'Filtrar ferramentas MCP ou ações rápidas (ex: edit_block, process, search, report)...',nav:{overview:'Painel',tools:'24 Ferramentas',education:'Educação & Equipe',updates:'Novidades',settings:'⚙️ Configurações',help:'Ajuda',support:'Suporte',plans:'Planos',donate:'♥ Apoiar'},tour:'🧭 Iniciar Tour Guiado',rate:'★ Avaliar',settingsBtn:'⚙️ Configurações'},
+  en:{kicker:'ZERO TELEMETRY · NATIVE WINDOWS · MCP',h2:'Precision desktop control for your AIs, at your pace.',p:'24 native MCP tools with SHA-256 surgical file edits, safe UTF-8 PowerShell, verified auto-updates, and privacy-sanitized issue reporting.',search:'Filter MCP tools or quick actions (e.g. edit_block, process, search, report)...',nav:{overview:'Dashboard',tools:'24 Tools',education:'Education & Team',updates:'Updates',settings:'⚙️ Settings',help:'Help Center',support:'Support',plans:'Plans',donate:'♥ Support'},tour:'🧭 Guided Tour',rate:'★ Rate',settingsBtn:'⚙️ Settings'},
+  es:{kicker:'CERO TELEMETRÍA · WINDOWS NATIVO · MCP',h2:'Control preciso para tus IAs, a tu ritmo.',p:'24 herramientas MCP con edición quirúrgica SHA-256, PowerShell UTF-8 seguro, actualizaciones automáticas verificadas y soporte sanitizado.',search:'Filtrar herramientas MCP o acciones rápidas (ej: edit_block, process, search)...',nav:{overview:'Panel',tools:'24 Herramientas',education:'Educación y Equipo',updates:'Novedades',settings:'⚙️ Ajustes',help:'Ayuda',support:'Soporte',plans:'Planes',donate:'♥ Apoyar'},tour:'🧭 Tour Guiado',rate:'★ Evaluar',settingsBtn:'⚙️ Ajustes'},
+  fr:{kicker:'ZÉRO TÉLÉMÉTRIE · WINDOWS NATIF · MCP',h2:'Contrôle précis pour vos IAs, à votre rythme.',p:'24 outils MCP natifs avec édition chirurgicale SHA-256, PowerShell UTF-8 sécurisé, mises à jour automatiques vérifiées et support privé.',search:'Filtrer les outils MCP ou actions rapides (ex: edit_block, process, search)...',nav:{overview:'Tableau',tools:'24 Outils',education:'Éducation & Équipe',updates:'Nouveautés',settings:'⚙️ Paramètres',help:'Aide',support:'Support',plans:'Offres',donate:'♥ Soutenir'},tour:'🧭 Visite Guidée',rate:'★ Noter',settingsBtn:'⚙️ Paramètres'},
+  de:{kicker:'NULL TELEMETRIE · NATIVES WINDOWS · MCP',h2:'Präzise Steuerung für Ihre KIs, in Ihrem Tempo.',p:'24 native MCP-Tools mit SHA-256-Dateibearbeitung, sicherem UTF-8-PowerShell, verifizierten Auto-Updates und datenschutzfreundlichem Support.',search:'MCP-Tools oder Schnellaktionen filtern (z. B. edit_block, process, search)...',nav:{overview:'Übersicht',tools:'24 Tools',education:'Bildung & Team',updates:'Neuigkeiten',settings:'⚙️ Einstellungen',help:'Hilfe',support:'Support',plans:'Tarife',donate:'♥ Unterstützen'},tour:'🧭 Tour starten',rate:'★ Bewerten',settingsBtn:'⚙️ Einstellungen'},
+  zh:{kicker:'零遥测 · 原生 WINDOWS · MCP',h2:'按你的节奏，精准掌控所有 AI 助手。',p:'内置 24 个原生 MCP 工具，支持 SHA-256 精确编辑、安全 UTF-8 PowerShell、签名自动更新与隐私脱敏反馈。',search:'筛选 MCP 工具或快捷操作（如 edit_block, process, search）...',nav:{overview:'主面板',tools:'24 个工具',education:'教育与团队',updates:'更新日志',settings:'⚙️ 设置',help:'帮助中心',support:'反馈支持',plans:'方案与价格',donate:'♥ 支持项目'},tour:'🧭 开始引导',rate:'★ 评分',settingsBtn:'⚙️ 设置'}
 };
 function applyLang(code){
   const t=I18N[code]||I18N.pt;
@@ -888,6 +934,7 @@ function applyLang(code){
   const s=document.getElementById('cmdSearch'); if(s) s.placeholder=t.search;
   const tr=document.getElementById('btnStartTour'); if(tr) tr.textContent=t.tour;
   const rt=document.getElementById('btnOpenFeedback'); if(rt) rt.textContent=t.rate;
+  const stBtn=document.getElementById('btnOpenSettings'); if(stBtn && t.settingsBtn) stBtn.textContent=t.settingsBtn;
   document.querySelectorAll('.topbar-nav .nav-btn[data-view], .sidebar .nav-btn[data-view]').forEach(b=>{
     const v=b.dataset.view; if(t.nav[v]) b.textContent=t.nav[v];
   });
@@ -1401,10 +1448,11 @@ def make_ui_server(
                         except Exception:
                             checkout_url = None
                     order_ref = f'NX-{ed[:3].upper()}-{secrets.token_hex(4).upper()}'
+                    if not checkout_url:
+                        checkout_url = 'https://github.com/sponsors/isaiasmariano148-eng'
                     msg = (
-                        f'Gateway externo (Pix/Cartão) pronto para ativação no checkout oficial do criador '
-                        f'[{ed.upper()} · {mkt} · {cyc} · {pm.upper()}]. Enquanto o checkout externo não for ligado, '
-                        f'clique em "Iniciar Teste Grátis (7 dias)" acima para liberar todas as 24 ferramentas imediatamente.'
+                        f'Pedido #{order_ref} preparado [{ed.upper()} · {mkt} · {cyc} · {pm.upper()}]. '
+                        f'Abra o canal oficial abaixo para concluir ou clique em "Iniciar Teste Grátis (7 dias)" para liberar as 24 ferramentas agora.'
                     )
                     return self.emit(200, {'ok': True, 'order_ref': order_ref, 'checkout_url': checkout_url, 'message': msg})
                 return self.emit(404, {'error': 'Not found'})

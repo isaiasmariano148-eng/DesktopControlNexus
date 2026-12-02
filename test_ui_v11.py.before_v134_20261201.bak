@@ -1,0 +1,161 @@
+"""Playwright & HTTP verification for Desktop Control Nexus v1.1.0 Matte UI (4 themes x 4 layouts)."""
+from __future__ import annotations
+
+import json
+import pathlib
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+
+from playwright.sync_api import sync_playwright
+
+import desktop_control as dc
+import nexus_ui
+
+
+class NexusUITests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.base = pathlib.Path(self.tmp.name)
+        self.ws = self.base / 'workspace'
+        self.ws.mkdir()
+        (self.ws / 'demo.txt').write_text('ok', encoding='utf8')
+        self.policy = self.base / 'profile' / 'access.json'
+        self.owner_policy = self.base / 'profile' / 'owner_policy.json'
+        dc.grant(self.policy, self.ws)
+        self.server, self.url, self.token = nexus_ui.make_ui_server(
+            policy_getter=lambda: self.policy,
+            owner_policy_getter=lambda: self.owner_policy,
+            grant_fn=dc.grant,
+            revoke_fn=dc.revoke,
+            register_fn=lambda c: None,
+            rollback_fn=lambda t, confirmed=False: None,
+            assets_dir=pathlib.Path(__file__).parent,
+        )
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=5)
+        self.tmp.cleanup()
+
+    def test_csp_origin_and_auth_enforcement(self):
+        with urllib.request.urlopen(self.url, timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertIn("frame-ancestors 'none'", resp.headers['Content-Security-Policy'])
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(self.url + 'api/status', timeout=5)
+        self.assertEqual(e.exception.code, 404)
+
+    def test_all_4_themes_and_4_layouts_render_cleanly(self):
+        errors = []
+        with sync_playwright() as p:
+            b = p.chromium.launch(headless=True, executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe')
+            pg = b.new_page(viewport={'width': 1366, 'height': 900})
+            pg.on('pageerror', lambda err: errors.append(str(err)))
+            pg.goto(self.url, wait_until='networkidle')
+            pg.wait_for_timeout(300)
+
+            for theme in nexus_ui.VALID_THEMES:
+                pg.select_option('#themeSel', theme)
+                pg.wait_for_timeout(80)
+                self.assertEqual(pg.evaluate('document.documentElement.dataset.theme'), theme)
+
+            for layout in nexus_ui.VALID_LAYOUTS:
+                pg.locator(f'[data-set-layout="{layout}"]').click()
+                pg.wait_for_timeout(80)
+                self.assertEqual(pg.evaluate('document.documentElement.dataset.layout'), layout)
+                overflow = pg.evaluate('document.documentElement.scrollWidth > window.innerWidth')
+                self.assertFalse(overflow, f'Horizontal overflow in layout {layout}')
+
+            # Verify day/night toggle switches cleanly between matte-dark and daylight
+            pg.select_option('#themeSel', 'matte-dark')
+            pg.locator('#dayNightBtn').click()
+            self.assertEqual(pg.evaluate('document.documentElement.dataset.theme'), 'daylight')
+            pg.locator('#dayNightBtn').click()
+            self.assertEqual(pg.evaluate('document.documentElement.dataset.theme'), 'matte-dark')
+
+            # Verify 24 tools rendered in catalog view
+            pg.locator('.topbar-nav [data-view="tools"]').click()
+            pg.wait_for_timeout(100)
+            self.assertEqual(pg.locator('.tool-item').count(), 24)
+
+            # Verify Education view (Student verified badge + Teacher classroom + Announcement)
+            pg.locator('.topbar-nav [data-view="education"]').click()
+            pg.wait_for_timeout(100)
+            pg.select_option('#eduRole', 'student')
+            pg.fill('#eduEmail', 'maria@ufrj.br')
+            pg.locator('#btnEduVerify').click()
+            pg.wait_for_timeout(200)
+            self.assertIn('Estudante Verificado', pg.locator('#eduBadgeWrap').inner_text())
+
+            pg.select_option('#eduRole', 'teacher')
+            pg.fill('#eduEmail', 'prof.ada@usp.br')
+            pg.locator('#btnEduVerify').click()
+            pg.wait_for_timeout(200)
+            self.assertIn('Professor Verificado', pg.locator('#eduBadgeWrap').inner_text())
+
+            pg.fill('#clsId', 'turma_ui_2026')
+            pg.fill('#clsName', 'Engenharia de Software')
+            pg.fill('#clsFolder', str(self.ws))
+            pg.locator('#btnClsSave').click()
+            pg.wait_for_function("() => document.getElementById('clsNote').textContent.includes('Engenharia de Software')", timeout=5000)
+
+            pg.fill('#clsAnnMsg', 'Aula prática amanhã às 10h.')
+            pg.locator('#btnClsAnn').click()
+            pg.wait_for_function("() => document.getElementById('clsAnnList').textContent.includes('Aula prática')", timeout=5000)
+
+            # Verify Global Feedback Modal (5 stars + positives/negatives)
+            pg.locator('#btnOpenFeedback').click()
+            pg.wait_for_timeout(100)
+            pg.fill('#fbPos', 'Interface leve e rápida')
+            pg.fill('#fbNeg', 'Sem reclamações')
+            pg.locator('#btnSaveFeedback').click()
+            pg.wait_for_function("() => document.getElementById('fbNote').textContent.includes('Avaliação 5/5 salva')", timeout=5000)
+            pg.locator('#btnCloseFeedback').click()
+
+            # Verify Auto-Update ON/OFF Switch + Warning Banner + Guided Tour
+            pg.locator('.topbar-nav [data-view="overview"]').click()
+            pg.wait_for_timeout(100)
+            pg.locator('#btnToggleAuto').click()
+            pg.wait_for_function("() => !document.getElementById('autoWarnBanner').classList.contains('hidden')", timeout=5000)
+            self.assertIn('Religue a atualização automática', pg.locator('#autoWarnText').inner_text())
+            pg.locator('#btnToggleAuto').click()
+            pg.wait_for_function("() => document.getElementById('autoWarnBanner').classList.contains('hidden')", timeout=5000)
+
+            pg.locator('#btnStartTour').click()
+            pg.wait_for_timeout(100)
+            self.assertIn('1/5', pg.locator('#tourTitle').inner_text())
+            pg.locator('#btnTourNext').click()
+            self.assertIn('2/5', pg.locator('#tourTitle').inner_text())
+            pg.locator('#btnCloseTour').click()
+
+            # Verify Help Center & Donate/Support Project views
+            pg.locator('.topbar-nav [data-view="help"]').click()
+            pg.wait_for_timeout(100)
+            self.assertIn('Central de Ajuda', pg.locator('#view-help').inner_text())
+            pg.locator('.topbar-nav [data-view="donate"]').click()
+            pg.wait_for_timeout(100)
+            self.assertIn('Apoiar o Projeto', pg.locator('#view-donate').inner_text())
+
+            # Verify Plans are clickable & Checkout/Trial modal works end-to-end
+            pg.locator('.topbar-nav [data-view="plans"]').click()
+            pg.wait_for_timeout(100)
+            pg.locator('[data-select-plan="pro"]').click()
+            pg.wait_for_timeout(100)
+            self.assertIn('Adquirir Plano Pro', pg.locator('#chkTitle').inner_text())
+            pg.locator('#chkBillYear').click()
+            pg.locator('#btnStartTrial').click()
+            pg.wait_for_function("() => document.getElementById('chkResult').textContent.includes('Teste grátis de 7 dias ativado')", timeout=5000)
+            pg.locator('#btnCloseCheckout').click()
+
+            b.close()
+        self.assertEqual(errors, [])
+
+
+if __name__ == '__main__':
+    unittest.main()
