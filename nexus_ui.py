@@ -43,6 +43,96 @@ from nexus_remote_core import NexusRemoteCore, VERSION
 from nexus_updater import AutoUpdater
 
 VALID_THEMES = ('matte-dark', 'daylight', 'nexus-midnight', 'matte-emerald')
+
+
+def _load_pricing_data() -> dict[str, Any]:
+    candidates = [Path(__file__).with_name('pricing.json')]
+    if getattr(sys, '_MEIPASS', None):
+        candidates.insert(0, Path(sys._MEIPASS) / 'pricing.json')
+    for pf in candidates:
+        if pf.is_file():
+            try:
+                return json.loads(pf.read_text(encoding='utf8'))
+            except Exception:
+                continue
+    return {}
+
+
+def _emv_tlv(tag: str, value: str) -> str:
+    return f'{tag}{len(value):02d}{value}'
+
+
+def _pix_crc16(payload: str) -> str:
+    crc = 0xFFFF
+    for b in payload.encode('utf-8'):
+        crc ^= (b << 8)
+        for _ in range(8):
+            if crc & 0x8000:
+                crc = ((crc << 1) ^ 0x1021) & 0xFFFF
+            else:
+                crc = (crc << 1) & 0xFFFF
+    return f'{crc:04X}'
+
+
+def _build_pix_brcode(key: str, merchant_name: str, merchant_city: str, amount: float | None = None, txid: str = 'NEXUS') -> str:
+    import re as _re
+    import unicodedata as _ud
+    def _clean(s: str, maxlen: int) -> str:
+        s = _ud.normalize('NFKD', s).encode('ascii', 'ignore').decode('ascii')
+        s = _re.sub(r'[^A-Za-z0-9 ]+', '', s).strip().upper()
+        return (s or 'NEXUS')[:maxlen]
+    clean_txid = _re.sub(r'[^A-Za-z0-9]+', '', txid).upper()[:25] or 'NEXUS'
+    mai = _emv_tlv('00', 'br.gov.bcb.pix') + _emv_tlv('01', key.strip())
+    parts = [
+        _emv_tlv('00', '01'),
+        _emv_tlv('26', mai),
+        _emv_tlv('52', '0000'),
+        _emv_tlv('53', '986'),
+    ]
+    if amount is not None and amount > 0:
+        parts.append(_emv_tlv('54', f'{amount:.2f}'))
+    parts.extend([
+        _emv_tlv('58', 'BR'),
+        _emv_tlv('59', _clean(merchant_name, 25)),
+        _emv_tlv('60', _clean(merchant_city, 15)),
+        _emv_tlv('62', _emv_tlv('05', clean_txid)),
+    ])
+    raw = ''.join(parts) + '6304'
+    return raw + _pix_crc16(raw)
+
+
+def _generate_pix_charge(amount: float, txid_suffix: str = '') -> dict[str, Any]:
+    pdata = _load_pricing_data()
+    pix_cfg = pdata.get('pix') or {}
+    key = str(pix_cfg.get('key') or '').strip()
+    if not key:
+        return {'ok': False, 'configured': False, 'error': 'Chave Pix não configurada em pricing.json.'}
+    merchant = str(pix_cfg.get('merchant_name') or 'ISAIAS MARIANO').strip()
+    city = str(pix_cfg.get('merchant_city') or 'BRASIL').strip()
+    prefix = str(pix_cfg.get('txid_prefix') or 'NEXUS').strip()
+    txid = f'{prefix}{txid_suffix or secrets.token_hex(4).upper()}'[:25]
+    amt = round(float(amount), 2)
+    payload = _build_pix_brcode(key, merchant, city, amount=amt if amt > 0 else None, txid=txid)
+    qr_svg = ''
+    try:
+        import segno  # type: ignore
+        qr = segno.make(payload, error='M')
+        qr_svg = qr.svg_inline(scale=4, border=2, dark='#0f172a', light='#ffffff')
+    except Exception:
+        qr_svg = ''
+    return {
+        'ok': True,
+        'configured': True,
+        'key': key,
+        'key_type': str(pix_cfg.get('key_type') or 'cpf'),
+        'merchant_name': merchant,
+        'merchant_city': city,
+        'amount': amt,
+        'amount_brl': f'{amt:.2f}'.replace('.', ','),
+        'txid': txid,
+        'payload': payload,
+        'qr_svg': qr_svg,
+    }
 VALID_LAYOUTS = ('bento', 'studio', 'compact', 'command')
 
 HTML_TEMPLATE = r"""<!doctype html>
@@ -832,12 +922,14 @@ async function refresh(){
     const au=st.auto_update||{};
     const isAutoOn=(au.enabled!==false);
     const tsRef=au.last_applied_at||au.last_check_at||0;
-    const fmtDate=tsRef?new Date(tsRef*1000).toLocaleString('pt-BR'):'agora';
-    const fmtShort=tsRef?new Date(tsRef*1000).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'v__VERSION__';
-    $('kUpdate').textContent=isAutoOn?'Automático ON':'Manual (OFF)';
+    const tx=(typeof I18N_EXTRA!=='undefined' && I18N_EXTRA[currentLang])||null;
+    const loc=tx?tx.loc:'pt-BR';
+    const fmtDate=tsRef?new Date(tsRef*1000).toLocaleString(loc):(tx?tx.now:'agora');
+    const fmtShort=tsRef?new Date(tsRef*1000).toLocaleString(loc,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'v__VERSION__';
+    $('kUpdate').textContent=isAutoOn?(tx?tx.autoOn:'Automático ON'):(tx?tx.autoOff:'Manual (OFF)');
     $('kUpdateSub').textContent=au.available_version
-      ? ('v'+au.available_version+' disp. · '+fmtShort)
-      : (au.last_applied_at ? ('Atualizado · '+fmtShort) : (tsRef ? ('Verif. · '+fmtShort) : 'v__VERSION__ · Verificando…'));
+      ? ('v'+au.available_version+' · '+fmtShort)
+      : (au.last_applied_at ? ((tx?tx.updated:'Atualizado')+' · '+fmtShort) : (tsRef ? ((tx?tx.checked:'Verif.')+' · '+fmtShort) : 'v__VERSION__'));
     $('btnToggleAuto').classList.toggle('on',isAutoOn);
     $('btnToggleAuto').setAttribute('aria-checked',String(isAutoOn));
     $('autoSwitchLabel').textContent=isAutoOn?'ON':'OFF';
@@ -845,41 +937,41 @@ async function refresh(){
     $('autoWarnBanner').classList.toggle('hidden',isAutoOn);
     $('footerAutoWarn').classList.toggle('hidden',isAutoOn);
     if(!isAutoOn){
-      const warnMsg='Última atualização em '+fmtDate+' (v__VERSION__). O aplicativo NÃO está sendo atualizado de forma automática. Religue a atualização automática em Configurações/Atualizações para garantir atualizações automáticas e seguras.';
+      const warnMsg=(tx?tx.warnOff:'Religue a atualização automática para garantir que seja atualizado de forma automática e segura.')+' (v__VERSION__ · '+fmtDate+')';
       $('autoWarnText').textContent=warnMsg;
       $('footerAutoWarnText').textContent=warnMsg;
     }
     const updSummary=isAutoOn
-      ? ((isToday?'✓ Atualizado hoje':'Última verificação/atualização')+': v__VERSION__ ('+fmtDate+') · Atualização automática ligada.')
-      : ('Versão atual: v__VERSION__ · Última verif.: '+fmtDate+' · Modo manual.');
+      ? ((isToday?(tx?tx.updatedToday:'✓ Atualizado hoje'):(tx?tx.lastUpdate:'Última atualização'))+': v__VERSION__ ('+fmtDate+')')
+      : ('v__VERSION__ · '+fmtDate+' · '+(tx?tx.autoOff:'Manual (OFF)'));
     $('updateDateLine').textContent=updSummary;
     if($('settingsUpdateDate')) $('settingsUpdateDate').textContent=updSummary;
     if(au.staged_version && au.staged_version!=='__VERSION__'){
       $('btnInstallUpdate').classList.remove('hidden');
-      $('btnInstallUpdate').textContent='⬇ Instalar atualização agora (v'+au.staged_version+')';
+      $('btnInstallUpdate').textContent='⬇ '+(tx?tx.installNow:'Instalar atualização agora')+' (v'+au.staged_version+')';
     }else{
       $('btnInstallUpdate').classList.add('hidden');
     }
     $('rootsNote').className='note'+(ok?' ok':'');
-    $('rootsNote').textContent=ok?('Autorizado ('+st.roots_count+' pasta(s))'+(st.roots&&st.roots.length?': '+st.roots.join(' · '):'')):'Nenhuma pasta autorizada ainda. Clique em "Escolher pasta e autorizar".';
+    $('rootsNote').textContent=ok?((tx?tx.authorized:'Autorizado')+' ('+st.roots_count+')'+(st.roots&&st.roots.length?': '+st.roots.join(' · '):'')):(tx?tx.noFolder:'Nenhuma pasta autorizada ainda.');
     if(d.device){
-      $('devHostname').textContent=d.device.hostname||'Este Computador';
-      $('devOs').textContent=(d.device.os||'Windows')+' · Conector MCP Local';
+      $('devHostname').textContent=d.device.hostname||'Windows-PC';
+      $('devOs').textContent=(d.device.os||'Windows')+' · '+(tx?tx.localConn:'Conector MCP Local');
     }
     const qUsed=Number(st.monthly_used||d.audit?.total_calls||0);
     const qLim=st.monthly_limit;
     if(qLim===null||qLim===undefined){
-      $('quotaPct').textContent='Ilimitado';
+      $('quotaPct').textContent=tx?tx.unlimited:'Ilimitado';
       $('quotaFill').style.width='100%';
-      $('quotaSub').textContent=qUsed+' chamadas nesta sessão · '+edHuman;
+      $('quotaSub').textContent=qUsed+' '+(tx?tx.sessionCalls:'chamadas nesta sessão')+' · '+edHuman;
     }else{
       const pct=Math.min(100,Math.round((qUsed/Math.max(1,qLim))*100));
       $('quotaPct').textContent=pct+'%';
       $('quotaFill').style.width=Math.max(4,pct)+'%';
-      $('quotaSub').textContent=qUsed.toLocaleString('pt-BR')+' de '+Number(qLim).toLocaleString('pt-BR')+' ops/mês · Reinicia dia 1';
+      $('quotaSub').textContent=qUsed.toLocaleString(loc)+' / '+Number(qLim).toLocaleString(loc)+' ops';
     }
-    if(au.whats_new){$('whatsNewBox').textContent='Novidades v'+(au.last_applied_version||'')+':\n'+au.whats_new}
-    if(d.audit){$('auditNote').textContent='Chamadas nesta sessão: '+d.audit.total_calls+' · Log rotativo: '+d.audit.audit_log_bytes+' bytes · Zero telemetria'}
+    if(au.whats_new){$('whatsNewBox').textContent='v'+(au.last_applied_version||'')+':\n'+au.whats_new}
+    if(d.audit){$('auditNote').textContent=(tx?tx.sessionCalls:'Chamadas nesta sessão')+': '+d.audit.total_calls+' · '+d.audit.audit_log_bytes+' bytes'}
     renderTools($('toolFilter').value||'');
   }catch(e){
     $('rootsNote').className='note err';$('rootsNote').textContent=e.message;
@@ -908,35 +1000,44 @@ document.querySelectorAll('[data-donate-amt]').forEach(b=>b.addEventListener('cl
 }));
 const _btnDon=document.getElementById('btnDonContinue');
 if(_btnDon){
-  _btnDon.addEventListener('click',()=>{
+  _btnDon.addEventListener('click',async()=>{
     const custom=Number((document.getElementById('donCustomAmt')||{}).value||0);
-    const val=custom>=5?custom:_donAmt;
+    const val=custom>=1?custom:_donAmt;
     const valStr=val.toFixed(2).replace('.',',');
     const isPix=_donMode!=='mensal_fixo';
     const modeLbl=isPix?'Apoio Único via Pix':'Apoio Fixo Mensal (Cartão Stripe / Mercado Pago · sem fidelidade)';
     const box=document.getElementById('donCheckoutBox');
     if(!box) return;
     box.style.display='block';
-    const qrSvg='<svg width="96" height="96" viewBox="0 0 29 29" style="background:#fff;padding:6px;border-radius:10px;flex-shrink:0"><rect x="1" y="1" width="7" height="7" fill="#0f172a"/><rect x="3" y="3" width="3" height="3" fill="#fff"/><rect x="21" y="1" width="7" height="7" fill="#0f172a"/><rect x="23" y="3" width="3" height="3" fill="#fff"/><rect x="1" y="21" width="7" height="7" fill="#0f172a"/><rect x="3" y="23" width="3" height="3" fill="#fff"/><rect x="11" y="3" width="2" height="2" fill="#0f172a"/><rect x="15" y="5" width="3" height="2" fill="#0f172a"/><rect x="11" y="11" width="7" height="7" fill="#0f172a"/><rect x="13" y="13" width="3" height="3" fill="#38bdf8"/><rect x="3" y="12" width="4" height="2" fill="#0f172a"/><rect x="21" y="12" width="5" height="3" fill="#0f172a"/><rect x="12" y="21" width="4" height="5" fill="#0f172a"/><rect x="19" y="19" width="6" height="6" fill="#0f172a"/><rect x="21" y="21" width="2" height="2" fill="#fff"/></svg>';
-    const waText=encodeURIComponent('Apoio Desktop Control Nexus (Nexus IA by BeFree) — '+modeLbl+' — R$ '+valStr);
     if(isPix){
-      box.innerHTML='<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">'+qrSvg+
-        '<div style="flex:1;min-width:210px"><strong>Resumo do seu apoio · ⚡ Pix Direto — R$ '+valStr+'</strong><br/>'+
-        '<span style="opacity:.88;font-size:12px">Pagamento direto sem passar pelo GitHub. Assim que a chave Pix oficial estiver vinculada em <code>pricing.json</code>, o QR Code e o Copia-e-Cola EMV são gerados automaticamente aqui.</span>'+
-        '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">'+
-        '<button type="button" class="btn primary" id="btnCopyDonSum">Copiar resumo Pix</button>'+
-        '<a class="btn" href="https://wa.me/?text='+waText+'" target="_blank" rel="noopener" style="text-decoration:none">Enviar para meu celular (WhatsApp) →</a>'+
-        '</div></div></div>';
+      box.textContent='Gerando QR Code Pix oficial (Bacen)…';
+      try{
+        const px=await api('pix/generate',{amount:val,tag:'APOIO'});
+        if(!px.ok||!px.payload){ box.textContent=px.error||'Erro ao gerar Pix.'; return; }
+        const waText=encodeURIComponent('Pix Copia e Cola — Desktop Control Nexus (R$ '+px.amount_brl+' · '+px.merchant_name+'):\n\n'+px.payload);
+        box.innerHTML='<div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">'+
+          '<div style="background:#fff;padding:8px;border-radius:12px;line-height:0;flex-shrink:0;max-width:170px">'+px.qr_svg+'</div>'+
+          '<div style="flex:1;min-width:220px"><strong>Resumo do seu apoio · ⚡ Pix Direto — R$ '+px.amount_brl+'</strong><br/>'+
+          '<span style="opacity:.88;font-size:12px">Favorecido: <strong>'+px.merchant_name+'</strong> · Chave CPF: <code>'+px.key+'</code> · Escaneie o QR Code no app do seu banco ou copie o código abaixo:</span>'+
+          '<input id="donPixCode" class="field" readonly value="'+px.payload.replace(/"/g,'&quot;')+'" style="margin:8px 0;font-family:monospace;font-size:11px" />'+
+          '<div class="row" style="gap:8px;flex-wrap:wrap">'+
+          '<button type="button" class="btn primary" id="btnCopyDonSum">Copiar Pix Copia e Cola</button>'+
+          '<a class="btn" href="https://wa.me/?text='+waText+'" target="_blank" rel="noopener" style="text-decoration:none">Enviar Pix para meu celular (WhatsApp) →</a>'+
+          '</div></div></div>';
+        const cp=document.getElementById('btnCopyDonSum');
+        if(cp) cp.addEventListener('click',()=>{ navigator.clipboard?.writeText(px.payload); cp.textContent='Pix Copiado ✓'; });
+      }catch(e){ box.textContent='Erro ao gerar Pix: '+e.message; }
     }else{
+      const waText=encodeURIComponent('Apoio Mensal Desktop Control Nexus (Nexus IA by BeFree) — R$ '+valStr+'/mês');
       box.innerHTML='<strong>Resumo do seu apoio · 🔁 '+modeLbl+' — R$ '+valStr+'/mês</strong><br/>'+
-        '<span style="opacity:.88;font-size:12px">Checkout recorrente independente via <strong>Stripe / Mercado Pago</strong> (sem depender do GitHub). Basta configurar o link oficial em <code>pricing.json</code> (<code>checkout_urls</code>) para liberar o pagamento em 1 clique.</span>'+
+        '<span style="opacity:.88;font-size:12px">Checkout recorrente independente via <strong>Stripe / Mercado Pago</strong> (sem depender do GitHub). Também é possível apoiar imediatamente via Pix acima.</span>'+
         '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">'+
         '<button type="button" class="btn primary" id="btnCopyDonSum">Copiar resumo do plano mensal</button>'+
         '<a class="btn" href="https://wa.me/?text='+waText+'" target="_blank" rel="noopener" style="text-decoration:none">Enviar link para meu celular →</a>'+
         '</div>';
+      const cp=document.getElementById('btnCopyDonSum');
+      if(cp) cp.addEventListener('click',()=>{ navigator.clipboard?.writeText('Apoio Mensal Nexus IA by BeFree | R$ '+valStr+'/mês'); cp.textContent='Copiado ✓'; });
     }
-    const cp=document.getElementById('btnCopyDonSum');
-    if(cp) cp.addEventListener('click',()=>{ navigator.clipboard?.writeText('Apoio Nexus IA by BeFree | '+modeLbl+' | R$ '+valStr); cp.textContent='Copiado ✓'; });
   });
 }
 
@@ -1027,9 +1128,20 @@ const I18N={
     ovH3:['文件夹授权与范围','支持的 AI 客户端 (MCP)','已连接设备','安全自动更新','质量与快速反馈']
   }
 };
+let currentLang='pt';
+const I18N_EXTRA={
+  pt:{loc:'pt-BR',now:'agora',autoOn:'Automático ON',autoOff:'Manual (OFF)',updated:'Atualizado',checked:'Verif.',updatedToday:'✓ Atualizado hoje',lastUpdate:'Última atualização',warnOff:'Religue a atualização automática para garantir que seja atualizado de forma automática e segura.',installNow:'Instalar atualização agora',authorized:'Autorizado',noFolder:'Nenhuma pasta autorizada ainda.',localConn:'Conector MCP Local',unlimited:'Ilimitado',sessionCalls:'Chamadas nesta sessão',chooseFolder:'Escolher pasta e autorizar',revoke:'Revogar acesso',checkNow:'Verificar agora',helpH3:'Central de Ajuda — Desktop Control Nexus',plansH3:'Planos Globais — Preço Justo para Adoção em Massa',eduH3:'Programa Nexus Education (Universidades Públicas & IFs)',donH3:'♥ Apoiar o Projeto Nexus IA by BeFree',supH3:'Relatar Erro ou Sugestão (Direto para Triagem Nexus)',updH3:'Novidades, Atalhos & Recuperação',fbH3:'Avaliar Aplicativo & Comentários',trialBtn:'Iniciar Teste Grátis (7 dias · sem cartão)',payBtn:'Ir para Pagamento →'},
+  en:{loc:'en-US',now:'now',autoOn:'Auto ON',autoOff:'Manual (OFF)',updated:'Updated',checked:'Checked',updatedToday:'✓ Updated today',lastUpdate:'Last update',warnOff:'Turn auto-update back ON to stay automatically and safely up to date.',installNow:'Install update now',authorized:'Authorized',noFolder:'No folder authorized yet.',localConn:'Local MCP Connector',unlimited:'Unlimited',sessionCalls:'Session calls',chooseFolder:'Choose folder & authorize',revoke:'Revoke access',checkNow:'Check now',helpH3:'Help Center — Desktop Control Nexus',plansH3:'Global Plans — Fair Pricing for Everyone',eduH3:'Nexus Education (Public Universities & Faculty)',donH3:'♥ Support Desktop Control Nexus',supH3:'Report Issue or Suggestion (Nexus Triage)',updH3:'Updates, Shortcuts & Recovery',fbH3:'Rate App & Feedback',trialBtn:'Start Free 7-Day Trial (No Card)',payBtn:'Proceed to Checkout →'},
+  es:{loc:'es-ES',now:'ahora',autoOn:'Automático ON',autoOff:'Manual (OFF)',updated:'Actualizado',checked:'Verif.',updatedToday:'✓ Actualizado hoy',lastUpdate:'Última actualización',warnOff:'Vuelve a activar la actualización automática para mantenerte protegido.',installNow:'Instalar actualización ahora',authorized:'Autorizado',noFolder:'Ninguna carpeta autorizada aún.',localConn:'Conector MCP Local',unlimited:'Ilimitado',sessionCalls:'Llamadas en esta sesión',chooseFolder:'Elegir carpeta y autorizar',revoke:'Revocar acceso',checkNow:'Verificar ahora',helpH3:'Centro de Ayuda — Desktop Control Nexus',plansH3:'Planes Globales — Precio Justo',eduH3:'Programa Nexus Education (Universidades Públicas)',donH3:'♥ Apoyar Desktop Control Nexus',supH3:'Reportar Error o Sugerencia',updH3:'Novedades, Accesos y Recuperación',fbH3:'Evaluar Aplicación y Comentarios',trialBtn:'Iniciar Prueba Gratis (7 días)',payBtn:'Ir al Pago →'},
+  fr:{loc:'fr-FR',now:'maintenant',autoOn:'Auto ACTIVÉ',autoOff:'Manuel (OFF)',updated:'Mis à jour',checked:'Vérifié',updatedToday:'✓ Mis à jour aujourd’hui',lastUpdate:'Dernière mise à jour',warnOff:'Réactivez la mise à jour automatique pour rester protégé.',installNow:'Installer la mise à jour',authorized:'Autorisé',noFolder:'Aucun dossier autorisé.',localConn:'Connecteur MCP Local',unlimited:'Illimité',sessionCalls:'Appels de session',chooseFolder:'Choisir un dossier et autoriser',revoke:'Révoquer l’accès',checkNow:'Vérifier maintenant',helpH3:'Centre d’Aide — Desktop Control Nexus',plansH3:'Offres Globales — Tarifs Justes',eduH3:'Programme Nexus Education (Universités Publiques)',donH3:'♥ Soutenir Desktop Control Nexus',supH3:'Signaler un Bug ou une Suggestion',updH3:'Nouveautés, Raccourcis & Restauration',fbH3:'Noter l’Application & Avis',trialBtn:'Essai Gratuit 7 Jours (Sans Carte)',payBtn:'Aller au Paiement →'},
+  de:{loc:'de-DE',now:'jetzt',autoOn:'Auto EIN',autoOff:'Manuell (AUS)',updated:'Aktualisiert',checked:'Geprüft',updatedToday:'✓ Heute aktualisiert',lastUpdate:'Letztes Update',warnOff:'Aktivieren Sie Auto-Update wieder für automatische Sicherheit.',installNow:'Update jetzt installieren',authorized:'Autorisiert',noFolder:'Noch kein Ordner autorisiert.',localConn:'Lokaler MCP-Konnektor',unlimited:'Unbegrenzt',sessionCalls:'Sitzungsaufrufe',chooseFolder:'Ordner wählen & autorisieren',revoke:'Zugriff widerrufen',checkNow:'Jetzt prüfen',helpH3:'Hilfecenter — Desktop Control Nexus',plansH3:'Globale Tarife — Faire Preise',eduH3:'Nexus Education (Universitäten & Dozenten)',donH3:'♥ Desktop Control Nexus unterstützen',supH3:'Fehler oder Vorschlag melden',updH3:'Updates, Verknüpfungen & Wiederherstellung',fbH3:'App bewerten & Feedback',trialBtn:'7 Tage kostenlos testen',payBtn:'Zur Kasse →'},
+  zh:{loc:'zh-CN',now:'刚刚',autoOn:'自动更新 开',autoOff:'手动模式 关',updated:'已更新',checked:'已检查',updatedToday:'✓ 今日已更新',lastUpdate:'上次更新',warnOff:'请重新开启自动更新以确保安全与最新功能。',installNow:'立即安装更新',authorized:'已授权',noFolder:'尚未授权文件夹。',localConn:'本地 MCP 连接器',unlimited:'无限制',sessionCalls:'本次会话调用',chooseFolder:'选择文件夹并授权',revoke:'撤销权限',checkNow:'立即检查',helpH3:'帮助中心 — Desktop Control Nexus',plansH3:'全球方案与公平定价',eduH3:'Nexus 教育计划（公立高校与教师免费）',donH3:'♥ 支持 Desktop Control Nexus',supH3:'反馈问题或建议',updH3:'更新、快捷方式与恢复',fbH3:'评价应用与反馈',trialBtn:'开始 7 天免费试用（免信用卡）',payBtn:'前往支付 →'}
+};
 function applyLang(code){
-  const t=I18N[code]||I18N.pt;
-  document.documentElement.lang=code;
+  currentLang=I18N[code]?code:'pt';
+  const t=I18N[currentLang]||I18N.pt;
+  const tx=I18N_EXTRA[currentLang]||I18N_EXTRA.pt;
+  document.documentElement.lang=currentLang;
   const k=document.querySelector('.hero-kicker'); if(k) k.textContent=t.kicker;
   const h=document.querySelector('.hero h2'); if(h) h.textContent=t.h2;
   const p=document.querySelector('.hero p'); if(p) p.textContent=t.p;
@@ -1042,6 +1154,16 @@ function applyLang(code){
   if($('stPrefs')) $('stPrefs').textContent=t.sec.prefs;
   if($('lblMonthlyUsage')) $('lblMonthlyUsage').textContent=t.sec.usage;
   if($('btnQuotaUpgrade')) $('btnQuotaUpgrade').textContent=t.sec.upgrade;
+  if($('btnChooseFolder')) $('btnChooseFolder').textContent=tx.chooseFolder;
+  if($('btnRevoke')) $('btnRevoke').textContent=tx.revoke;
+  if($('btnCheckUpdate')) $('btnCheckUpdate').textContent=tx.checkNow;
+  if($('btnStartTrial')) $('btnStartTrial').textContent=tx.trialBtn;
+  if($('btnProceedCheckout')) $('btnProceedCheckout').textContent=tx.payBtn;
+  const mapH3={
+    '#view-help h3':tx.helpH3,'#view-plans h3':tx.plansH3,'#view-education h3':tx.eduH3,
+    '#view-donate h3':tx.donH3,'#view-support h3':tx.supH3,'#view-updates h3':tx.updH3,'#feedbackModal h3':tx.fbH3
+  };
+  Object.entries(mapH3).forEach(([sel,val])=>{const el=document.querySelector(sel); if(el) el.textContent=val;});
   document.querySelectorAll('.topbar-nav .nav-btn[data-view], .sidebar .nav-btn[data-view]').forEach(b=>{
     const v=b.dataset.view; if(t.nav[v]) b.textContent=t.nav[v];
   });
@@ -1064,7 +1186,8 @@ function applyLang(code){
   if($('dayNightBtn')) $('dayNightBtn').textContent=t.dayNight;
   const ul=document.querySelector('#view-settings [data-jump="updates"]'); if(ul) ul.textContent=t.updLink;
   document.querySelectorAll('#view-overview .card h3').forEach((ch,i)=>{ if(t.ovH3[i]) ch.textContent=t.ovH3[i]; });
-  try{localStorage.setItem('dcn_lang',code);}catch{}
+  try{localStorage.setItem('dcn_lang',currentLang);}catch{}
+  if(currentState) refresh();
 }
 const _langSel=document.getElementById('langSel');
 if(_langSel){
@@ -1210,8 +1333,22 @@ $('btnProceedCheckout').addEventListener('click',async()=>{
   try{
     const r=await api('plan/checkout',{edition:chkPlan,market,cycle:chkCycle,payment_method:$('chkPayMethod').value});
     $('chkResult').className='note ok';
-    if(r.checkout_url){
-      $('chkResult').innerHTML='Checkout seguro pronto: <a href="'+r.checkout_url+'" target="_blank" rel="noopener">Abrir página de pagamento →</a>';
+    if(r.pix && r.pix.ok && r.pix.payload){
+      const px=r.pix;
+      const wa=encodeURIComponent('Pix Desktop Control Nexus — Pedido #'+r.order_ref+' (R$ '+px.amount_brl+'):\n\n'+px.payload);
+      $('chkResult').innerHTML='<div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">'+
+        '<div style="background:#fff;padding:6px;border-radius:10px;line-height:0;flex-shrink:0;max-width:148px">'+px.qr_svg+'</div>'+
+        '<div style="flex:1;min-width:200px"><strong>⚡ Pix Direto Pronto · Pedido #'+r.order_ref+' — R$ '+px.amount_brl+'</strong><br/>'+
+        '<span style="font-size:12px;opacity:.9">Favorecido: <strong>'+px.merchant_name+'</strong> · CPF: <code>'+px.key+'</code></span>'+
+        '<input class="field" readonly value="'+px.payload.replace(/"/g,'&quot;')+'" style="margin:6px 0;font-family:monospace;font-size:11px" />'+
+        '<div class="row" style="gap:8px;flex-wrap:wrap">'+
+        '<button type="button" class="btn primary" id="btnCopyPlanPix">Copiar Pix Copia e Cola</button>'+
+        '<a class="btn" href="https://wa.me/?text='+wa+'" target="_blank" rel="noopener" style="text-decoration:none">Enviar p/ celular (WhatsApp) →</a>'+
+        '</div></div></div>';
+      const cp=$('btnCopyPlanPix');
+      if(cp) cp.addEventListener('click',()=>{ navigator.clipboard?.writeText(px.payload); cp.textContent='Pix Copiado ✓'; });
+    }else if(r.checkout_url){
+      $('chkResult').innerHTML='Checkout seguro pronto (Pedido #'+r.order_ref+'): <a href="'+r.checkout_url+'" target="_blank" rel="noopener">Abrir página de pagamento →</a>';
     }else{
       $('chkResult').textContent=r.message+' (Pedido #'+r.order_ref+').';
     }
@@ -1582,21 +1719,30 @@ def make_ui_server(
                     )
                     (app_dir / 'trial_license.json').write_text(json.dumps(lic, ensure_ascii=False, indent=2), encoding='utf8')
                     return self.emit(200, {'ok': True, 'edition': ed, 'expires_at': exp_ts, 'signature_prefix': lic['signature_hmac_sha256'][:14]})
+                if p == prefix + 'api/pix/generate':
+                    amt = float(d.get('amount') or 0)
+                    if amt < 1 or amt > 100000:
+                        raise ValueError('Valor Pix deve estar entre R$ 1,00 e R$ 100.000,00.')
+                    tag = str(d.get('tag') or 'APOIO')[:10]
+                    return self.emit(200, _generate_pix_charge(amt, txid_suffix=f'{tag}{secrets.token_hex(3).upper()}'))
                 if p == prefix + 'api/plan/checkout':
                     ed = str(d.get('edition', 'pro')).strip().lower()
                     mkt = str(d.get('market', 'BR')).strip().upper()
                     cyc = str(d.get('cycle', 'month')).strip().lower()
                     pm = str(d.get('payment_method', 'pix')).strip().lower()
-                    pricing_file = Path(__file__).with_name('pricing.json')
-                    checkout_url = None
-                    if pricing_file.is_file():
-                        try:
-                            pdata = json.loads(pricing_file.read_text(encoding='utf8'))
-                            checkout_url = (pdata.get('checkout_urls') or {}).get(f'{ed}_{mkt}_{cyc}')
-                        except Exception:
-                            checkout_url = None
+                    pdata = _load_pricing_data()
+                    checkout_url = (pdata.get('checkout_urls') or {}).get(f'{ed}_{mkt}_{cyc}')
                     order_ref = f'NX-{ed[:3].upper()}-{secrets.token_hex(4).upper()}'
-                    if checkout_url:
+                    pix_charge = None
+                    if pm == 'pix' and mkt == 'BR':
+                        plan_obj = pdata.get(ed) or {}
+                        br_mkt = next((m for m in (plan_obj.get('markets') or []) if m.get('market') == 'BR'), None)
+                        minor = (br_mkt or {}).get('year' if cyc == 'year' else 'month')
+                        if minor:
+                            pix_charge = _generate_pix_charge(float(minor) / 100.0, txid_suffix=order_ref.replace('-', ''))
+                    if pix_charge and pix_charge.get('ok'):
+                        msg = f'Pix Direto pronto para Pedido #{order_ref} [{ed.upper()} · R$ {pix_charge["amount_brl"]}].'
+                    elif checkout_url:
                         msg = (
                             f'Pedido #{order_ref} pronto [{ed.upper()} · {mkt} · {cyc} · {pm.upper()}]. '
                             f'Conclua no checkout independente (Pix / Stripe / Mercado Pago) ou ative o Teste Grátis de 7 dias agora.'
@@ -1604,10 +1750,9 @@ def make_ui_server(
                     else:
                         msg = (
                             f'Pedido #{order_ref} preparado [{ed.upper()} · {mkt} · {cyc} · {pm.upper()}]. '
-                            f'Gateway independente (Pix / Stripe / Mercado Pago) aguardando chave de produção em pricing.json — '
-                            f'você já pode liberar todas as 24 ferramentas agora clicando em "Iniciar Teste Grátis (7 dias)".'
+                            f'Use Pix Direto (BR) ou ative o Teste Grátis de 7 dias agora enquanto o link Stripe/Mercado Pago é configurado em pricing.json.'
                         )
-                    return self.emit(200, {'ok': True, 'order_ref': order_ref, 'checkout_url': checkout_url, 'independent_checkout': True, 'message': msg})
+                    return self.emit(200, {'ok': True, 'order_ref': order_ref, 'checkout_url': checkout_url, 'pix': pix_charge, 'independent_checkout': True, 'message': msg})
                 return self.emit(404, {'error': 'Not found'})
             except Exception as exc:
                 return self.emit(400, {'error': str(exc)})

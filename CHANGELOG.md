@@ -2,6 +2,10 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.3.6] - 2026-12-02
+### Tradução Dinâmica Completa (6 Idiomas)
+- **Zero textos em português sobrando nos outros idiomas:** indicadores dinâmicos (`Auto ON / Auto ACTIVÉ / Auto EIN / 自动更新 开`), alertas de atualização automática, botões de ação (`Choose folder`, `Check now`, `Start Free 7-Day Trial`) e cabeçalhos de todas as abas (`Help`, `Plans`, `Education`, `Support`, `Updates`, `Donate`, `Rate App`) agora acompanham instantaneamente o idioma selecionado em **PT / EN / ES / FR / DE / ZH**.
+
 ## [1.3.5] - 2026-12-02
 ### Polimento Final de Interface & Tradução Completa (6 Idiomas)
 - **Zero Duplicação do Botão Apoiar:** mantido exclusivamente **`♥ Apoiar`** no canto superior direito ao lado de **`★ Avaliar`**, removendo as repetições da barra lateral, barra superior e card de Dispositivos.
