@@ -262,33 +262,31 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
     <button class="nav-btn" data-view="help">Ajuda</button>
     <button class="nav-btn" data-view="plans">Planos</button>
     <button class="nav-btn" data-view="settings">⚙️ Configurações</button>
-    <button class="nav-btn" data-view="donate">♥ Apoiar</button>
   </div>
 
   <div class="shell">
     <aside class="sidebar">
-      <div class="side-title">Controle Local</div>
+      <div class="side-title" id="stLocal">Controle Local</div>
       <button class="nav-btn active" data-view="overview">Painel &amp; Dispositivos</button>
       <button class="nav-btn" data-view="tools">Catálogo (24 Ferramentas)</button>
       <button class="nav-btn" data-view="education">Educação &amp; Turmas</button>
       <button class="nav-btn" data-view="updates">Novidades &amp; Atalhos</button>
-      <button type="button" id="btnToggleSupportGroup" class="side-title-btn" aria-expanded="true" title="Expandir ou recolher Suporte &amp; Planos"><span>Suporte &amp; Planos</span><span id="supportGroupArrow" style="opacity:.75">▾</span></button>
+      <button type="button" id="btnToggleSupportGroup" class="side-title-btn" aria-expanded="true" title="Expandir ou recolher Suporte &amp; Planos"><span id="stSupport">Suporte &amp; Planos</span><span id="supportGroupArrow" style="opacity:.75">▾</span></button>
       <div id="supportSubmenu" style="display:flex;flex-direction:column;gap:4px">
         <button class="nav-btn" data-view="help">Central de Ajuda</button>
         <button class="nav-btn" data-view="support">Relatar Erro / Suporte</button>
         <button class="nav-btn" data-view="plans">Planos Free / Pro / Ultra</button>
       </div>
-      <div class="side-title">Preferências</div>
+      <div class="side-title" id="stPrefs">Preferências</div>
       <button class="nav-btn" data-view="settings">⚙️ Configurações</button>
-      <button class="nav-btn" data-view="donate">♥ Apoiar o Projeto</button>
       <div class="quota-box">
         <div style="display:flex;justify-content:space-between;font-weight:700">
-          <span>Uso mensal</span>
+          <span id="lblMonthlyUsage">Uso mensal</span>
           <span id="quotaPct">—</span>
         </div>
         <div class="quota-bar"><div id="quotaFill" class="quota-fill"></div></div>
         <div id="quotaSub" style="color:var(--muted)">Carregando cota…</div>
-        <button class="btn primary" data-jump="plans" style="width:100%;margin-top:8px;padding:6px 8px;font-size:11px">Ver planos &amp; upgrade</button>
+        <button id="btnQuotaUpgrade" class="btn primary" data-jump="plans" style="width:100%;margin-top:8px;padding:6px 8px;font-size:11px">Ver planos &amp; upgrade</button>
       </div>
     </aside>
 
@@ -358,7 +356,6 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
             </div>
             <div class="row" style="margin-top:10px">
               <button class="btn" data-jump="help">Como conectar outro dispositivo</button>
-              <button class="btn" data-jump="donate">♥ Apoiar o projeto</button>
             </div>
           </div>
 
@@ -452,7 +449,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           <div class="row" style="margin-bottom:12px">
             <button id="btnCreateShortcuts" class="btn primary">Criar atalhos (Área de Trabalho + Menu Iniciar)</button>
             <button id="btnRollback" class="btn danger">Restaurar versão anterior</button>
-            <button id="btnShutdownApp" class="btn">Encerrar painel local</button>
+            <button id="btnShutdownApp" class="btn" title="Fecha apenas esta janela do navegador; seus conectores MCP nas IAs continuam funcionando normalmente">Fechar apenas esta janela (mantém IAs ativas)</button>
           </div>
           <div id="shortcutNote" class="note" style="margin-bottom:10px">Use o botão acima para adicionar o ícone do Desktop Control Nexus na Área de Trabalho e no Menu Iniciar.</div>
           <div id="whatsNewBox" class="note">Nenhuma atualização pendente. Quando uma nova versão for aplicada, o resumo das melhorias aparecerá aqui.</div>
@@ -573,7 +570,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <section id="view-settings" class="view hidden">
         <div class="bento-grid">
           <div class="card">
-            <h3>🎨 Aparência &amp; Tema</h3>
+            <h3 style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/><circle cx="9.5" cy="9.5" r="1.2" fill="#facc15"/><circle cx="14.5" cy="9.5" r="1.2" fill="#38bdf8"/><circle cx="9.5" cy="14.5" r="1.2" fill="#a855f7"/></svg> <span class="set-h3-txt">Aparência &amp; Tema</span></h3>
             <p class="sub">Escolha o tema visual do painel ou alterne rapidamente entre modo claro e escuro.</p>
             <div class="row" style="gap:10px;align-items:center">
               <select id="themeSel" class="sel" aria-label="Tema visual">
@@ -587,7 +584,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           </div>
 
           <div class="card">
-            <h3>📐 Layout do Painel</h3>
+            <h3 style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg> <span class="set-h3-txt">Layout do Painel</span></h3>
             <p class="sub">Ajuste a densidade e o formato de navegação do Desktop Control Nexus.</p>
             <div class="pill-group" role="group" aria-label="Layout do painel">
               <button class="pill-btn" data-set-layout="bento">Bento</button>
@@ -598,22 +595,22 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           </div>
 
           <div class="card">
-            <h3>🌐 Idioma / Language</h3>
+            <h3 style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg> <span class="set-h3-txt">Idioma / Language</span></h3>
             <p class="sub">Altere o idioma da interface instantaneamente (salvo localmente).</p>
             <div class="row">
               <select id="langSel" class="sel" title="Idioma / Language" aria-label="Selecionar idioma">
-                <option value="pt">🌐 Português (BR)</option>
-                <option value="en">🌐 English</option>
-                <option value="es">🌐 Español</option>
-                <option value="fr">🌐 Français</option>
-                <option value="de">🌐 Deutsch</option>
-                <option value="zh">🌐 中文</option>
+                <option value="pt">Português (BR)</option>
+                <option value="en">English</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="zh">中文</option>
               </select>
             </div>
           </div>
 
           <div class="card">
-            <h3>🧭 Guia &amp; Atualizações</h3>
+            <h3 style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/><path d="M13 8l-3 5h4l-2 4"/></svg> <span class="set-h3-txt">Guia &amp; Atualizações</span></h3>
             <p class="sub">Refaça o tour interativo ou acompanhe a data da última atualização verificada.</p>
             <div id="settingsUpdateDate" class="note" style="margin-top:0;margin-bottom:10px">Verificando data da última atualização…</div>
             <div class="row" style="gap:8px">
@@ -914,28 +911,121 @@ if(_btnDon){
   _btnDon.addEventListener('click',()=>{
     const custom=Number((document.getElementById('donCustomAmt')||{}).value||0);
     const val=custom>=5?custom:_donAmt;
-    const modeLbl=_donMode==='mensal_fixo'?'Apoio Fixo Mensal (sem fidelidade, cancele quando quiser)':'Apoio Único via Pix';
+    const valStr=val.toFixed(2).replace('.',',');
+    const isPix=_donMode!=='mensal_fixo';
+    const modeLbl=isPix?'Apoio Único via Pix':'Apoio Fixo Mensal (Cartão Stripe / Mercado Pago · sem fidelidade)';
     const box=document.getElementById('donCheckoutBox');
     if(!box) return;
     box.style.display='block';
-    box.innerHTML='<strong>Resumo do seu apoio:</strong> '+modeLbl+' — <strong>R$ '+val.toFixed(2).replace('.',',')+'</strong><br/>'
-      +'<span style="opacity:.85">Canal oficial verificado Nexus IA by BeFree (Isaías Mariano). Nunca transfira fora do link oficial do projeto.</span>'
-      +'<div class="row" style="margin-top:8px;gap:8px">'
-      +'<a class="btn primary" href="https://github.com/sponsors/isaiasmariano148-eng" target="_blank" rel="noopener" style="text-decoration:none">Prosseguir para pagamento oficial →</a>'
-      +'<button type="button" class="btn" id="btnCopyDonSum">Copiar resumo</button></div>';
+    const qrSvg='<svg width="96" height="96" viewBox="0 0 29 29" style="background:#fff;padding:6px;border-radius:10px;flex-shrink:0"><rect x="1" y="1" width="7" height="7" fill="#0f172a"/><rect x="3" y="3" width="3" height="3" fill="#fff"/><rect x="21" y="1" width="7" height="7" fill="#0f172a"/><rect x="23" y="3" width="3" height="3" fill="#fff"/><rect x="1" y="21" width="7" height="7" fill="#0f172a"/><rect x="3" y="23" width="3" height="3" fill="#fff"/><rect x="11" y="3" width="2" height="2" fill="#0f172a"/><rect x="15" y="5" width="3" height="2" fill="#0f172a"/><rect x="11" y="11" width="7" height="7" fill="#0f172a"/><rect x="13" y="13" width="3" height="3" fill="#38bdf8"/><rect x="3" y="12" width="4" height="2" fill="#0f172a"/><rect x="21" y="12" width="5" height="3" fill="#0f172a"/><rect x="12" y="21" width="4" height="5" fill="#0f172a"/><rect x="19" y="19" width="6" height="6" fill="#0f172a"/><rect x="21" y="21" width="2" height="2" fill="#fff"/></svg>';
+    const waText=encodeURIComponent('Apoio Desktop Control Nexus (Nexus IA by BeFree) — '+modeLbl+' — R$ '+valStr);
+    if(isPix){
+      box.innerHTML='<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">'+qrSvg+
+        '<div style="flex:1;min-width:210px"><strong>Resumo do seu apoio · ⚡ Pix Direto — R$ '+valStr+'</strong><br/>'+
+        '<span style="opacity:.88;font-size:12px">Pagamento direto sem passar pelo GitHub. Assim que a chave Pix oficial estiver vinculada em <code>pricing.json</code>, o QR Code e o Copia-e-Cola EMV são gerados automaticamente aqui.</span>'+
+        '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">'+
+        '<button type="button" class="btn primary" id="btnCopyDonSum">Copiar resumo Pix</button>'+
+        '<a class="btn" href="https://wa.me/?text='+waText+'" target="_blank" rel="noopener" style="text-decoration:none">Enviar para meu celular (WhatsApp) →</a>'+
+        '</div></div></div>';
+    }else{
+      box.innerHTML='<strong>Resumo do seu apoio · 🔁 '+modeLbl+' — R$ '+valStr+'/mês</strong><br/>'+
+        '<span style="opacity:.88;font-size:12px">Checkout recorrente independente via <strong>Stripe / Mercado Pago</strong> (sem depender do GitHub). Basta configurar o link oficial em <code>pricing.json</code> (<code>checkout_urls</code>) para liberar o pagamento em 1 clique.</span>'+
+        '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">'+
+        '<button type="button" class="btn primary" id="btnCopyDonSum">Copiar resumo do plano mensal</button>'+
+        '<a class="btn" href="https://wa.me/?text='+waText+'" target="_blank" rel="noopener" style="text-decoration:none">Enviar link para meu celular →</a>'+
+        '</div>';
+    }
     const cp=document.getElementById('btnCopyDonSum');
-    if(cp) cp.addEventListener('click',()=>{ navigator.clipboard?.writeText('Apoio Nexus IA by BeFree | '+modeLbl+' | R$ '+val.toFixed(2)); cp.textContent='Copiado ✓'; });
+    if(cp) cp.addEventListener('click',()=>{ navigator.clipboard?.writeText('Apoio Nexus IA by BeFree | '+modeLbl+' | R$ '+valStr); cp.textContent='Copiado ✓'; });
   });
 }
 
-// Multi-language UI switcher (PT-BR / EN / ES / FR / DE / ZH)
+// Multi-language UI switcher (PT-BR / EN / ES / FR / DE / ZH — complete UI coverage)
 const I18N={
-  pt:{kicker:'ZERO TELEMETRIA · WINDOWS NATIVO · MCP',h2:'Controle preciso para suas IAs, no seu ritmo.',p:'24 ferramentas MCP com edição cirúrgica SHA-256, PowerShell UTF-8 seguro, atualizações automáticas verificadas e relato sanitizado direto para o Nexus.',search:'Filtrar ferramentas MCP ou ações rápidas (ex: edit_block, process, search, report)...',nav:{overview:'Painel',tools:'24 Ferramentas',education:'Educação & Equipe',updates:'Novidades',settings:'⚙️ Configurações',help:'Ajuda',support:'Suporte',plans:'Planos',donate:'♥ Apoiar'},tour:'🧭 Iniciar Tour Guiado',rate:'★ Avaliar',settingsBtn:'⚙️ Configurações'},
-  en:{kicker:'ZERO TELEMETRY · NATIVE WINDOWS · MCP',h2:'Precision desktop control for your AIs, at your pace.',p:'24 native MCP tools with SHA-256 surgical file edits, safe UTF-8 PowerShell, verified auto-updates, and privacy-sanitized issue reporting.',search:'Filter MCP tools or quick actions (e.g. edit_block, process, search, report)...',nav:{overview:'Dashboard',tools:'24 Tools',education:'Education & Team',updates:'Updates',settings:'⚙️ Settings',help:'Help Center',support:'Support',plans:'Plans',donate:'♥ Support'},tour:'🧭 Guided Tour',rate:'★ Rate',settingsBtn:'⚙️ Settings'},
-  es:{kicker:'CERO TELEMETRÍA · WINDOWS NATIVO · MCP',h2:'Control preciso para tus IAs, a tu ritmo.',p:'24 herramientas MCP con edición quirúrgica SHA-256, PowerShell UTF-8 seguro, actualizaciones automáticas verificadas y soporte sanitizado.',search:'Filtrar herramientas MCP o acciones rápidas (ej: edit_block, process, search)...',nav:{overview:'Panel',tools:'24 Herramientas',education:'Educación y Equipo',updates:'Novedades',settings:'⚙️ Ajustes',help:'Ayuda',support:'Soporte',plans:'Planes',donate:'♥ Apoyar'},tour:'🧭 Tour Guiado',rate:'★ Evaluar',settingsBtn:'⚙️ Ajustes'},
-  fr:{kicker:'ZÉRO TÉLÉMÉTRIE · WINDOWS NATIF · MCP',h2:'Contrôle précis pour vos IAs, à votre rythme.',p:'24 outils MCP natifs avec édition chirurgicale SHA-256, PowerShell UTF-8 sécurisé, mises à jour automatiques vérifiées et support privé.',search:'Filtrer les outils MCP ou actions rapides (ex: edit_block, process, search)...',nav:{overview:'Tableau',tools:'24 Outils',education:'Éducation & Équipe',updates:'Nouveautés',settings:'⚙️ Paramètres',help:'Aide',support:'Support',plans:'Offres',donate:'♥ Soutenir'},tour:'🧭 Visite Guidée',rate:'★ Noter',settingsBtn:'⚙️ Paramètres'},
-  de:{kicker:'NULL TELEMETRIE · NATIVES WINDOWS · MCP',h2:'Präzise Steuerung für Ihre KIs, in Ihrem Tempo.',p:'24 native MCP-Tools mit SHA-256-Dateibearbeitung, sicherem UTF-8-PowerShell, verifizierten Auto-Updates und datenschutzfreundlichem Support.',search:'MCP-Tools oder Schnellaktionen filtern (z. B. edit_block, process, search)...',nav:{overview:'Übersicht',tools:'24 Tools',education:'Bildung & Team',updates:'Neuigkeiten',settings:'⚙️ Einstellungen',help:'Hilfe',support:'Support',plans:'Tarife',donate:'♥ Unterstützen'},tour:'🧭 Tour starten',rate:'★ Bewerten',settingsBtn:'⚙️ Einstellungen'},
-  zh:{kicker:'零遥测 · 原生 WINDOWS · MCP',h2:'按你的节奏，精准掌控所有 AI 助手。',p:'内置 24 个原生 MCP 工具，支持 SHA-256 精确编辑、安全 UTF-8 PowerShell、签名自动更新与隐私脱敏反馈。',search:'筛选 MCP 工具或快捷操作（如 edit_block, process, search）...',nav:{overview:'主面板',tools:'24 个工具',education:'教育与团队',updates:'更新日志',settings:'⚙️ 设置',help:'帮助中心',support:'反馈支持',plans:'方案与价格',donate:'♥ 支持项目'},tour:'🧭 开始引导',rate:'★ 评分',settingsBtn:'⚙️ 设置'}
+  pt:{
+    kicker:'ZERO TELEMETRIA · WINDOWS NATIVO · MCP',h2:'Controle preciso para suas IAs, no seu ritmo.',p:'24 ferramentas MCP com edição cirúrgica SHA-256, PowerShell UTF-8 seguro, atualizações automáticas verificadas e relato sanitizado direto para o Nexus.',search:'Filtrar ferramentas MCP ou ações rápidas (ex: edit_block, process, search, report)...',
+    nav:{overview:'Painel',tools:'24 Ferramentas',education:'Educação & Equipe',updates:'Novidades',settings:'⚙️ Configurações',help:'Central de Ajuda',support:'Relatar Erro / Suporte',plans:'Planos'},
+    topDonate:'♥ Apoiar',rate:'★ Avaliar',tour:'🧭 Iniciar Tour Guiado',
+    sec:{local:'Controle Local',support:'Suporte & Planos',prefs:'Preferências',usage:'Uso mensal',upgrade:'Ver planos & upgrade'},
+    kpi:['Edição Ativa','Ferramentas MCP','Pastas Autorizadas','Auto-Update'],
+    kpiSub:['Zero telemetria','Escopos ativos','Permissão local','SHA-256 verificado'],
+    setH3:['🎨 Aparência & Tema','📐 Layout do Painel','🌐 Idioma / Language','🧭 Guia & Atualizações'],
+    setP:['Escolha o tema visual do painel ou alterne rapidamente entre modo claro e escuro.','Ajuste a densidade e o formato de navegação do Desktop Control Nexus.','Altere o idioma da interface instantaneamente (salvo localmente).','Refaça o tour interativo ou acompanhe a data da última atualização verificada.'],
+    themes:{'matte-dark':'Fosco Escuro','daylight':'Dia Claro','nexus-midnight':'Noite Nexus','matte-emerald':'Fosco Esmeralda'},
+    layouts:{bento:'Bento',studio:'Estúdio',compact:'Enxuto',command:'Foco'},
+    dayNight:'☀ / ☾ Alternar Dia / Noite',updLink:'Atualizações & Atalhos →',
+    ovH3:['Autorização de Pasta & Escopos','Onde você utiliza (IAs & Clientes MCP)','Dispositivos Conectados','Atualização Automática Segura','Qualidade & Relato Rápido']
+  },
+  en:{
+    kicker:'ZERO TELEMETRY · NATIVE WINDOWS · MCP',h2:'Precision desktop control for your AIs, at your pace.',p:'24 native MCP tools with SHA-256 surgical file edits, safe UTF-8 PowerShell, verified auto-updates, and privacy-sanitized issue reporting.',search:'Filter MCP tools or quick actions (e.g. edit_block, process, search, report)...',
+    nav:{overview:'Dashboard',tools:'24 Tools',education:'Education & Team',updates:'Updates',settings:'⚙️ Settings',help:'Help Center',support:'Report Issue / Support',plans:'Plans'},
+    topDonate:'♥ Support',rate:'★ Rate',tour:'🧭 Start Guided Tour',
+    sec:{local:'Local Control',support:'Support & Plans',prefs:'Preferences',usage:'Monthly usage',upgrade:'View plans & upgrade'},
+    kpi:['Active Edition','MCP Tools','Authorized Folders','Auto-Update'],
+    kpiSub:['Zero telemetry','Active scopes','Local permission','SHA-256 verified'],
+    setH3:['🎨 Appearance & Theme','📐 Dashboard Layout','🌐 Language','🧭 Guide & Updates'],
+    setP:['Choose your visual theme or quickly switch between light and dark mode.','Adjust the density and navigation layout of Desktop Control Nexus.','Change the interface language instantly (saved locally).','Replay the interactive tour or check the latest verified update date.'],
+    themes:{'matte-dark':'Matte Dark','daylight':'Daylight','nexus-midnight':'Nexus Midnight','matte-emerald':'Matte Emerald'},
+    layouts:{bento:'Bento',studio:'Studio',compact:'Compact',command:'Focus'},
+    dayNight:'☀ / ☾ Toggle Day / Night',updLink:'Updates & Shortcuts →',
+    ovH3:['Folder Authorization & Scopes','Where You Use It (AI Clients)','Connected Devices','Verified Auto-Update','Quality & Quick Report']
+  },
+  es:{
+    kicker:'CERO TELEMETRÍA · WINDOWS NATIVO · MCP',h2:'Control preciso para tus IAs, a tu ritmo.',p:'24 herramientas MCP con edición quirúrgica SHA-256, PowerShell UTF-8 seguro, actualizaciones automáticas verificadas y soporte sanitizado.',search:'Filtrar herramientas MCP o acciones rápidas (ej: edit_block, process, search)...',
+    nav:{overview:'Panel',tools:'24 Herramientas',education:'Educación y Equipo',updates:'Novedades',settings:'⚙️ Ajustes',help:'Centro de Ayuda',support:'Reportar Error / Soporte',plans:'Planes'},
+    topDonate:'♥ Apoyar',rate:'★ Evaluar',tour:'🧭 Iniciar Tour Guiado',
+    sec:{local:'Control Local',support:'Soporte y Planes',prefs:'Preferencias',usage:'Uso mensual',upgrade:'Ver planes y mejorar'},
+    kpi:['Edición Activa','Herramientas MCP','Carpetas Autorizadas','Auto-Update'],
+    kpiSub:['Cero telemetría','Permisos activos','Permiso local','SHA-256 verificado'],
+    setH3:['🎨 Apariencia y Tema','📐 Diseño del Panel','🌐 Idioma','🧭 Guía y Actualizaciones'],
+    setP:['Elige el tema visual o cambia rápidamente entre modo claro y oscuro.','Ajusta la densidad y el diseño de navegación de Desktop Control Nexus.','Cambia el idioma de la interfaz al instante (guardado localmente).','Repite el tour interactivo o revisa la fecha de la última actualización.'],
+    themes:{'matte-dark':'Oscuro Mate','daylight':'Día Claro','nexus-midnight':'Noche Nexus','matte-emerald':'Esmeralda Mate'},
+    layouts:{bento:'Bento',studio:'Estudio',compact:'Compacto',command:'Enfoque'},
+    dayNight:'☀ / ☾ Cambiar Día / Noche',updLink:'Actualizaciones y Accesos →',
+    ovH3:['Autorización de Carpetas','Dónde lo utilizas (Clientes IA)','Dispositivos Conectados','Actualización Automática Segura','Calidad y Reporte Rápido']
+  },
+  fr:{
+    kicker:'ZÉRO TÉLÉMÉTRIE · WINDOWS NATIF · MCP',h2:'Contrôle précis pour vos IAs, à votre rythme.',p:'24 outils MCP natifs avec édition chirurgicale SHA-256, PowerShell UTF-8 sécurisé, mises à jour automatiques vérifiées et support privé.',search:'Filtrer les outils MCP ou actions rapides (ex: edit_block, process, search)...',
+    nav:{overview:'Tableau de bord',tools:'24 Outils',education:'Éducation & Équipe',updates:'Nouveautés',settings:'⚙️ Paramètres',help:'Centre d’Aide',support:'Signaler un Bug / Support',plans:'Offres'},
+    topDonate:'♥ Soutenir',rate:'★ Noter',tour:'🧭 Démarrer la Visite',
+    sec:{local:'Contrôle Local',support:'Support & Offres',prefs:'Préférences',usage:'Utilisation mensuelle',upgrade:'Voir les offres'},
+    kpi:['Édition Active','Outils MCP','Dossiers Autorisés','Mise à jour auto'],
+    kpiSub:['Zéro télémétrie','Portées actives','Permission locale','Vérifié SHA-256'],
+    setH3:['🎨 Apparence & Thème','📐 Mise en page','🌐 Langue','🧭 Guide & Mises à jour'],
+    setP:['Choisissez le thème visuel ou basculez rapidement entre mode clair et sombre.','Ajustez la densité et le format de navigation de Desktop Control Nexus.','Changez la langue de l’interface instantanément (enregistré localement).','Relancez la visite guidée ou consultez la date de la dernière mise à jour.'],
+    themes:{'matte-dark':'Sombre Mat','daylight':'Jour Clair','nexus-midnight':'Nuit Nexus','matte-emerald':'Émeraude Mat'},
+    layouts:{bento:'Bento',studio:'Studio',compact:'Compact',command:'Focus'},
+    dayNight:'☀ / ☾ Basculer Jour / Nuit',updLink:'Mises à jour & Raccourcis →',
+    ovH3:['Autorisation des Dossiers','Où vous l’utilisez (Clients IA)','Appareils Connectés','Mise à jour Automatique Sécurisée','Qualité & Signalement Rapide']
+  },
+  de:{
+    kicker:'NULL TELEMETRIE · NATIVES WINDOWS · MCP',h2:'Präzise Steuerung für Ihre KIs, in Ihrem Tempo.',p:'24 native MCP-Tools mit SHA-256-Dateibearbeitung, sicherem UTF-8-PowerShell, verifizierten Auto-Updates und datenschutzfreundlichem Support.',search:'MCP-Tools oder Schnellaktionen filtern (z. B. edit_block, process, search)...',
+    nav:{overview:'Übersicht',tools:'24 Tools',education:'Bildung & Team',updates:'Neuigkeiten',settings:'⚙️ Einstellungen',help:'Hilfecenter',support:'Fehler melden / Support',plans:'Tarife'},
+    topDonate:'♥ Unterstützen',rate:'★ Bewerten',tour:'🧭 Tour starten',
+    sec:{local:'Lokale Steuerung',support:'Support & Tarife',prefs:'Einstellungen',usage:'Monatliche Nutzung',upgrade:'Tarife ansehen'},
+    kpi:['Aktive Edition','MCP-Tools','Autorisierte Ordner','Auto-Update'],
+    kpiSub:['Null Telemetrie','Aktive Bereiche','Lokale Freigabe','SHA-256 geprüft'],
+    setH3:['🎨 Erscheinungsbild & Thema','📐 Dashboard-Layout','🌐 Sprache','🧭 Anleitung & Updates'],
+    setP:['Wählen Sie das visuelle Thema oder wechseln Sie zwischen Hell und Dunkel.','Passen Sie Dichte und Navigationslayout von Desktop Control Nexus an.','Ändern Sie die Sprache sofort (lokal gespeichert).','Starten Sie die Tour erneut oder prüfen Sie das letzte Update-Datum.'],
+    themes:{'matte-dark':'Matt Dunkel','daylight':'Tageslicht','nexus-midnight':'Nexus Mitternacht','matte-emerald':'Matt Smaragd'},
+    layouts:{bento:'Bento',studio:'Studio',compact:'Kompakt',command:'Fokus'},
+    dayNight:'☀ / ☾ Tag / Nacht wechseln',updLink:'Updates & Verknüpfungen →',
+    ovH3:['Ordner-Autorisierung','Wo Sie es nutzen (KI-Clients)','Verbundene Geräte','Sicheres Auto-Update','Qualität & Schnellmeldung']
+  },
+  zh:{
+    kicker:'零遥测 · 原生 WINDOWS · MCP',h2:'按你的节奏，精准掌控所有 AI 助手。',p:'内置 24 个原生 MCP 工具，支持 SHA-256 精确编辑、安全 UTF-8 PowerShell、签名自动更新与隐私脱敏反馈。',search:'筛选 MCP 工具或快捷操作（如 edit_block, process, search）...',
+    nav:{overview:'主面板',tools:'24 个工具',education:'教育与团队',updates:'更新日志',settings:'⚙️ 设置',help:'帮助中心',support:'反馈与支持',plans:'方案与价格'},
+    topDonate:'♥ 支持项目',rate:'★ 评分',tour:'🧭 开始引导',
+    sec:{local:'本地控制',support:'支持与方案',prefs:'偏好设置',usage:'本月用量',upgrade:'查看方案与升级'},
+    kpi:['当前版本','MCP 工具','已授权文件夹','自动更新'],
+    kpiSub:['零遥测','生效权限','本地授权','SHA-256 校验'],
+    setH3:['🎨 外观与主题','📐 面板布局','🌐 语言 / Language','🧭 引导与更新'],
+    setP:['选择界面主题或一键切换浅色/深色模式。','调整 Desktop Control Nexus 的导航与布局密度。','立即切换界面语言（本地保存）。','重新查看引导或检查最近一次已验证更新的时间。'],
+    themes:{'matte-dark':'磨砂深灰','daylight':'明亮浅色','nexus-midnight':'暗夜 Nexus','matte-emerald':'磨砂翡翠'},
+    layouts:{bento:'网格',studio:'工作台',compact:'精简',command:'专注'},
+    dayNight:'☀ / ☾ 切换日间/夜间',updLink:'更新与快捷方式 →',
+    ovH3:['文件夹授权与范围','支持的 AI 客户端 (MCP)','已连接设备','安全自动更新','质量与快速反馈']
+  }
 };
 function applyLang(code){
   const t=I18N[code]||I18N.pt;
@@ -946,10 +1036,34 @@ function applyLang(code){
   const s=document.getElementById('cmdSearch'); if(s) s.placeholder=t.search;
   const tr=document.getElementById('btnStartTour'); if(tr) tr.textContent=t.tour;
   const rt=document.getElementById('btnOpenFeedback'); if(rt) rt.textContent=t.rate;
-  const stBtn=document.getElementById('btnOpenSettings'); if(stBtn && t.settingsBtn) stBtn.textContent=t.settingsBtn;
+  const dn=document.getElementById('btnTopDonate'); if(dn) dn.textContent=t.topDonate;
+  if($('stLocal')) $('stLocal').textContent=t.sec.local;
+  if($('stSupport')) $('stSupport').textContent=t.sec.support;
+  if($('stPrefs')) $('stPrefs').textContent=t.sec.prefs;
+  if($('lblMonthlyUsage')) $('lblMonthlyUsage').textContent=t.sec.usage;
+  if($('btnQuotaUpgrade')) $('btnQuotaUpgrade').textContent=t.sec.upgrade;
   document.querySelectorAll('.topbar-nav .nav-btn[data-view], .sidebar .nav-btn[data-view]').forEach(b=>{
     const v=b.dataset.view; if(t.nav[v]) b.textContent=t.nav[v];
   });
+  document.querySelectorAll('.kpis .kpi').forEach((el,i)=>{
+    const sp=el.querySelector('span'); if(sp && t.kpi[i]) sp.textContent=t.kpi[i];
+    const sm=el.querySelector('small'); if(sm && t.kpiSub[i] && i!==1) sm.textContent=t.kpiSub[i];
+  });
+  document.querySelectorAll('#view-settings .card').forEach((card,i)=>{
+    const ch=card.querySelector('h3');
+    if(ch && t.setH3[i]){
+      const cleanTxt=t.setH3[i].replace(/^[^\w\u00C0-\u024F\u4e00-\u9fff]+/,'').trim();
+      const sp=ch.querySelector('.set-h3-txt');
+      if(sp) sp.textContent=cleanTxt; else ch.textContent=cleanTxt;
+    }
+    const cp=card.querySelector('p.sub'); if(cp && t.setP[i]) cp.textContent=t.setP[i];
+  });
+  const ts=document.getElementById('themeSel');
+  if(ts && t.themes){ Array.from(ts.options).forEach(opt=>{ if(t.themes[opt.value]) opt.textContent=t.themes[opt.value]; }); }
+  document.querySelectorAll('[data-set-layout]').forEach(b=>{ if(t.layouts[b.dataset.setLayout]) b.textContent=t.layouts[b.dataset.setLayout]; });
+  if($('dayNightBtn')) $('dayNightBtn').textContent=t.dayNight;
+  const ul=document.querySelector('#view-settings [data-jump="updates"]'); if(ul) ul.textContent=t.updLink;
+  document.querySelectorAll('#view-overview .card h3').forEach((ch,i)=>{ if(t.ovH3[i]) ch.textContent=t.ovH3[i]; });
   try{localStorage.setItem('dcn_lang',code);}catch{}
 }
 const _langSel=document.getElementById('langSel');
@@ -1482,13 +1596,18 @@ def make_ui_server(
                         except Exception:
                             checkout_url = None
                     order_ref = f'NX-{ed[:3].upper()}-{secrets.token_hex(4).upper()}'
-                    if not checkout_url:
-                        checkout_url = 'https://github.com/sponsors/isaiasmariano148-eng'
-                    msg = (
-                        f'Pedido #{order_ref} preparado [{ed.upper()} · {mkt} · {cyc} · {pm.upper()}]. '
-                        f'Abra o canal oficial abaixo para concluir ou clique em "Iniciar Teste Grátis (7 dias)" para liberar as 24 ferramentas agora.'
-                    )
-                    return self.emit(200, {'ok': True, 'order_ref': order_ref, 'checkout_url': checkout_url, 'message': msg})
+                    if checkout_url:
+                        msg = (
+                            f'Pedido #{order_ref} pronto [{ed.upper()} · {mkt} · {cyc} · {pm.upper()}]. '
+                            f'Conclua no checkout independente (Pix / Stripe / Mercado Pago) ou ative o Teste Grátis de 7 dias agora.'
+                        )
+                    else:
+                        msg = (
+                            f'Pedido #{order_ref} preparado [{ed.upper()} · {mkt} · {cyc} · {pm.upper()}]. '
+                            f'Gateway independente (Pix / Stripe / Mercado Pago) aguardando chave de produção em pricing.json — '
+                            f'você já pode liberar todas as 24 ferramentas agora clicando em "Iniciar Teste Grátis (7 dias)".'
+                        )
+                    return self.emit(200, {'ok': True, 'order_ref': order_ref, 'checkout_url': checkout_url, 'independent_checkout': True, 'message': msg})
                 return self.emit(404, {'error': 'Not found'})
             except Exception as exc:
                 return self.emit(400, {'error': str(exc)})

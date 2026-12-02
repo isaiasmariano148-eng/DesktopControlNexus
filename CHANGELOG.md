@@ -2,6 +2,11 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.3.5] - 2026-12-02
+### Polimento Final de Interface & Tradução Completa (6 Idiomas)
+- **Zero Duplicação do Botão Apoiar:** mantido exclusivamente **`♥ Apoiar`** no canto superior direito ao lado de **`★ Avaliar`**, removendo as repetições da barra lateral, barra superior e card de Dispositivos.
+- **Tradução Completa em 6 Idiomas (PT / EN / ES / FR / DE / ZH):** KPIs (`Edição Ativa`, `Ferramentas MCP`, `Pastas Autorizadas`, `Auto-Update`), seções de Configurações, nomes dos 4 temas, presets de layout, sidebar, cards principais e botões de topo agora traduzem integralmente ao trocar o idioma.
+
 ## [1.3.4] - 2026-12-01
 ### Polimento de UX & Atualização Sutil
 - **Menu Lateral & Topo Reorganizados:** removido `Configurações` do topo direito; `♥ Apoiar` e `★ Avaliar` lado a lado no topo; `Suporte & Planos` agora expande/recolhe seu submenu na sidebar (sem redirecionar erroneamente para Planos); `⚙️ Configurações` posicionado logo antes de `♥ Apoiar o Projeto` no final do menu.
