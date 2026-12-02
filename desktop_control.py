@@ -723,15 +723,14 @@ def gui_tk() -> None:
 
 
 def _hide_console_window() -> None:
-    """Hide the Windows console window immediately in GUI mode while keeping --mcp stdio intact."""
+    """Hide the Windows console window cleanly in GUI mode without invalidating stdout/stderr handles."""
     if os.name != 'nt':
         return
     try:
         import ctypes
         hwnd = ctypes.windll.kernel32.GetConsoleWindow()
         if hwnd:
-            ctypes.windll.user32.ShowWindow(hwnd, 0)  # SW_HIDE
-            ctypes.windll.kernel32.FreeConsole()
+            ctypes.windll.user32.ShowWindow(hwnd, 0)  # SW_HIDE (never call FreeConsole, which causes WinError 6 on print!)
     except Exception:
         pass
 

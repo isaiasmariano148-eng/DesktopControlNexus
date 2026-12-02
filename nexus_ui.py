@@ -1214,8 +1214,18 @@ def make_ui_server(
 
 def launch_dashboard(**kwargs) -> None:
     server, url, _ = make_ui_server(**kwargs)
-    print('Desktop Control Nexus: painel local iniciado. Feche esta janela para encerrar.', flush=True)
-    webbrowser.open(url)
+    opened = False
+    if os.name == 'nt':
+        try:
+            os.startfile(url)  # type: ignore[attr-defined]
+            opened = True
+        except Exception:
+            opened = False
+    if not opened:
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
     try:
         server.serve_forever()
     except KeyboardInterrupt:

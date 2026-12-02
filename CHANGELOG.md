@@ -2,6 +2,10 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.3.2] - 2026-12-01
+### Correção Crítica
+- **Corrigido fechamento imediato ao dar duplo clique no `.exe`:** removido `FreeConsole()` (que invalidava `stdout` no Windows antes de abrir o navegador) e adicionado `os.startfile(url)` como abertura nativa garantida do painel no navegador padrão.
+
 ## [1.3.1] - 2026-12-01
 ### Corrigido e Melhorado
 - **Auto-Update 100% Automático Real ao Abrir Online:** com o switch ON (verde), o aplicativo verifica automaticamente novas releases em segundo plano, valida `SHA-256` + `--self-check`, guarda `.previous.exe` (rollback), substitui o executável e **reabre automaticamente já na nova versão** sem exigir download manual.
