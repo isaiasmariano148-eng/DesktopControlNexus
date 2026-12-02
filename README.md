@@ -5,22 +5,27 @@
 <h1 align="center">Desktop Control Nexus</h1>
 
 <p align="center">
-  <strong>Nexus IA by BeFree</strong> · Desenvolvido por <strong>Isaías Mariano</strong> · Windows Nativo · <strong>v1.3.0</strong> · Zero Telemetria
+  <strong>Nexus IA by BeFree</strong> · Desenvolvido por <strong>Isaías Mariano</strong> · Windows Nativo · <strong>v1.3.2</strong> · Zero Telemetria · <strong>6 Idiomas (PT/EN/ES/FR/DE/ZH)</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases"><img src="https://img.shields.io/badge/Download-Windows_.exe_%2F_.mcpb-0f766e?style=for-the-badge" alt="Download"></a>
   <a href="#programa-educacional-universidades-públicas--professores"><img src="https://img.shields.io/badge/Estudantes_%26_Professores-Pro_Grátis-2563eb?style=for-the-badge" alt="Educação Pro Grátis"></a>
   <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.isaiasmariano148-eng/desktop-control-nexus"><img src="https://img.shields.io/badge/MCP_Registry-Oficial-111827?style=for-the-badge" alt="Official MCP Registry"></a>
+  <img src="https://img.shields.io/badge/Languages-PT_|_EN_|_ES_|_FR_|_DE_|_ZH-7c3aed?style=for-the-badge" alt="6 Languages">
 </p>
 
 <p align="center">
-  <em>Conector MCP nativo para Windows com paridade total ao Desktop Commander — <strong>zero telemetria</strong>, edição cirúrgica com trava <code>SHA-256</code>, terminal PowerShell UTF-8 protegido, atualizações automáticas verificadas e <strong>Plano Pro gratuito para estudantes e professores de universidades públicas</strong>.</em>
+  <em>Conector MCP nativo para Windows com paridade total ao Desktop Commander — <strong>zero telemetria</strong>, edição cirúrgica com trava <code>SHA-256</code>, terminal PowerShell UTF-8 protegido, atualizações automáticas verificadas, interface em <strong>6 idiomas</strong> e <strong>Plano Pro gratuito para estudantes e professores de universidades públicas</strong>.</em>
 </p>
 
 ---
 
-## Demonstração da Interface
+## Execução Real Comprovada no Antigravity + Demonstração da Interface
+
+<p align="center">
+  <img src="assets/dcn-live-proof-annotated.png" width="760" alt="Desktop Control Nexus v1.3.2 — Prova ao vivo no Antigravity MCP com 6 idiomas e recibos SHA-256">
+</p>
 
 <p align="center">
   <img src="docs/media/demo-walkthrough.gif" width="760" alt="Desktop Control Nexus — Demonstração da interface, 4 temas e 24 ferramentas MCP">

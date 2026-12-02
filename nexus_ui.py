@@ -248,6 +248,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <option value="nexus-midnight">Noite Nexus</option>
       <option value="matte-emerald">Fosco Esmeralda</option>
     </select>
+    <select id="langSel" class="btn" title="Idioma / Language" aria-label="Selecionar idioma">
+      <option value="pt">🌐 PT-BR</option>
+      <option value="en">🌐 English</option>
+      <option value="es">🌐 Español</option>
+      <option value="fr">🌐 Français</option>
+      <option value="de">🌐 Deutsch</option>
+      <option value="zh">🌐 中文</option>
+    </select>
     <button id="btnStartTour" class="btn" title="Iniciar tour guiado passo a passo">🧭 Tour</button>
     <button id="btnOpenFeedback" class="btn" title="Avaliar aplicativo e enviar comentários">★ Avaliar</button>
     <button id="dayNightBtn" class="btn" title="Alternar Dia / Noite">☀ / ☾</button>
@@ -798,6 +806,37 @@ if(_btnDon){
     const cp=document.getElementById('btnCopyDonSum');
     if(cp) cp.addEventListener('click',()=>{ navigator.clipboard?.writeText('Apoio Nexus IA by BeFree | '+modeLbl+' | R$ '+val.toFixed(2)); cp.textContent='Copiado ✓'; });
   });
+}
+
+// Multi-language UI switcher (PT-BR / EN / ES / FR / DE / ZH)
+const I18N={
+  pt:{kicker:'ZERO TELEMETRIA · WINDOWS NATIVO · MCP',h2:'Controle preciso para suas IAs, no seu ritmo.',p:'24 ferramentas MCP com edição cirúrgica SHA-256, PowerShell UTF-8 seguro, atualizações automáticas verificadas e relato sanitizado direto para o Nexus.',search:'Filtrar ferramentas MCP ou ações rápidas (ex: edit_block, process, search, report)...',nav:{overview:'Painel',tools:'24 Ferramentas',education:'Educação & Equipe',updates:'Novidades',help:'Ajuda',support:'Suporte',plans:'Planos',donate:'♥ Apoiar'},tour:'🧭 Tour',rate:'★ Avaliar'},
+  en:{kicker:'ZERO TELEMETRY · NATIVE WINDOWS · MCP',h2:'Precision desktop control for your AIs, at your pace.',p:'24 native MCP tools with SHA-256 surgical file edits, safe UTF-8 PowerShell, verified auto-updates, and privacy-sanitized issue reporting.',search:'Filter MCP tools or quick actions (e.g. edit_block, process, search, report)...',nav:{overview:'Dashboard',tools:'24 Tools',education:'Education & Team',updates:'Updates',help:'Help Center',support:'Support',plans:'Plans',donate:'♥ Support'},tour:'🧭 Tour',rate:'★ Rate'},
+  es:{kicker:'CERO TELEMETRÍA · WINDOWS NATIVO · MCP',h2:'Control preciso para tus IAs, a tu ritmo.',p:'24 herramientas MCP con edición quirúrgica SHA-256, PowerShell UTF-8 seguro, actualizaciones automáticas verificadas y soporte sanitizado.',search:'Filtrar herramientas MCP o acciones rápidas (ej: edit_block, process, search)...',nav:{overview:'Panel',tools:'24 Herramientas',education:'Educación y Equipo',updates:'Novedades',help:'Ayuda',support:'Soporte',plans:'Planes',donate:'♥ Apoyar'},tour:'🧭 Tour',rate:'★ Evaluar'},
+  fr:{kicker:'ZÉRO TÉLÉMÉTRIE · WINDOWS NATIF · MCP',h2:'Contrôle précis pour vos IAs, à votre rythme.',p:'24 outils MCP natifs avec édition chirurgicale SHA-256, PowerShell UTF-8 sécurisé, mises à jour automatiques vérifiées et support privé.',search:'Filtrer les outils MCP ou actions rapides (ex: edit_block, process, search)...',nav:{overview:'Tableau',tools:'24 Outils',education:'Éducation & Équipe',updates:'Nouveautés',help:'Aide',support:'Support',plans:'Offres',donate:'♥ Soutenir'},tour:'🧭 Visite',rate:'★ Noter'},
+  de:{kicker:'NULL TELEMETRIE · NATIVES WINDOWS · MCP',h2:'Präzise Steuerung für Ihre KIs, in Ihrem Tempo.',p:'24 native MCP-Tools mit SHA-256-Dateibearbeitung, sicherem UTF-8-PowerShell, verifizierten Auto-Updates und datenschutzfreundlichem Support.',search:'MCP-Tools oder Schnellaktionen filtern (z. B. edit_block, process, search)...',nav:{overview:'Übersicht',tools:'24 Tools',education:'Bildung & Team',updates:'Neuigkeiten',help:'Hilfe',support:'Support',plans:'Tarife',donate:'♥ Unterstützen'},tour:'🧭 Tour',rate:'★ Bewerten'},
+  zh:{kicker:'零遥测 · 原生 WINDOWS · MCP',h2:'按你的节奏，精准掌控所有 AI 助手。',p:'内置 24 个原生 MCP 工具，支持 SHA-256 精确编辑、安全 UTF-8 PowerShell、签名自动更新与隐私脱敏反馈。',search:'筛选 MCP 工具或快捷操作（如 edit_block, process, search）...',nav:{overview:'主面板',tools:'24 个工具',education:'教育与团队',updates:'更新日志',help:'帮助中心',support:'反馈支持',plans:'方案与价格',donate:'♥ 支持项目'},tour:'🧭 引导',rate:'★ 评分'}
+};
+function applyLang(code){
+  const t=I18N[code]||I18N.pt;
+  document.documentElement.lang=code;
+  const k=document.querySelector('.hero-kicker'); if(k) k.textContent=t.kicker;
+  const h=document.querySelector('.hero h2'); if(h) h.textContent=t.h2;
+  const p=document.querySelector('.hero p'); if(p) p.textContent=t.p;
+  const s=document.getElementById('cmdSearch'); if(s) s.placeholder=t.search;
+  const tr=document.getElementById('btnStartTour'); if(tr) tr.textContent=t.tour;
+  const rt=document.getElementById('btnOpenFeedback'); if(rt) rt.textContent=t.rate;
+  document.querySelectorAll('.topbar-nav .nav-btn[data-view], .sidebar .nav-btn[data-view]').forEach(b=>{
+    const v=b.dataset.view; if(t.nav[v]) b.textContent=t.nav[v];
+  });
+  try{localStorage.setItem('dcn_lang',code);}catch{}
+}
+const _langSel=document.getElementById('langSel');
+if(_langSel){
+  const savedLang=(()=>{try{return localStorage.getItem('dcn_lang')||'pt';}catch{return 'pt';}})();
+  _langSel.value=I18N[savedLang]?savedLang:'pt';
+  applyLang(_langSel.value);
+  _langSel.addEventListener('change',()=>applyLang(_langSel.value));
 }
 document.querySelectorAll('[data-market]').forEach(b=>b.addEventListener('click',()=>{market=b.dataset.market;renderPlans()}));
 $('toolFilter').addEventListener('input',()=>renderTools($('toolFilter').value));
