@@ -499,23 +499,36 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <section id="view-donate" class="view hidden">
         <div class="card">
           <h3>♥ Apoiar o Projeto Nexus IA by BeFree</h3>
-          <p class="sub">Seu apoio voluntário ajuda a manter o <strong>Desktop Control Nexus</strong> com zero telemetria, código seguro e <strong>Plano Pro 100% gratuito para estudantes e professores de universidades públicas</strong>.</p>
-          <div class="donate-grid">
+          <p class="sub">Seu apoio financeiro voluntário ajuda a manter o <strong>Desktop Control Nexus</strong> com zero telemetria, atualizações contínuas e <strong>Plano Pro 100% gratuito para estudantes e professores de universidades públicas</strong>.</p>
+
+          <div class="donate-grid" style="grid-template-columns:1.35fr .65fr">
             <div class="donate-card">
-              <strong>⚡ Apoio Único (Pix / Valor Livre)</strong>
-              <p class="sub">Contribuição pontual sem recorrência (ex.: R$ 10, R$ 25, R$ 50 ou qualquer valor).</p>
-              <div class="note">Canal oficial de apoio Pix/cartão publicado na página oficial do projeto no GitHub (nunca transfira para terceiros fora do link oficial).</div>
+              <strong>💳 Apoio Financeiro (Escolha a modalidade e o valor)</strong>
+              <p class="sub" style="margin:4px 0 8px">Selecione se deseja fazer um apoio único no Pix ou um apoio fixo mensal:</p>
+              <div class="row" style="gap:8px;margin-bottom:10px">
+                <button type="button" class="btn primary" data-donate-mode="pix_unico" id="btnDonPix">⚡ Apoio Único (Pix)</button>
+                <button type="button" class="btn" data-donate-mode="mensal_fixo" id="btnDonMensal">🔁 Apoio Fixo Mensal</button>
+              </div>
+              <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">
+                <button type="button" class="btn" data-donate-amt="10">R$ 10</button>
+                <button type="button" class="btn primary" data-donate-amt="20">R$ 20</button>
+                <button type="button" class="btn" data-donate-amt="30">R$ 30</button>
+                <button type="button" class="btn" data-donate-amt="50">R$ 50</button>
+                <button type="button" class="btn" data-donate-amt="100">R$ 100</button>
+              </div>
+              <div class="row" style="gap:8px;align-items:center;margin-bottom:10px">
+                <input id="donCustomAmt" class="field" type="number" min="5" step="1" placeholder="Outro valor livre (ex.: 15, 75, 200)" style="margin:0;flex:1" />
+                <button type="button" class="btn primary" id="btnDonContinue">Continuar Apoio →</button>
+              </div>
+              <div id="donCheckoutBox" class="note" style="display:none;padding:12px;border:1px solid rgba(56,189,248,.45);border-radius:10px"></div>
             </div>
+
             <div class="donate-card">
-              <strong>🔁 Apoio Mensal Fixo</strong>
-              <p class="sub">Incentivo recorrente mensal (ex.: R$ 9,90/mês ou R$ 19,90/mês) para financiar servidores de teste, melhorias contínuas e bolsas educacionais.</p>
-              <div class="note">Sem fidelidade — você cancela quando quiser.</div>
-            </div>
-            <div class="donate-card">
-              <strong>🌍 GitHub Sponsors &amp; Cartão</strong>
-              <p class="sub">Apoie globalmente em BRL, USD ou EUR ou dê uma estrela ⭐ no repositório oficial para ajudar outros desenvolvedores a conhecerem o projeto.</p>
+              <strong>🤝 Colaboração Técnica (Não Financeira · GitHub)</strong>
+              <p class="sub">Quer ajudar tecnicamente sem doar dinheiro? Dê uma estrela ⭐, relate melhorias ou envie sugestões no repositório oficial.</p>
+              <div class="note" style="margin:8px 0">Segurança: ninguém consegue alterar o código do projeto sem revisão e aprovação expressa do criador (Isaías Mariano).</div>
               <div class="row" style="margin-top:8px">
-                <a class="btn primary" href="https://github.com/isaiasmariano148-eng/DesktopControlNexus" target="_blank" rel="noopener" style="text-decoration:none">Abrir página oficial de apoio →</a>
+                <a class="btn" href="https://github.com/isaiasmariano148-eng/DesktopControlNexus" target="_blank" rel="noopener" style="text-decoration:none">Abrir repositório GitHub →</a>
               </div>
             </div>
           </div>
@@ -758,6 +771,34 @@ $('dayNightBtn').addEventListener('click',()=>{
 });
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.jump)));
+let _donMode='pix_unico', _donAmt=20;
+document.querySelectorAll('[data-donate-mode]').forEach(b=>b.addEventListener('click',()=>{
+  _donMode=b.dataset.donateMode;
+  document.querySelectorAll('[data-donate-mode]').forEach(x=>x.classList.toggle('primary',x===b));
+}));
+document.querySelectorAll('[data-donate-amt]').forEach(b=>b.addEventListener('click',()=>{
+  _donAmt=Number(b.dataset.donateAmt)||20;
+  const inp=document.getElementById('donCustomAmt'); if(inp) inp.value='';
+  document.querySelectorAll('[data-donate-amt]').forEach(x=>x.classList.toggle('primary',x===b));
+}));
+const _btnDon=document.getElementById('btnDonContinue');
+if(_btnDon){
+  _btnDon.addEventListener('click',()=>{
+    const custom=Number((document.getElementById('donCustomAmt')||{}).value||0);
+    const val=custom>=5?custom:_donAmt;
+    const modeLbl=_donMode==='mensal_fixo'?'Apoio Fixo Mensal (sem fidelidade, cancele quando quiser)':'Apoio Único via Pix';
+    const box=document.getElementById('donCheckoutBox');
+    if(!box) return;
+    box.style.display='block';
+    box.innerHTML='<strong>Resumo do seu apoio:</strong> '+modeLbl+' — <strong>R$ '+val.toFixed(2).replace('.',',')+'</strong><br/>'
+      +'<span style="opacity:.85">Canal oficial verificado Nexus IA by BeFree (Isaías Mariano). Nunca transfira fora do link oficial do projeto.</span>'
+      +'<div class="row" style="margin-top:8px;gap:8px">'
+      +'<a class="btn primary" href="https://github.com/sponsors/isaiasmariano148-eng" target="_blank" rel="noopener" style="text-decoration:none">Prosseguir para pagamento oficial →</a>'
+      +'<button type="button" class="btn" id="btnCopyDonSum">Copiar resumo</button></div>';
+    const cp=document.getElementById('btnCopyDonSum');
+    if(cp) cp.addEventListener('click',()=>{ navigator.clipboard?.writeText('Apoio Nexus IA by BeFree | '+modeLbl+' | R$ '+val.toFixed(2)); cp.textContent='Copiado ✓'; });
+  });
+}
 document.querySelectorAll('[data-market]').forEach(b=>b.addEventListener('click',()=>{market=b.dataset.market;renderPlans()}));
 $('toolFilter').addEventListener('input',()=>renderTools($('toolFilter').value));
 $('cmdSearch').addEventListener('input',()=>{showView('tools');$('toolFilter').value=$('cmdSearch').value;renderTools($('cmdSearch').value)});
