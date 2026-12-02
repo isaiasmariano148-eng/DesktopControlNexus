@@ -792,21 +792,29 @@ async function copyMcpJson(){
 }
 $('btnCopyMcpJson').addEventListener('click',copyMcpJson);
 if($('btnCopyMcpJson2')) $('btnCopyMcpJson2').addEventListener('click',copyMcpJson);
-async function runCheck(){
-  $('updateNote').textContent='Verificando releases oficiais em 2 camadas com SHA-256…';
+async function runCheck(isAutoBg=false){
+  if(!isAutoBg) $('updateNote').textContent='Verificando releases oficiais em 2 camadas com SHA-256…';
   try{
-    const r=await api('check-update',{force:true});
+    const autoOn=(currentState?.status?.auto_update?.enabled!==false);
+    const r=await api('check-update',{force:!isAutoBg,auto_apply:autoOn});
+    if(r.auto_applying){
+      $('updateNote').className='note ok';
+      $('updateNote').textContent='🔄 Atualização automática em andamento para v'+r.release.version+' (SHA-256 + --self-check verificados). O aplicativo será reaberto em 2 segundos…';
+      return;
+    }
     if(r.update_available){
       const relDate=r.release.published_at?(' ('+new Date(r.release.published_at).toLocaleDateString('pt-BR')+')'):'';
       const msg='Nova versão v'+r.release.version+relDate+' pronta para instalar!\n'+(r.release.changelog||'').slice(0,500);
       $('updateNote').className='note ok';$('updateNote').textContent=msg;$('whatsNewBox').textContent=msg;
       $('btnInstallUpdate').classList.remove('hidden');
       $('btnInstallUpdate').textContent='⬇ Instalar atualização agora (v'+r.release.version+')';
-    }else{$('updateNote').className='note ok';$('updateNote').textContent='Você já está na versão mais recente (v__VERSION__).'}
+    }else if(!isAutoBg){
+      $('updateNote').className='note ok';$('updateNote').textContent='Você já está na versão mais recente (v__VERSION__).';
+    }
     refresh();
-  }catch(e){$('updateNote').className='note err';$('updateNote').textContent=e.message}
+  }catch(e){if(!isAutoBg){$('updateNote').className='note err';$('updateNote').textContent=e.message}}
 }
-$('btnCheckUpdate').addEventListener('click',runCheck);
+$('btnCheckUpdate').addEventListener('click',()=>runCheck(false));
 $('btnInstallUpdate').addEventListener('click',async()=>{
   try{
     $('updateNote').className='note ok';
@@ -952,7 +960,12 @@ $('btnClsAnn').addEventListener('click',async()=>{
 
 try{applyPrefs(localStorage.getItem('dcn_theme')||'matte-dark',localStorage.getItem('dcn_layout')||'bento')}catch(e){applyPrefs('matte-dark','bento')}
 renderPlans();
-refresh();
+refresh().then(()=>{
+  if(currentState?.status?.auto_update?.enabled!==false && !window.__dcnBgChecked){
+    window.__dcnBgChecked=true;
+    setTimeout(()=>runCheck(true),1800);
+  }
+});
 </script>
 </body>
 </html>
@@ -1090,8 +1103,17 @@ def make_ui_server(
                     return self.emit(200, {'ok': True})
                 if p == prefix + 'api/check-update':
                     upd = AutoUpdater(app_dir, VERSION)
-                    target = Path(sys.executable) if getattr(sys, 'frozen', False) else None
-                    return self.emit(200, upd.check_and_stage_if_due(force=True, apply_to=None))
+                    res = upd.check_and_stage_if_due(force=bool(d.get('force', True)), apply_to=None)
+                    should_auto = bool(d.get('auto_apply', False)) and bool(upd.load_state().get('auto_update_enabled', True))
+                    if should_auto and res.get('update_available') and getattr(sys, 'frozen', False):
+                        swap = upd.schedule_live_swap_and_relaunch(Path(sys.executable), relaunch=True)
+                        res['auto_applying'] = True
+                        res['applied'] = swap
+                        self.emit(200, res)
+                        import threading as _th
+                        _th.Timer(0.5, lambda: os._exit(0)).start()
+                        return
+                    return self.emit(200, res)
                 if p == prefix + 'api/apply-update':
                     upd = AutoUpdater(app_dir, VERSION)
                     target = Path(sys.executable) if getattr(sys, 'frozen', False) else (app_dir / 'DesktopControlNexus.exe')

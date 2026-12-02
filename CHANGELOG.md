@@ -2,6 +2,11 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.3.1] - 2026-12-01
+### Corrigido e Melhorado
+- **Auto-Update 100% Automático Real ao Abrir Online:** com o switch ON (verde), o aplicativo verifica automaticamente novas releases em segundo plano, valida `SHA-256` + `--self-check`, guarda `.previous.exe` (rollback), substitui o executável e **reabre automaticamente já na nova versão** sem exigir download manual.
+- **Modo Manual (Switch OFF):** exibe alerta amarelo ⚠️ e botão direto **"⬇ Instalar atualização agora (vX.Y.Z)"** para instalar com 1 clique quando o usuário escolher.
+
 ## [1.3.0] - 2026-12-01
 ### Adicionado e Melhorado
 - **Lista Visual "Onde você utiliza (IAs & Clientes MCP)":** ícones dedicados por cliente (Antigravity, Claude Desktop, ChatGPT/Codex, Copilot, VS Code, Cursor/Windsurf) deixando explícito que qualquer cliente MCP usa o mesmo conector local `desktop-control-nexus`.
