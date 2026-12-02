@@ -5,7 +5,7 @@
 <h1 align="center">Desktop Control Nexus</h1>
 
 <p align="center">
-  <strong>Nexus IA by BeFree</strong> · Desenvolvido por <strong>Isaías Mariano</strong> · Windows Nativo · <strong>v1.2.0</strong> · Zero Telemetria
+  <strong>Nexus IA by BeFree</strong> · Desenvolvido por <strong>Isaías Mariano</strong> · Windows Nativo · <strong>v1.3.0</strong> · Zero Telemetria
 </p>
 
 <p align="center">
@@ -31,11 +31,12 @@
 <br />
 <table>
   <tr>
-    <td align="center"><img src="docs/media/ui-matte-dark.png" width="420" alt="Tema Matte Dark"><br /><sub><b>Matte Dark</b> — Painel de controle e auditoria local</sub></td>
-    <td align="center"><img src="docs/media/ui-daylight.png" width="420" alt="Tema Daylight"><br /><sub><b>Daylight</b> — Modo claro de alto contraste</sub></td>
+    <td align="center"><img src="docs/media/ui-matte-dark.png" width="420" alt="Tema Matte Dark v1.3.0"><br /><sub><b>Matte Dark (v1.3.0)</b> — Dispositivos, Uso Mensal e Conexões MCP</sub></td>
+    <td align="center"><img src="docs/media/ui-education.png" width="420" alt="Programa Nexus Education"><br /><sub><b>Educação &amp; Turmas</b> — Selo Estudante Verificado + Painel Professor</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/media/ui-tools-24.png" width="640" alt="Catálogo de 24 ferramentas MCP"><br /><sub><b>Catálogo MCP</b> — 14 ferramentas Free + 10 ferramentas de escrita/processos (24 no total)</sub></td>
+    <td align="center"><img src="docs/media/ui-daylight.png" width="420" alt="Tema Daylight v1.3.0"><br /><sub><b>Daylight</b> — Modo claro de alto contraste</sub></td>
+    <td align="center"><img src="docs/media/ui-tools-24.png" width="420" alt="Catálogo de 24 ferramentas MCP"><br /><sub><b>Catálogo MCP</b> — 14 ferramentas Free + 10 Pro/Edu/Ultra/Business</sub></td>
   </tr>
 </table>
 </details>
