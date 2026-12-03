@@ -42,8 +42,10 @@ from typing import Any
 from nexus_entitlement import (
     ALL_TOOLS,
     COMMERCIAL_PLANS,
+    ELEVATED_EDITIONS,
     EntitlementDenied,
     FREE_TOOLS,
+    GUI_REMOTE_TOOLS,
     PolicyContext,
     QuotaStore,
     WRITE_AND_EXEC_TOOLS,
@@ -51,9 +53,21 @@ from nexus_entitlement import (
     resolve_policy,
 )
 from nexus_diagnostics import VALID_CATEGORIES, build_github_issue_url, build_sanitized_report, save_local_report
+from nexus_gui_control import (
+    GuiDenied,
+    capture_screen as gui_capture_screen,
+    focus_window as gui_focus_window,
+    keyboard_hotkey as gui_keyboard_hotkey,
+    keyboard_type as gui_keyboard_type,
+    list_windows as gui_list_windows,
+    mouse_click as gui_mouse_click,
+    mouse_move as gui_mouse_move,
+    mouse_scroll as gui_mouse_scroll,
+    open_url as gui_open_url,
+)
 from nexus_updater import AutoUpdater
 
-VERSION = '1.3.6'
+VERSION = '1.4.0'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
@@ -596,6 +610,9 @@ class NexusRemoteCore:
             else:
                 if not ctx.write_allowed:
                     raise CoreDenied('Write/edit access requires Owner Full, Pro, or Business authorization')
+        if tool_name in GUI_REMOTE_TOOLS:
+            if not ctx.screen_allowed:
+                raise CoreDenied('Screen, mouse, keyboard, and window remote control requires Owner Full, Pro, Ultra, or Business authorization with screen scope')
         quota_info = self._quota_store().consume(ctx.account_id, ctx.monthly_limit, units=1)
         if not quota_info['allowed']:
             raise CoreDenied(
@@ -1712,6 +1729,129 @@ class NexusRemoteCore:
                         'additionalProperties': False,
                     },
                 },
+                {
+                    'name': 'nexus_screen_capture',
+                    'description': 'Capture a lossless PNG screenshot of the Windows desktop (or a region) and save it inside an authorized root.',
+                    'inputSchema': {
+                        'type': 'object',
+                        'properties': {
+                            'save_path': {'type': 'string', 'maxLength': 500},
+                            'region': {
+                                'type': 'object',
+                                'properties': {
+                                    'x': {'type': 'integer', 'minimum': 0},
+                                    'y': {'type': 'integer', 'minimum': 0},
+                                    'width': {'type': 'integer', 'minimum': 1},
+                                    'height': {'type': 'integer', 'minimum': 1},
+                                },
+                                'required': ['x', 'y', 'width', 'height'],
+                                'additionalProperties': False,
+                            },
+                            'include_base64': {'type': 'boolean'},
+                        },
+                        'additionalProperties': False,
+                    },
+                    'annotations': {'readOnlyHint': True},
+                },
+                {
+                    'name': 'nexus_mouse_move',
+                    'description': 'Move the Windows desktop mouse cursor to exact screen coordinates (x, y).',
+                    'inputSchema': {
+                        'type': 'object',
+                        'properties': {
+                            'x': {'type': 'integer', 'minimum': 0},
+                            'y': {'type': 'integer', 'minimum': 0},
+                        },
+                        'required': ['x', 'y'],
+                        'additionalProperties': False,
+                    },
+                },
+                {
+                    'name': 'nexus_mouse_click',
+                    'description': 'Click the Windows desktop mouse at coordinates (x, y) with left, right, or middle button (1..3 clicks).',
+                    'inputSchema': {
+                        'type': 'object',
+                        'properties': {
+                            'x': {'type': 'integer', 'minimum': 0},
+                            'y': {'type': 'integer', 'minimum': 0},
+                            'button': {'type': 'string', 'enum': ['left', 'right', 'middle']},
+                            'clicks': {'type': 'integer', 'minimum': 1, 'maximum': 3},
+                        },
+                        'required': ['x', 'y'],
+                        'additionalProperties': False,
+                    },
+                },
+                {
+                    'name': 'nexus_mouse_scroll',
+                    'description': 'Scroll the mouse wheel vertically (positive = up, negative = down, 120 = 1 notch).',
+                    'inputSchema': {
+                        'type': 'object',
+                        'properties': {
+                            'delta': {'type': 'integer', 'minimum': -2400, 'maximum': 2400},
+                            'x': {'type': 'integer', 'minimum': 0},
+                            'y': {'type': 'integer', 'minimum': 0},
+                        },
+                        'required': ['delta'],
+                        'additionalProperties': False,
+                    },
+                },
+                {
+                    'name': 'nexus_keyboard_type',
+                    'description': 'Type Unicode text (including accented characters) into the focused Windows application.',
+                    'inputSchema': {
+                        'type': 'object',
+                        'properties': {'text': {'type': 'string', 'minLength': 1, 'maxLength': 2000}},
+                        'required': ['text'],
+                        'additionalProperties': False,
+                    },
+                },
+                {
+                    'name': 'nexus_keyboard_hotkey',
+                    'description': 'Press a keyboard shortcut combination (e.g. ["ctrl", "c"], ["alt", "tab"], ["enter"]).',
+                    'inputSchema': {
+                        'type': 'object',
+                        'properties': {
+                            'keys': {'type': 'array', 'items': {'type': 'string', 'maxLength': 20}, 'minItems': 1, 'maxItems': 5},
+                        },
+                        'required': ['keys'],
+                        'additionalProperties': False,
+                    },
+                },
+                {
+                    'name': 'nexus_list_windows',
+                    'description': 'List visible top-level Windows desktop windows with handle (hwnd), title, and screen rectangle.',
+                    'inputSchema': {
+                        'type': 'object',
+                        'properties': {
+                            'filter_title': {'type': 'string', 'maxLength': 100},
+                            'limit': {'type': 'integer', 'minimum': 1, 'maximum': 100},
+                        },
+                        'additionalProperties': False,
+                    },
+                    'annotations': {'readOnlyHint': True},
+                },
+                {
+                    'name': 'nexus_focus_window',
+                    'description': 'Restore and bring a visible desktop window to the foreground by partial title or hwnd.',
+                    'inputSchema': {
+                        'type': 'object',
+                        'properties': {
+                            'title_contains': {'type': 'string', 'maxLength': 100},
+                            'hwnd': {'type': 'integer', 'minimum': 1},
+                        },
+                        'additionalProperties': False,
+                    },
+                },
+                {
+                    'name': 'nexus_open_url',
+                    'description': 'Safely open an http:// or https:// URL in the default desktop web browser.',
+                    'inputSchema': {
+                        'type': 'object',
+                        'properties': {'url': {'type': 'string', 'minLength': 8, 'maxLength': 2000}},
+                        'required': ['url'],
+                        'additionalProperties': False,
+                    },
+                },
             ])
         return schemas
 
@@ -1874,6 +2014,30 @@ class NexusRemoteCore:
             elif name == 'nexus_force_terminate':
                 sess = self.processes.get(args['session_id'])
                 res = sess.terminate()
+            elif name == 'nexus_screen_capture':
+                save_rel = args.get('save_path')
+                dest: Path | None = None
+                if save_rel:
+                    _, dest = resolve_authorized_path(ctx, save_rel, must_exist=False)
+                else:
+                    dest = ctx.roots[0] / f'nexus_screen_{int(time.time())}.png'
+                res = gui_capture_screen(dest, region=args.get('region'), include_base64=bool(args.get('include_base64', False)))
+            elif name == 'nexus_mouse_move':
+                res = gui_mouse_move(args['x'], args['y'])
+            elif name == 'nexus_mouse_click':
+                res = gui_mouse_click(args['x'], args['y'], button=args.get('button', 'left'), clicks=args.get('clicks', 1))
+            elif name == 'nexus_mouse_scroll':
+                res = gui_mouse_scroll(args['delta'], x=args.get('x'), y=args.get('y'))
+            elif name == 'nexus_keyboard_type':
+                res = gui_keyboard_type(args['text'])
+            elif name == 'nexus_keyboard_hotkey':
+                res = gui_keyboard_hotkey(args['keys'])
+            elif name == 'nexus_list_windows':
+                res = gui_list_windows(filter_title=args.get('filter_title', ''), limit=args.get('limit', 40))
+            elif name == 'nexus_focus_window':
+                res = gui_focus_window(title_contains=args.get('title_contains', ''), hwnd=args.get('hwnd'))
+            elif name == 'nexus_open_url':
+                res = gui_open_url(args['url'])
             else:
                 raise CoreDenied(f'Unknown tool: {name}')
 
@@ -1892,7 +2056,7 @@ class NexusRemoteCore:
             res['audit_receipt'] = receipt[:16]
             return res, False
 
-        except (EntitlementDenied, CoreDenied, KeyError, TypeError, ValueError, OSError) as exc:
+        except (EntitlementDenied, CoreDenied, GuiDenied, KeyError, TypeError, ValueError, OSError) as exc:
             receipt = self.audit.record(
                 tool=name,
                 edition=edition,
@@ -1934,7 +2098,7 @@ class NexusRemoteCore:
         if method == 'tools/list':
             try:
                 ctx = self._resolve(touch_rolling=False)
-                include_pro = ctx.edition in ('owner_full', 'pro', 'business')
+                include_pro = ctx.edition in ELEVATED_EDITIONS
             except EntitlementDenied:
                 include_pro = False
             return result({'tools': self.tool_schemas(include_pro=include_pro)})

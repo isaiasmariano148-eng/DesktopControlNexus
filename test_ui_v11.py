@@ -94,10 +94,10 @@ class NexusUITests(unittest.TestCase):
             pg.locator('#dayNightBtn').click()
             self.assertEqual(pg.evaluate('document.documentElement.dataset.theme'), 'matte-dark')
 
-            # Verify 24 tools rendered in catalog view
+            # Verify 33 tools rendered in catalog view
             pg.locator('.topbar-nav [data-view="tools"]').click()
             pg.wait_for_timeout(100)
-            self.assertEqual(pg.locator('.tool-item').count(), 24)
+            self.assertEqual(pg.locator('.tool-item').count(), 33)
 
             # Verify Education view (Student verified badge + Teacher classroom + Announcement)
             pg.locator('.topbar-nav [data-view="education"]').click()
@@ -185,7 +185,7 @@ class NexusUITests(unittest.TestCase):
             pg.locator('#btnTopDonate').click()
             pg.wait_for_timeout(80)
             pg.locator('#btnDonContinue').click()
-            pg.wait_for_timeout(100)
+            pg.wait_for_function("() => document.querySelector('#donCheckoutBox')?.innerText?.includes('Pix Direto')", timeout=5000)
             self.assertIn('Pix Direto', pg.locator('#donCheckoutBox').inner_text())
 
             # Verify Plans are clickable & Checkout/Trial modal works end-to-end

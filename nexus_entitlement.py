@@ -114,7 +114,19 @@ WRITE_AND_EXEC_TOOLS = frozenset((
     'nexus_force_terminate',
 ))
 
-ALL_TOOLS = FREE_TOOLS | WRITE_AND_EXEC_TOOLS
+GUI_REMOTE_TOOLS = frozenset((
+    'nexus_screen_capture',
+    'nexus_mouse_move',
+    'nexus_mouse_click',
+    'nexus_mouse_scroll',
+    'nexus_keyboard_type',
+    'nexus_keyboard_hotkey',
+    'nexus_list_windows',
+    'nexus_focus_window',
+    'nexus_open_url',
+))
+
+ALL_TOOLS = FREE_TOOLS | WRITE_AND_EXEC_TOOLS | GUI_REMOTE_TOOLS
 
 COMMERCIAL_PLANS: dict[str, dict[str, Any]] = {
     'local_free': {
@@ -1015,9 +1027,10 @@ def grant_owner_policy(
     valid_scopes = sorted(set(scopes or ['read', 'write', 'exec', 'screen']))
     if any(s not in ('read', 'write', 'exec', 'screen') for s in valid_scopes):
         raise EntitlementDenied('Invalid owner scopes')
-    if not 1 <= int(rolling_daily_hours) <= 168:
-        raise EntitlementDenied('rolling_daily_hours must be 1..168')
+    if not 0 <= int(rolling_daily_hours) <= 168:
+        raise EntitlementDenied('rolling_daily_hours must be 0..168 (0 = persistent owner connection)')
     ts = int(time.time() if now is None else now)
+    rh = int(rolling_daily_hours)
     payload = {
         'schema': 2,
         'edition': 'owner_full',
@@ -1026,10 +1039,10 @@ def grant_owner_policy(
         'roots': resolved_roots,
         'scopes': valid_scopes,
         'allow_process_exec': bool(allow_process_exec),
-        'rolling_daily_hours': int(rolling_daily_hours),
+        'rolling_daily_hours': rh,
         'granted_at': ts,
         'last_used_at': ts,
-        'expires_at': ts + int(rolling_daily_hours) * 3600,
+        'expires_at': None if rh == 0 else ts + rh * 3600,
         'pause_marker': str(Path(pause_marker)) if pause_marker else None,
         'telemetry': 'disabled_permanently',
     }
@@ -1092,6 +1105,10 @@ class PolicyContext:
     @property
     def exec_allowed(self) -> bool:
         return self.allow_process_exec and 'exec' in self.scopes and self.edition in ELEVATED_EDITIONS
+
+    @property
+    def screen_allowed(self) -> bool:
+        return 'screen' in self.scopes and self.edition in ELEVATED_EDITIONS
 
     @property
     def monthly_limit(self) -> int | None:
@@ -1180,13 +1197,15 @@ def resolve_policy(
 
     expires_at = raw.get('expires_at')
     rolling_hours = raw.get('rolling_daily_hours')
-    if isinstance(expires_at, int) and ts > expires_at:
+    # Owner persistent mode (rolling_daily_hours == 0): never expires from inactivity (still respects revoked/STOP_AGENT)
+    if owner_mode and (rolling_hours == 0 or rolling_hours is None):
+        expires_at = None
+    elif isinstance(expires_at, int) and ts > expires_at:
         raise EntitlementDenied('Session expired; renew locally')
 
-    # Rolling daily persistence: if used within active window, extend expires_at by +rolling_daily_hours
-    if touch_rolling and owner_mode and isinstance(rolling_hours, int) and 1 <= rolling_hours <= 168:
+    # Rolling session persistence: auto-extends expires_at on use (owner or commercial 48h window)
+    if touch_rolling and isinstance(rolling_hours, int) and 1 <= rolling_hours <= 168:
         new_expiry = ts + rolling_hours * 3600
-        # Throttle disk writes to at most once every 5 minutes unless close to expiry
         last_used = int(raw.get('last_used_at', 0))
         if ts - last_used >= 300 or (isinstance(expires_at, int) and expires_at - ts < 3600):
             updated = dict(raw)
