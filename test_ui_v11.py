@@ -97,7 +97,7 @@ class NexusUITests(unittest.TestCase):
             # Verify 33 tools rendered in catalog view
             pg.locator('.topbar-nav [data-view="tools"]').click()
             pg.wait_for_timeout(100)
-            self.assertEqual(pg.locator('.tool-item').count(), 33)
+            self.assertEqual(pg.locator('.tool-item').count(), 34)
 
             # Verify Education view (Student verified badge + Teacher classroom + Announcement)
             pg.locator('.topbar-nav [data-view="education"]').click()

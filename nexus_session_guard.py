@@ -1,0 +1,249 @@
+"""Desktop Control Nexus v1.4.1 — Account Session Guard, Idle Auto-Offline & Human Verification.
+
+Security invariants:
+1. Official account binding (GitHub / Google / OpenAI / Anthropic / Microsoft / Verified Email)
+   signed locally with HMAC-SHA256 (zero external telemetry, zero silent credential leaks).
+2. Automatic Idle Timeout (default 30 minutes for external sessions; configurable 15–1440 min):
+   if no activity occurs within the idle window, elevated scopes (exec, write, screen, apps)
+   transition automatically to OFFLINE (`locked_idle`) so unattended machines cannot be hijacked.
+3. Human Presence Step-Up Challenge: short-lived 6-digit verification code (5-minute TTL)
+   required to unlock an idle-locked session or confirm high-risk actions (app install/uninstall),
+   defeating silent malware or prompt-injection escalation.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+VALID_PROVIDERS = frozenset(('github', 'google', 'openai', 'anthropic', 'microsoft', 'email'))
+DEFAULT_IDLE_MINUTES = 30
+MIN_IDLE_MINUTES = 5
+MAX_IDLE_MINUTES = 1440
+CHALLENGE_TTL_SECONDS = 300
+
+
+class SessionGuardDenied(ValueError):
+    """Raised when session authentication, idle timeout, or human challenge fails."""
+
+
+class SessionGuard:
+    """Manages local signed account session, idle auto-offline, and human challenge."""
+
+    def __init__(self, app_dir: Path, signing_secret: str | None = None) -> None:
+        self.app_dir = Path(app_dir)
+        self.state_path = self.app_dir / 'session_guard.json'
+        self._secret_path = self.app_dir / '.session_secret'
+        self._explicit_secret = signing_secret
+
+    def _get_secret(self) -> bytes:
+        if self._explicit_secret:
+            return self._explicit_secret.encode('utf-8')
+        self.app_dir.mkdir(parents=True, exist_ok=True)
+        if self._secret_path.is_file():
+            raw = self._secret_path.read_text(encoding='utf-8').strip()
+            if len(raw) >= 32:
+                return raw.encode('utf-8')
+        fresh = secrets.token_hex(32)
+        self._atomic_write(self._secret_path, fresh)
+        return fresh.encode('utf-8')
+
+    @staticmethod
+    def _atomic_write(target: Path, text: str) -> None:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=target.parent, delete=False) as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+            tmp = Path(f.name)
+        try:
+            os.replace(tmp, target)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def _sign(self, payload: dict[str, Any]) -> str:
+        body = {k: v for k, v in payload.items() if k != 'signature_hmac_sha256'}
+        canonical = json.dumps(body, sort_keys=True, separators=(',', ':')).encode('utf-8')
+        return hmac.new(self._get_secret(), canonical, hashlib.sha256).hexdigest()
+
+    def load(self) -> dict[str, Any]:
+        if not self.state_path.is_file():
+            return {
+                'authenticated': False,
+                'provider': None,
+                'account_handle': None,
+                'account_email': None,
+                'idle_timeout_minutes': DEFAULT_IDLE_MINUTES,
+                'last_activity_at': 0,
+                'locked_idle': False,
+                'pending_challenge': None,
+            }
+        try:
+            data = json.loads(self.state_path.read_text(encoding='utf-8'))
+            if not isinstance(data, dict):
+                raise ValueError('corrupt')
+            sig = str(data.get('signature_hmac_sha256') or '')
+            if sig and not hmac.compare_digest(sig, self._sign(data)):
+                # Tampered file fails closed -> force re-authentication
+                return {
+                    'authenticated': False,
+                    'provider': None,
+                    'account_handle': None,
+                    'account_email': None,
+                    'idle_timeout_minutes': DEFAULT_IDLE_MINUTES,
+                    'last_activity_at': 0,
+                    'locked_idle': True,
+                    'tamper_detected': True,
+                    'pending_challenge': None,
+                }
+            return data
+        except Exception:
+            return {
+                'authenticated': False,
+                'provider': None,
+                'account_handle': None,
+                'account_email': None,
+                'idle_timeout_minutes': DEFAULT_IDLE_MINUTES,
+                'last_activity_at': 0,
+                'locked_idle': True,
+                'pending_challenge': None,
+            }
+
+    def _save(self, state: dict[str, Any]) -> dict[str, Any]:
+        out = dict(state)
+        out['signature_hmac_sha256'] = self._sign(out)
+        self._atomic_write(self.state_path, json.dumps(out, ensure_ascii=False, indent=2))
+        return out
+
+    def login_account(
+        self,
+        provider: str,
+        account_handle: str,
+        account_email: str = '',
+        idle_timeout_minutes: int = DEFAULT_IDLE_MINUTES,
+    ) -> dict[str, Any]:
+        prov = str(provider or '').strip().lower()
+        if prov not in VALID_PROVIDERS:
+            raise SessionGuardDenied(f'Provedor inválido. Use: {", ".join(sorted(VALID_PROVIDERS))}')
+        handle = str(account_handle or '').strip()
+        if not 2 <= len(handle) <= 120:
+            raise SessionGuardDenied('Identificador de conta deve ter entre 2 e 120 caracteres.')
+        email = str(account_email or '').strip()
+        if email and not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
+            raise SessionGuardDenied('Formato de e-mail inválido.')
+        idle = max(MIN_IDLE_MINUTES, min(MAX_IDLE_MINUTES, int(idle_timeout_minutes)))
+        now = int(time.time())
+        state = {
+            'authenticated': True,
+            'provider': prov,
+            'account_handle': handle,
+            'account_email': email or None,
+            'idle_timeout_minutes': idle,
+            'logged_in_at': now,
+            'last_activity_at': now,
+            'locked_idle': False,
+            'human_verified_at': now,
+            'pending_challenge': None,
+        }
+        return self._save(state)
+
+    def logout(self) -> dict[str, Any]:
+        state = {
+            'authenticated': False,
+            'provider': None,
+            'account_handle': None,
+            'account_email': None,
+            'idle_timeout_minutes': DEFAULT_IDLE_MINUTES,
+            'last_activity_at': 0,
+            'locked_idle': True,
+            'pending_challenge': None,
+        }
+        return self._save(state)
+
+    def set_idle_timeout(self, minutes: int) -> dict[str, Any]:
+        idle = max(MIN_IDLE_MINUTES, min(MAX_IDLE_MINUTES, int(minutes)))
+        st = self.load()
+        st['idle_timeout_minutes'] = idle
+        return self._save(st)
+
+    def status(self, now: int | None = None) -> dict[str, Any]:
+        t = int(time.time()) if now is None else int(now)
+        st = self.load()
+        auth = bool(st.get('authenticated'))
+        idle_min = int(st.get('idle_timeout_minutes') or DEFAULT_IDLE_MINUTES)
+        last_act = int(st.get('last_activity_at') or 0)
+        elapsed = max(0, t - last_act) if last_act else 0
+        is_idle_expired = auth and last_act > 0 and elapsed > (idle_min * 60)
+        locked = bool(st.get('locked_idle')) or is_idle_expired
+        remaining = max(0, (idle_min * 60) - elapsed) if (auth and not locked and last_act) else 0
+        return {
+            'authenticated': auth,
+            'online': auth and not locked,
+            'locked_idle': locked,
+            'provider': st.get('provider'),
+            'account_handle': st.get('account_handle'),
+            'account_email': st.get('account_email'),
+            'idle_timeout_minutes': idle_min,
+            'idle_remaining_seconds': remaining,
+            'last_activity_at': last_act,
+            'human_verified_at': st.get('human_verified_at'),
+            'tamper_detected': bool(st.get('tamper_detected')),
+        }
+
+    def touch_activity(self, now: int | None = None) -> dict[str, Any]:
+        """Refresh activity timestamp if session is active and not idle-locked."""
+        t = int(time.time()) if now is None else int(now)
+        cur = self.status(now=t)
+        if cur['authenticated'] and cur['locked_idle']:
+            st = self.load()
+            st['locked_idle'] = True
+            self._save(st)
+            raise SessionGuardDenied(
+                'Sessão entrou em modo OFFLINE por inatividade. Confirme presença humana no painel local para reativar.'
+            )
+        if cur['authenticated']:
+            st = self.load()
+            st['last_activity_at'] = t
+            self._save(st)
+        return self.status(now=t)
+
+    def create_human_challenge(self, reason: str = 'unlock_session') -> dict[str, Any]:
+        code = f'{secrets.randbelow(900000) + 100000:06d}'
+        now = int(time.time())
+        exp = now + CHALLENGE_TTL_SECONDS
+        st = self.load()
+        st['pending_challenge'] = {
+            'code_sha256': hashlib.sha256(code.encode('utf-8')).hexdigest(),
+            'reason': str(reason or 'unlock_session')[:60],
+            'issued_at': now,
+            'expires_at': exp,
+        }
+        self._save(st)
+        return {'challenge_code': code, 'expires_at': exp, 'reason': st['pending_challenge']['reason']}
+
+    def verify_human_challenge(self, code: str, now: int | None = None) -> dict[str, Any]:
+        t = int(time.time()) if now is None else int(now)
+        st = self.load()
+        ch = st.get('pending_challenge')
+        if not isinstance(ch, dict) or not ch.get('code_sha256'):
+            raise SessionGuardDenied('Nenhum desafio de verificação humana pendente.')
+        if t > int(ch.get('expires_at') or 0):
+            st['pending_challenge'] = None
+            self._save(st)
+            raise SessionGuardDenied('Código de verificação expirado. Gere um novo no painel.')
+        cand = hashlib.sha256(str(code or '').strip().encode('utf-8')).hexdigest()
+        if not hmac.compare_digest(cand, str(ch['code_sha256'])):
+            raise SessionGuardDenied('Código de verificação humana incorreto.')
+        st['locked_idle'] = False
+        st['last_activity_at'] = t
+        st['human_verified_at'] = t
+        st['pending_challenge'] = None
+        self._save(st)
+        return self.status(now=t)

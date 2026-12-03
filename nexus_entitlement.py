@@ -112,6 +112,7 @@ WRITE_AND_EXEC_TOOLS = frozenset((
     'nexus_interact_with_process',
     'nexus_list_sessions',
     'nexus_force_terminate',
+    'nexus_manage_apps',
 ))
 
 GUI_REMOTE_TOOLS = frozenset((

@@ -42,7 +42,7 @@ with zipfile.ZipFile(asset, 'w', zipfile.ZIP_DEFLATED) as z:
     z.write(exe, 'server/DesktopControlNexus.exe')
     z.write(root / 'nexus.png', 'icon.png')
 
-with tempfile.TemporaryDirectory(dir=root) as td:
+with tempfile.TemporaryDirectory(dir=root, ignore_cleanup_errors=True) as td:
     with zipfile.ZipFile(asset) as z:
         assert z.testzip() is None
         assert set(z.namelist()) == {'manifest.json', 'server/DesktopControlNexus.exe', 'icon.png'}

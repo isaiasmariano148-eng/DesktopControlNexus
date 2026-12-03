@@ -1,0 +1,19 @@
+# Smithery.ai MCP Server Configuration — Desktop Control Nexus
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      authorizedRoot:
+        type: string
+        title: Authorized Project Folder
+        description: Optional absolute folder path authorized for local MCP operations.
+  commandFunction: |-
+    (config) => ({
+      command: "python3",
+      args: ["desktop_control.py", "--mcp"],
+      env: config.authorizedRoot ? { NEXUS_AUTHORIZED_ROOT: config.authorizedRoot } : {}
+    })
+build:
+  dockerfile: Dockerfile
+  dockerBuildPath: .

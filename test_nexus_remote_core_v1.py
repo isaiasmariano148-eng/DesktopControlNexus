@@ -68,7 +68,7 @@ class NexusRemoteCoreHomologationTests(unittest.TestCase):
         try:
             listed = core.dispatch({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'})['result']['tools']
             self.assertEqual({t['name'] for t in listed}, set(ALL_TOOLS))
-            self.assertEqual(len(listed), 33)
+            self.assertEqual(len(listed), 34)
 
             st, err = self._call(core, 'nexus_status', {})
             self.assertFalse(err)

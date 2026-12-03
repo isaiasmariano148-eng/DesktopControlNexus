@@ -67,7 +67,7 @@ from nexus_gui_control import (
 )
 from nexus_updater import AutoUpdater
 
-VERSION = '1.4.0'
+VERSION = '1.4.1'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
@@ -1852,8 +1852,135 @@ class NexusRemoteCore:
                         'additionalProperties': False,
                     },
                 },
+                {
+                    'name': 'nexus_manage_apps',
+                    'description': 'List, search, install, uninstall, or upgrade Windows desktop apps via winget with strict ID validation and explicit confirm_app_id guardrail.',
+                    'inputSchema': {
+                        'type': 'object',
+                        'properties': {
+                            'action': {'type': 'string', 'enum': ['list_installed', 'search', 'install', 'uninstall', 'upgrade']},
+                            'query': {'type': 'string', 'maxLength': 100},
+                            'app_id': {'type': 'string', 'maxLength': 100},
+                            'confirm_app_id': {'type': 'string', 'maxLength': 100},
+                            'limit': {'type': 'integer', 'minimum': 1, 'maximum': 100},
+                        },
+                        'required': ['action'],
+                        'additionalProperties': False,
+                    },
+                },
             ])
+        # Attach official MCP Tool Annotations (required by OpenAI ChatGPT Connectors & Claude Directory)
+        _READ_ONLY = frozenset((
+            'nexus_status', 'nexus_workspace', 'nexus_list_directory', 'nexus_read_file',
+            'nexus_read_text', 'nexus_read_multiple_files', 'nexus_file_info', 'nexus_search_files',
+            'nexus_search_content', 'nexus_inspect_document', 'nexus_get_config', 'nexus_usage_stats',
+            'nexus_list_processes', 'nexus_read_process_output', 'nexus_list_sessions',
+            'nexus_screen_capture', 'nexus_list_windows',
+        ))
+        _DESTRUCTIVE = frozenset((
+            'nexus_delete_file', 'nexus_force_terminate', 'nexus_manage_apps',
+            'nexus_start_process', 'nexus_interact_with_process',
+        ))
+        _OPEN_WORLD = frozenset(('nexus_open_url', 'nexus_manage_apps', 'nexus_report_issue'))
+        for item in schemas:
+            tname = item['name']
+            ro = tname in _READ_ONLY
+            item['annotations'] = {
+                'title': tname.replace('nexus_', '').replace('_', ' ').title(),
+                'readOnlyHint': ro,
+                'destructiveHint': (tname in _DESTRUCTIVE),
+                'idempotentHint': ro,
+                'openWorldHint': (tname in _OPEN_WORLD),
+            }
         return schemas
+
+    def tool_manage_apps(
+        self,
+        ctx: Any,
+        *,
+        action: str,
+        query: str = '',
+        app_id: str = '',
+        confirm_app_id: str = '',
+        limit: int = 40,
+    ) -> dict[str, Any]:
+        if os.name != 'nt':
+            raise CoreDenied('Windows winget is required for nexus_manage_apps')
+        act = str(action or '').strip().lower()
+        if act not in ('list_installed', 'search', 'install', 'uninstall', 'upgrade'):
+            raise CoreDenied('Invalid app management action')
+        winget = shutil.which('winget')
+        if not winget:
+            raise CoreDenied('winget CLI not found on this Windows host')
+        safe_id_re = re.compile(r'^[A-Za-z0-9._-]{2,100}$')
+        if act == 'list_installed':
+            import winreg  # type: ignore
+            q = str(query or '').strip().lower()
+            apps: list[dict[str, str]] = []
+            seen: set[str] = set()
+            roots = (
+                (winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'),
+                (winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'),
+                (winreg.HKEY_CURRENT_USER, r'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'),
+            )
+            for hive, sub in roots:
+                try:
+                    with winreg.OpenKey(hive, sub) as k:
+                        count = winreg.QueryInfoKey(k)[0]
+                        for i in range(count):
+                            try:
+                                sk_name = winreg.EnumKey(k, i)
+                                with winreg.OpenKey(k, sk_name) as sk:
+                                    name = str(winreg.QueryValueEx(sk, 'DisplayName')[0]).strip()
+                                    if not name or name.lower() in seen:
+                                        continue
+                                    if q and q not in name.lower():
+                                        continue
+                                    try:
+                                        ver = str(winreg.QueryValueEx(sk, 'DisplayVersion')[0]).strip()
+                                    except OSError:
+                                        ver = ''
+                                    try:
+                                        pub = str(winreg.QueryValueEx(sk, 'Publisher')[0]).strip()
+                                    except OSError:
+                                        pub = ''
+                                    seen.add(name.lower())
+                                    apps.append({'name': name, 'version': ver, 'publisher': pub})
+                            except OSError:
+                                continue
+                except OSError:
+                    continue
+            apps.sort(key=lambda x: x['name'].lower())
+            max_n = max(1, min(int(limit), 100))
+            return {'action': act, 'returncode': 0, 'apps': apps[:max_n], 'count': len(apps), 'source': 'windows_registry_instant'}
+        if act == 'search':
+            q = str(query or app_id).strip()[:80]
+            if not q or not re.fullmatch(r'[A-Za-z0-9 ._-]+', q):
+                raise CoreDenied('Provide a valid alphanumeric query to search winget apps')
+            cmd = [winget, 'search', q, '--accept-source-agreements', '--disable-interactivity']
+            proc = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=25)
+            lines = [ln for ln in (proc.stdout or '').splitlines() if ln.strip()][: max(5, min(int(limit), 100)) + 4]
+            return {'action': act, 'query': q, 'returncode': proc.returncode, 'lines': lines}
+        # Mutating actions (install / uninstall / upgrade) require explicit exact app_id confirmation
+        aid = str(app_id or '').strip()
+        if not safe_id_re.fullmatch(aid):
+            raise CoreDenied('Invalid winget app_id format (use exact package ID, e.g. Git.Git)')
+        if str(confirm_app_id or '').strip() != aid:
+            raise CoreDenied(f'Explicit human confirmation required: pass confirm_app_id="{aid}" to {act}.')
+        if act == 'install':
+            cmd = [winget, 'install', '--id', aid, '--exact', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity']
+        elif act == 'uninstall':
+            cmd = [winget, 'uninstall', '--id', aid, '--exact', '--silent', '--disable-interactivity']
+        else:
+            cmd = [winget, 'upgrade', '--id', aid, '--exact', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity']
+        proc = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180)
+        return {
+            'action': act,
+            'app_id': aid,
+            'returncode': proc.returncode,
+            'stdout': (proc.stdout or '')[-2000:],
+            'stderr': (proc.stderr or '')[-1000:],
+        }
 
     def call_tool(self, name: str, args: dict[str, Any]) -> tuple[dict[str, Any], bool]:
         started = time.perf_counter()
@@ -1873,6 +2000,14 @@ class NexusRemoteCore:
             ctx = self._resolve(touch_rolling=True)
             edition = ctx.edition
             self._enforce_tool_access(ctx, name)
+            if name not in FREE_TOOLS:
+                try:
+                    from nexus_session_guard import SessionGuard, SessionGuardDenied
+                    SessionGuard(self.policy_file.parent).touch_activity()
+                except SessionGuardDenied as sg_exc:
+                    raise CoreDenied(str(sg_exc)) from sg_exc
+                except ImportError:
+                    pass
 
             if name == 'nexus_workspace':
                 q = args.get('query', '')
@@ -2038,6 +2173,15 @@ class NexusRemoteCore:
                 res = gui_focus_window(title_contains=args.get('title_contains', ''), hwnd=args.get('hwnd'))
             elif name == 'nexus_open_url':
                 res = gui_open_url(args['url'])
+            elif name == 'nexus_manage_apps':
+                res = self.tool_manage_apps(
+                    ctx,
+                    action=args['action'],
+                    query=args.get('query', ''),
+                    app_id=args.get('app_id', ''),
+                    confirm_app_id=args.get('confirm_app_id', ''),
+                    limit=args.get('limit', 40),
+                )
             else:
                 raise CoreDenied(f'Unknown tool: {name}')
 

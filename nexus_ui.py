@@ -708,6 +708,37 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
               <button class="btn primary" type="button" data-jump="updates">Atualizações &amp; Atalhos →</button>
             </div>
           </div>
+
+          <div class="card" style="grid-column:1/-1">
+            <h3 style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/></svg> Conta Oficial, Auto-Offline &amp; Verificação Humana</h3>
+            <p class="sub">Vincule sua conta oficial (GitHub, Google, OpenAI, Anthropic ou Microsoft). Se o computador ficar inativo além do tempo escolhido, o acesso remoto entra automaticamente em <strong>OFFLINE</strong> e exige confirmação humana (código de 6 dígitos) contra sequestro ou malware.</p>
+            <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <select id="sgProvider" class="sel" aria-label="Provedor oficial">
+                <option value="github">GitHub</option>
+                <option value="google">Google</option>
+                <option value="openai">OpenAI / ChatGPT</option>
+                <option value="anthropic">Anthropic / Claude</option>
+                <option value="microsoft">Microsoft</option>
+                <option value="email">E-mail Verificado</option>
+              </select>
+              <input id="sgHandle" class="field" placeholder="Usuário ou e-mail oficial (ex.: @usuario)" style="margin:0;flex:1;min-width:190px" />
+              <select id="sgIdleMin" class="sel" aria-label="Tempo até Auto-Offline">
+                <option value="15">Auto-Offline: 15 min</option>
+                <option value="30" selected>Auto-Offline: 30 min</option>
+                <option value="60">Auto-Offline: 1 hora</option>
+                <option value="240">Auto-Offline: 4 horas</option>
+                <option value="480">Auto-Offline: 8 horas</option>
+              </select>
+              <button id="btnSgLogin" class="btn primary" type="button">Vincular Conta &amp; Ativar</button>
+              <button id="btnSgLogout" class="btn" type="button">Sair (Offline)</button>
+            </div>
+            <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <button id="btnSgChallenge" class="btn" type="button">Gerar Verificação Humana (6 dígitos)</button>
+              <input id="sgCode" class="field" maxlength="6" placeholder="Código 6 dígitos" style="margin:0;width:150px" />
+              <button id="btnSgVerify" class="btn primary" type="button">Confirmar Presença Humana</button>
+            </div>
+            <div id="sgStatus" class="note" style="margin-top:0">Sessão local ativa. Vincule uma conta oficial acima para ativar bloqueio automático por inatividade.</div>
+          </div>
         </div>
       </section>
 
@@ -1298,6 +1329,43 @@ $('btnShutdownApp').addEventListener('click',async()=>{
   if(!confirm('Encerrar o painel local agora?')) return;
   try{await api('shutdown',{confirmed:true});document.body.innerHTML='<div style="padding:40px;text-align:center;font-family:sans-serif"><h2>Painel Desktop Control Nexus encerrado.</h2><p>Você pode fechar esta aba.</p></div>'}catch{}
 });
+async function refreshSessionGuard(){
+  try{
+    const r=await api('session/status',{});
+    const s=r.session||{};
+    if($('sgStatus')){
+      if(s.authenticated){
+        const mins=Math.ceil((s.idle_remaining_seconds||0)/60);
+        $('sgStatus').className=s.online?'note ok':'note err';
+        $('sgStatus').textContent=s.online
+          ? ('✓ Conta oficial ativa ('+s.provider.toUpperCase()+': '+s.account_handle+') · Auto-Offline em '+mins+' min de inatividade.')
+          : ('🔒 Sessão OFFLINE por inatividade ('+s.provider.toUpperCase()+': '+s.account_handle+'). Gere e confirme o código de verificação humana para reativar.');
+      }else{
+        $('sgStatus').className='note';
+        $('sgStatus').textContent='Nenhuma conta oficial vinculada ainda. Vincule GitHub, Google, OpenAI ou Microsoft acima para ativar proteção Auto-Offline.';
+      }
+    }
+  }catch{}
+}
+if($('btnSgLogin')) $('btnSgLogin').addEventListener('click',async()=>{
+  try{
+    await api('session/login',{provider:$('sgProvider').value,account_handle:$('sgHandle').value,idle_timeout_minutes:Number($('sgIdleMin').value||30)});
+    refreshSessionGuard();
+  }catch(e){if($('sgStatus')){$('sgStatus').className='note err';$('sgStatus').textContent=e.message;}}
+});
+if($('btnSgLogout')) $('btnSgLogout').addEventListener('click',async()=>{
+  try{await api('session/logout',{});refreshSessionGuard();}catch(e){if($('sgStatus')){$('sgStatus').className='note err';$('sgStatus').textContent=e.message;}}
+});
+if($('btnSgChallenge')) $('btnSgChallenge').addEventListener('click',async()=>{
+  try{
+    const r=await api('session/challenge',{reason:'unlock_session'});
+    if($('sgStatus')){$('sgStatus').className='note ok';$('sgStatus').textContent='Código de Verificação Humana (válido 5 min): '+r.challenge_code+' — digite ao lado para confirmar presença humana.';}
+  }catch(e){if($('sgStatus')){$('sgStatus').className='note err';$('sgStatus').textContent=e.message;}}
+});
+if($('btnSgVerify')) $('btnSgVerify').addEventListener('click',async()=>{
+  try{await api('session/verify',{code:$('sgCode').value});if($('sgCode'))$('sgCode').value='';refreshSessionGuard();}catch(e){if($('sgStatus')){$('sgStatus').className='note err';$('sgStatus').textContent=e.message;}}
+});
+refreshSessionGuard();
 
 const TOUR_STEPS=[
   {view:'overview',title:'1/5 · Proteção de Pastas',body:'Escolha uma pasta de trabalho específica (ex.: Documentos ou D:\\Projetos). Por segurança, o Desktop Control Nexus bloqueia o disco C:\\ inteiro e arquivos secretos (.env, chaves).'},
@@ -1719,6 +1787,30 @@ def make_ui_server(
                     )
                     (app_dir / 'trial_license.json').write_text(json.dumps(lic, ensure_ascii=False, indent=2), encoding='utf8')
                     return self.emit(200, {'ok': True, 'edition': ed, 'expires_at': exp_ts, 'signature_prefix': lic['signature_hmac_sha256'][:14]})
+                if p == prefix + 'api/session/status':
+                    from nexus_session_guard import SessionGuard
+                    return self.emit(200, {'ok': True, 'session': SessionGuard(app_dir).status()})
+                if p == prefix + 'api/session/login':
+                    from nexus_session_guard import SessionGuard
+                    st = SessionGuard(app_dir).login_account(
+                        provider=str(d.get('provider', 'github')),
+                        account_handle=str(d.get('account_handle', '')),
+                        account_email=str(d.get('account_email', '')),
+                        idle_timeout_minutes=int(d.get('idle_timeout_minutes', 30)),
+                    )
+                    return self.emit(200, {'ok': True, 'session': SessionGuard(app_dir).status()})
+                if p == prefix + 'api/session/logout':
+                    from nexus_session_guard import SessionGuard
+                    SessionGuard(app_dir).logout()
+                    return self.emit(200, {'ok': True, 'session': SessionGuard(app_dir).status()})
+                if p == prefix + 'api/session/challenge':
+                    from nexus_session_guard import SessionGuard
+                    ch = SessionGuard(app_dir).create_human_challenge(str(d.get('reason', 'unlock_session')))
+                    return self.emit(200, {'ok': True, **ch})
+                if p == prefix + 'api/session/verify':
+                    from nexus_session_guard import SessionGuard
+                    st = SessionGuard(app_dir).verify_human_challenge(str(d.get('code', '')))
+                    return self.emit(200, {'ok': True, 'session': st})
                 if p == prefix + 'api/pix/generate':
                     amt = float(d.get('amount') or 0)
                     if amt < 1 or amt > 100000:

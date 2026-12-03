@@ -1,0 +1,42 @@
+{
+  "name": "desktop-control-nexus",
+  "version": "1.4.1",
+  "description": "Zero-telemetry native Windows MCP server (34 tools): SHA-256 surgical edits, UTF-8 PowerShell, native GUI screen/mouse/keyboard control, winget app management, idle auto-offline & human verification.",
+  "license": "MIT",
+  "author": "Isaias Mariano (Nexus IA by BeFree)",
+  "homepage": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/isaiasmariano148-eng/DesktopControlNexus.git"
+  },
+  "bugs": {
+    "url": "https://github.com/isaiasmariano148-eng/DesktopControlNexus/issues"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "desktop-commander",
+    "windows",
+    "computer-use",
+    "gui-automation",
+    "claude-desktop",
+    "cursor",
+    "antigravity",
+    "zero-telemetry"
+  ],
+  "bin": {
+    "desktop-control-nexus": "./bin/desktop-control-nexus.js"
+  },
+  "files": [
+    "bin/desktop-control-nexus.js",
+    "README.md",
+    "LICENSE",
+    "PRIVACY.md",
+    "TERMS.md",
+    "server.json"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
