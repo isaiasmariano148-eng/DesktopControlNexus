@@ -7,7 +7,7 @@
   "homepage": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
   "repository": {
     "type": "git",
-    "url": "https://github.com/isaiasmariano148-eng/DesktopControlNexus.git"
+    "url": "git+https://github.com/isaiasmariano148-eng/DesktopControlNexus.git"
   },
   "bugs": {
     "url": "https://github.com/isaiasmariano148-eng/DesktopControlNexus/issues"
@@ -26,7 +26,7 @@
     "zero-telemetry"
   ],
   "bin": {
-    "desktop-control-nexus": "./bin/desktop-control-nexus.js"
+    "desktop-control-nexus": "bin/desktop-control-nexus.js"
   },
   "files": [
     "bin/desktop-control-nexus.js",
