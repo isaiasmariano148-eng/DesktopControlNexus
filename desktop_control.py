@@ -413,10 +413,11 @@ def create_windows_shortcuts(
                 "$sc.Save()"
             )
             r = subprocess.run(
-                ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', ps_script],
+                ['powershell.exe', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps_script],
                 capture_output=True,
                 text=True,
                 timeout=15,
+                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000) if os.name == 'nt' else 0,
             )
             if r.returncode == 0 and lnk_path.is_file():
                 created[kind] = str(lnk_path)
@@ -435,7 +436,7 @@ def register(client: str) -> None:
         args = ['--add-mcp', json.dumps({'name': name, 'type': 'stdio', 'command': exe, 'args': ['--mcp']})]
     else:
         args = ['mcp', 'add', name, '--', exe, '--mcp']
-    r = subprocess.run([tool, *args], capture_output=True, text=True, timeout=30)
+    r = subprocess.run([tool, *args], capture_output=True, text=True, timeout=30, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000) if os.name == 'nt' else 0)
     if r.returncode:
         raise Denied('Client refused registration')
 

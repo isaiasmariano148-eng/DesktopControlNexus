@@ -1650,7 +1650,7 @@ def make_ui_server(
                             cmd = [sys.executable, '--pick-folder']
                         else:
                             cmd = [sys.executable, str(Path(__file__).with_name('desktop_control.py')), '--pick-folder']
-                        picked = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+                        picked = subprocess.run(cmd, capture_output=True, text=True, timeout=120, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000) if os.name == 'nt' else 0)
                         if picked.returncode == 0:
                             chosen = picked.stdout.strip()
                     if not chosen:

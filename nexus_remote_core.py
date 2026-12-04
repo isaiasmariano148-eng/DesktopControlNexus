@@ -67,7 +67,7 @@ from nexus_gui_control import (
 )
 from nexus_updater import AutoUpdater
 
-VERSION = '1.4.1'
+VERSION = '1.4.2'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
@@ -1958,7 +1958,7 @@ class NexusRemoteCore:
             if not q or not re.fullmatch(r'[A-Za-z0-9 ._-]+', q):
                 raise CoreDenied('Provide a valid alphanumeric query to search winget apps')
             cmd = [winget, 'search', q, '--accept-source-agreements', '--disable-interactivity']
-            proc = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=25)
+            proc = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=25, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000) if os.name == 'nt' else 0)
             lines = [ln for ln in (proc.stdout or '').splitlines() if ln.strip()][: max(5, min(int(limit), 100)) + 4]
             return {'action': act, 'query': q, 'returncode': proc.returncode, 'lines': lines}
         # Mutating actions (install / uninstall / upgrade) require explicit exact app_id confirmation
@@ -1973,7 +1973,7 @@ class NexusRemoteCore:
             cmd = [winget, 'uninstall', '--id', aid, '--exact', '--silent', '--disable-interactivity']
         else:
             cmd = [winget, 'upgrade', '--id', aid, '--exact', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity']
-        proc = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180)
+        proc = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000) if os.name == 'nt' else 0)
         return {
             'action': act,
             'app_id': aid,

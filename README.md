@@ -5,18 +5,29 @@
 <h1 align="center">Desktop Control Nexus</h1>
 
 <p align="center">
-  <strong>Nexus IA by BeFree</strong> · Desenvolvido por <strong>Isaías Mariano</strong> · Windows Nativo · <strong>v1.4.1</strong> · <strong>33 Ferramentas MCP (Tela, Mouse, Teclado, Janelas, Navegador, Arquivos & Processos)</strong> · Zero Telemetria · <strong>6 Idiomas (PT/EN/ES/FR/DE/ZH)</strong>
+  <strong>Nexus IA by BeFree</strong> · Desenvolvido por <strong>Isaías Mariano</strong> · Windows Nativo · <strong>v1.4.2</strong> · <strong>34 Ferramentas MCP (Tela, Mouse, Teclado, Janelas, Apps winget, Arquivos &amp; Processos)</strong> · Zero Telas Pretas · Zero Telemetria · <strong>6 Idiomas (PT/EN/ES/FR/DE/ZH)</strong>
 </p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/desktop-control-nexus"><img src="https://img.shields.io/badge/npm-npx_desktop--control--nexus-cb3837?style=for-the-badge&logo=npm" alt="npm"></a>
   <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases"><img src="https://img.shields.io/badge/Download-Windows_.exe_%2F_.mcpb-0f766e?style=for-the-badge" alt="Download"></a>
-  <a href="#programa-educacional-universidades-públicas--professores"><img src="https://img.shields.io/badge/Estudantes_%26_Professores-Pro_Grátis-2563eb?style=for-the-badge" alt="Educação Pro Grátis"></a>
-  <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.isaiasmariano148-eng/desktop-control-nexus"><img src="https://img.shields.io/badge/MCP_Registry-Oficial-111827?style=for-the-badge" alt="Official MCP Registry"></a>
+  <a href="https://registry.modelcontextprotocol.io/v0/servers?search=desktop-control-nexus"><img src="https://img.shields.io/badge/MCP_Registry-Oficial-111827?style=for-the-badge" alt="Official MCP Registry"></a>
+  <a href="https://desktop-control-nexus-mcp.queziaanglo.workers.dev"><img src="https://img.shields.io/badge/Remote_MCP-HTTPS_%2B_OAuth_2.1-2563eb?style=for-the-badge" alt="Remote MCP Bridge"></a>
   <img src="https://img.shields.io/badge/Languages-PT_|_EN_|_ES_|_FR_|_DE_|_ZH-7c3aed?style=for-the-badge" alt="6 Languages">
 </p>
 
+## Instalação Instantânea (1 linha em qualquer IA — Claude, Cursor, Windsurf, VS Code, Antigravity, Codex)
+
+```bash
+npx -y desktop-control-nexus
+```
+
+- **Conector Remoto HTTPS + OAuth 2.1 + PKCE (ChatGPT / Claude Connectors):** `https://desktop-control-nexus-mcp.queziaanglo.workers.dev/mcp`
+- **Instalador Windows direto (`.exe` / `.mcpb`, zero telas pretas):** [Baixar v1.4.2 (Latest)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
+- **Benchmark E2E vs Desktop Commander MCP:** [Ver relatório completo](docs/BENCHMARK_VS_DESKTOP_COMMANDER_V141.md)
+
 <p align="center">
-  <em>Conector MCP nativo para Windows com paridade total ao Desktop Commander — <strong>zero telemetria</strong>, edição cirúrgica com trava <code>SHA-256</code>, terminal PowerShell UTF-8 protegido, atualizações automáticas verificadas, interface em <strong>6 idiomas</strong> e <strong>Plano Pro gratuito para estudantes e professores de universidades públicas</strong>.</em>
+  <em>Alternativa nativa para Windows superior ao Desktop Commander — <strong>34 ferramentas MCP</strong> (incluindo tela/mouse/teclado/janelas Win32 e apps via Registro/winget), <strong>zero telemetria</strong>, edição cirúrgica <code>SHA-256</code>, Auto-Offline + Verificação Humana 6 dígitos, Pix Real Bacen e <strong>Plano Pro grátis para universidades públicas</strong>.</em>
 </p>
 
 ---

@@ -252,7 +252,7 @@ class AutoUpdater:
         staged_path = no_links(Path(staged_raw))
         verify_exe_sha256(staged_path, expected_sha)
         # Validate staged binary before replacing running EXE
-        chk = subprocess.run([str(staged_path), '--self-check'], capture_output=True, text=True, timeout=30)
+        chk = subprocess.run([str(staged_path), '--self-check'], capture_output=True, text=True, timeout=30, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000) if os.name == 'nt' else 0)
         if chk.returncode != 0:
             raise UpdateDenied('O binário baixado falhou no --self-check de segurança.')
         target = no_links(Path(target_exe).resolve())
