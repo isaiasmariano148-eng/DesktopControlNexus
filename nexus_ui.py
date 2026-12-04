@@ -321,7 +321,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 <body>
 <header>
   <div class="brand">
-    <img src="nexus.png" alt="Desktop Control Nexus">
+    <img src="nexus.png" alt="Desktop Control Nexus" style="filter:drop-shadow(0 0 10px rgba(250,204,21,.55));border:1.5px solid rgba(250,204,21,.65);border-radius:12px;padding:2px;background:rgba(250,204,21,.08)">
     <div>
       <h1>Desktop Control Nexus</h1>
       <small>Nexus IA by BeFree · v__VERSION__ · Desenvolvido por Isaías Mariano</small>
@@ -1858,6 +1858,21 @@ def make_ui_server(
 
 def launch_dashboard(**kwargs) -> None:
     server, url, _ = make_ui_server(**kwargs)
+    # Auto-register active Free (or Paid/Edu) account immediately on GUI launch (zero PII)
+    try:
+        from nexus_session_guard import report_anonymous_activation
+        pol_getter = kwargs.get('owner_policy_getter') or kwargs.get('policy_getter')
+        if callable(pol_getter):
+            p = Path(pol_getter())
+            app_dir = p.parent
+            ed = 'local_free'
+            try:
+                ed = str(NexusRemoteCore(p).tool_status().get('edition') or 'local_free')
+            except Exception:
+                ed = 'local_free'
+            report_anonymous_activation(app_dir, edition=ed, version=VERSION, provider='gui_launch')
+    except Exception:
+        pass
     opened = False
     if os.name == 'nt':
         try:
