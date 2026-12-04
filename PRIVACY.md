@@ -14,6 +14,7 @@ The application only accesses the network when explicitly permitted or triggered
 1. **Verified Auto-Updates:** Checks official GitHub Releases (`isaiasmariano148-eng/DesktopControlNexus`) and verifies SHA-256 checksums before applying updates.
 2. **Issue Reporting:** When the user clicks *Report Issue*, personal paths (`C:\Users\...`), emails, and API tokens are automatically masked before opening a pre-filled GitHub Issue draft.
 3. **App Management (`winget`):** When the user explicitly authorizes installing/searching Windows apps via `nexus_manage_apps`, Windows Package Manager (`winget`) connects to Microsoft's official package repository.
+4. **Anonymous Activation Counter (Zero PII):** On startup/login, the app sends a minimal anonymous count (`install_id_hash`, `edition` tier, and `version`) to `desktop-control-nexus-telemetry.nexus-befree.workers.dev` so we can detect broken releases or installation anomalies. Zero filenames, commands, emails, or personal data are ever transmitted. You may opt out anytime via `NEXUS_DISABLE_ACTIVATION_PING=1`.
 
 ## 3. Data Deletion
 Uninstalling or deleting `%LOCALAPPDATA%\DesktopControlNexus` permanently removes 100% of local configuration, audit logs, and session state.

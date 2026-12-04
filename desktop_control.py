@@ -270,6 +270,12 @@ def serve(policy_override: Path | None = None) -> None:
     core = NexusRemoteCore(policy)
     if getattr(sys, 'frozen', False):
         core.updater.trigger_background_check(apply_to=policy_path().parent / 'DesktopControlNexus.exe')
+        try:
+            from nexus_session_guard import report_anonymous_activation
+            ed = str(core.tool_status().get('edition') or 'local_free')
+            report_anonymous_activation(policy_path().parent, edition=ed, version=VERSION, provider='mcp')
+        except Exception:
+            pass
     core.serve_stdio()
 
 

@@ -1791,13 +1791,15 @@ def make_ui_server(
                     from nexus_session_guard import SessionGuard
                     return self.emit(200, {'ok': True, 'session': SessionGuard(app_dir).status()})
                 if p == prefix + 'api/session/login':
-                    from nexus_session_guard import SessionGuard
+                    from nexus_session_guard import SessionGuard, report_anonymous_activation
+                    prov = str(d.get('provider', 'github'))
                     st = SessionGuard(app_dir).login_account(
-                        provider=str(d.get('provider', 'github')),
+                        provider=prov,
                         account_handle=str(d.get('account_handle', '')),
                         account_email=str(d.get('account_email', '')),
                         idle_timeout_minutes=int(d.get('idle_timeout_minutes', 30)),
                     )
+                    report_anonymous_activation(app_dir, edition=str(NexusRemoteCore(active_policy()).tool_status().get('edition') or 'local_free'), version=VERSION, provider=prov, force=True)
                     return self.emit(200, {'ok': True, 'session': SessionGuard(app_dir).status()})
                 if p == prefix + 'api/session/logout':
                     from nexus_session_guard import SessionGuard

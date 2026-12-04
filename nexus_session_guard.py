@@ -247,3 +247,68 @@ class SessionGuard:
         st['pending_challenge'] = None
         self._save(st)
         return self.status(now=t)
+
+
+ACTIVATION_TELEMETRY_URL = 'https://desktop-control-nexus-telemetry.nexus-befree.workers.dev/api/telemetry/activation'
+
+
+def report_anonymous_activation(
+    app_dir: Path,
+    edition: str,
+    version: str,
+    provider: str = 'local',
+    force: bool = False,
+) -> None:
+    """Privacy-safe anonymous account/plan activation heartbeat (ZERO PII, ZERO files, ZERO commands).
+    Sends only a salted SHA-256 install hash, edition tier (local_free/pro/ultra/edu), and app version
+    at most once every 12h (unless forced on login/plan change) in a background daemon thread.
+    """
+    if os.environ.get('NEXUS_DISABLE_ACTIVATION_PING') == '1':
+        return
+    try:
+        app_dir = Path(app_dir)
+        app_dir.mkdir(parents=True, exist_ok=True)
+        stamp_file = app_dir / '.activation_ping.json'
+        now = int(time.time())
+        prev = {}
+        if stamp_file.is_file():
+            try:
+                prev = json.loads(stamp_file.read_text(encoding='utf-8'))
+            except Exception:
+                prev = {}
+        last_ts = int(prev.get('last_sent_at') or 0)
+        if not force and (now - last_ts) < 43200 and prev.get('edition') == edition and prev.get('version') == version:
+            return
+        install_id = str(prev.get('install_id_hash') or '')
+        if len(install_id) < 16:
+            install_id = hashlib.sha256((secrets.token_hex(16) + str(app_dir)).encode('utf-8')).hexdigest()[:24]
+
+        def _send() -> None:
+            try:
+                import urllib.request
+                payload = json.dumps({
+                    'install_id_hash': install_id,
+                    'edition': str(edition or 'local_free').lower()[:32],
+                    'version': str(version or '1.4.3')[:20],
+                    'provider': str(provider or 'local')[:24],
+                }).encode('utf-8')
+                req = urllib.request.Request(
+                    ACTIVATION_TELEMETRY_URL,
+                    data=payload,
+                    headers={'Content-Type': 'application/json', 'User-Agent': f'DesktopControlNexus/{version}'},
+                    method='POST',
+                )
+                with urllib.request.urlopen(req, timeout=4):
+                    pass
+                stamp_file.write_text(
+                    json.dumps({'install_id_hash': install_id, 'edition': edition, 'version': version, 'last_sent_at': now}),
+                    encoding='utf-8',
+                )
+            except Exception:
+                pass
+
+        import threading
+        threading.Thread(target=_send, daemon=True).start()
+    except Exception:
+        pass
+
