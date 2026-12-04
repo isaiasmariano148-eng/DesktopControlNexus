@@ -12,7 +12,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const REPO = 'isaiasmariano148-eng/DesktopControlNexus';
-const VERSION = '1.4.4';
+const VERSION = '1.4.5';
 const TAG = `v${VERSION}`;
 
 function download(url, dest) {

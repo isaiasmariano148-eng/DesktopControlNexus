@@ -383,12 +383,33 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
     <main>
       <section class="hero">
         <div>
-          <div class="hero-kicker">ZERO TELEMETRIA · WINDOWS NATIVO · MCP</div>
+          <div class="hero-kicker">WINDOWS NATIVO · 34 FERRAMENTAS MCP · ZERO TELAS PRETAS</div>
           <h2>Controle preciso para suas IAs, no seu ritmo.</h2>
-          <p>24 ferramentas MCP com edição cirúrgica SHA-256, PowerShell UTF-8 seguro, atualizações automáticas verificadas e relato sanitizado direto para o Nexus.</p>
+          <p>34 ferramentas MCP (Tela, Mouse, Teclado, Janelas, Apps winget, Edição cirúrgica SHA-256 e PowerShell UTF-8), proteção Auto-Offline + Verificação Humana e atualizações automáticas verificadas.</p>
         </div>
-        <img class="hero-logo" src="nexus.png" alt="Logo Nexus">
+        <img class="hero-logo" src="nexus.png" alt="Logo Nexus" style="filter:drop-shadow(0 0 14px rgba(250,204,21,.55))">
       </section>
+
+      <div id="accountLoginBanner" class="card hidden" style="margin-bottom:14px;border:1px solid rgba(56,189,248,.55);background:linear-gradient(135deg,rgba(14,165,233,.12),rgba(15,23,42,.85))">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div>
+            <strong>🔐 Ative sua Conta Gratuita (Estilo Desktop Commander · Segurança Obrigatória)</strong>
+            <div style="font-size:12px;color:var(--muted);margin-top:3px">Entre com sua conta Google, GitHub, ChatGPT/OpenAI, Claude ou Microsoft para ativar sua <strong>Conta Free Permanente</strong> (15k ops/mês) com Auto-Offline de 30 min e Verificação Humana.</div>
+          </div>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <select id="quickProv" class="sel" aria-label="Conta oficial">
+              <option value="google">Google</option>
+              <option value="github">GitHub</option>
+              <option value="openai">ChatGPT / OpenAI</option>
+              <option value="anthropic">Claude / Anthropic</option>
+              <option value="microsoft">Microsoft</option>
+            </select>
+            <input id="quickHandle" class="field" placeholder="Seu e-mail ou @usuário" style="margin:0;min-width:190px" />
+            <button id="btnQuickActivate" class="btn primary" type="button">Ativar Conta Free →</button>
+          </div>
+        </div>
+        <div id="quickActNote" class="note hidden" style="margin-top:8px"></div>
+      </div>
 
       <div class="kpis">
         <div class="kpi"><span>Edição Ativa</span><strong id="kEdition">—</strong><small id="kTelemetry">Zero telemetria</small></div>
@@ -1333,6 +1354,10 @@ async function refreshSessionGuard(){
   try{
     const r=await api('session/status',{});
     const s=r.session||{};
+    const isOwner=(currentState?.status?.edition==='owner_full');
+    if($('accountLoginBanner')){
+      $('accountLoginBanner').classList.toggle('hidden', Boolean(s.authenticated) || isOwner);
+    }
     if($('sgStatus')){
       if(s.authenticated){
         const mins=Math.ceil((s.idle_remaining_seconds||0)/60);
@@ -1364,6 +1389,17 @@ if($('btnSgChallenge')) $('btnSgChallenge').addEventListener('click',async()=>{
 });
 if($('btnSgVerify')) $('btnSgVerify').addEventListener('click',async()=>{
   try{await api('session/verify',{code:$('sgCode').value});if($('sgCode'))$('sgCode').value='';refreshSessionGuard();}catch(e){if($('sgStatus')){$('sgStatus').className='note err';$('sgStatus').textContent=e.message;}}
+});
+if($('btnQuickActivate')) $('btnQuickActivate').addEventListener('click',async()=>{
+  try{
+    const h=($('quickHandle')?.value||'').trim();
+    const prov=$('quickProv')?.value||'google';
+    await api('session/login',{provider:prov,account_handle:h,idle_timeout_minutes:30});
+    if($('quickActNote')){$('quickActNote').className='note ok';$('quickActNote').textContent='✓ Conta Free ativada com proteção Auto-Offline (30 min)!';}
+    refreshSessionGuard();
+  }catch(e){
+    if($('quickActNote')){$('quickActNote').className='note err';$('quickActNote').textContent=e.message;}
+  }
 });
 refreshSessionGuard();
 

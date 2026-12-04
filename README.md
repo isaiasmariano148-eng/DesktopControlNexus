@@ -5,7 +5,7 @@
 <h1 align="center">Desktop Control Nexus</h1>
 
 <p align="center">
-  <strong>Nexus IA by BeFree</strong> · Desenvolvido por <strong>Isaías Mariano</strong> · Windows Nativo · <strong>v1.4.4</strong> · <strong>34 Ferramentas MCP (Tela, Mouse, Teclado, Janelas, Apps winget, Arquivos &amp; Processos)</strong> · Zero Telas Pretas · Zero Telemetria · <strong>6 Idiomas (PT/EN/ES/FR/DE/ZH)</strong>
+  <strong>Nexus IA by BeFree</strong> · Desenvolvido por <strong>Isaías Mariano</strong> · Windows Nativo · <strong>v1.4.5</strong> · <strong>34 Ferramentas MCP (Tela, Mouse, Teclado, Janelas, Apps winget, Arquivos &amp; Processos)</strong> · Zero Telas Pretas · Zero Telemetria · <strong>6 Idiomas (PT/EN/ES/FR/DE/ZH)</strong>
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@ npx -y desktop-control-nexus
 ```
 
 - **Conector Remoto HTTPS + OAuth 2.1 + PKCE (ChatGPT / Claude Connectors):** `https://desktop-control-nexus-mcp.queziaanglo.workers.dev/mcp`
-- **Instalador Windows direto (`.exe` / `.mcpb`, zero telas pretas):** [Baixar v1.4.4 (Latest)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
+- **Instalador Windows direto (`.exe` / `.mcpb`, zero telas pretas):** [Baixar v1.4.5 (Latest)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
 - **Benchmark E2E vs Desktop Commander MCP:** [Ver relatório completo](docs/BENCHMARK_VS_DESKTOP_COMMANDER_V141.md)
 
 <p align="center">

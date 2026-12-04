@@ -67,7 +67,7 @@ from nexus_gui_control import (
 )
 from nexus_updater import AutoUpdater
 
-VERSION = '1.4.4'
+VERSION = '1.4.5'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
