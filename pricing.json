@@ -12,6 +12,7 @@
     "desktop_commander_pro": 20.00,
     "rustdesk_server_pro": 9.90,
     "splashtop_solo_annualized": 6.00,
+    "desktop_control_nexus_essential_monthly": 2.90,
     "desktop_control_nexus_pro_monthly": 4.90,
     "desktop_control_nexus_pro_annualized": 3.25,
     "desktop_control_nexus_ultra_monthly": 9.90,
@@ -30,6 +31,7 @@
     "unit_amount": 0,
     "card_required": false,
     "permanent_free": true,
+    "includes_pro_trial_days": 7,
     "monthly_operations": 15000,
     "max_concurrent_sessions": 0,
     "tools_included": 14,
@@ -44,6 +46,49 @@
       "list_processes",
       "report_issue",
       "auto_update_verified"
+    ]
+  },
+  "essential": {
+    "edition": "essential",
+    "trial_days": 7,
+    "trial_card_required": false,
+    "downgrade_to_free": true,
+    "launch_promo_label": "Oferta de Lançamento",
+    "monthly_operations": 60000,
+    "max_concurrent_sessions": 2,
+    "tools_included": 25,
+    "capabilities": [
+      "all_free",
+      "atomic_write",
+      "surgical_edit_block_sha256",
+      "create_directory",
+      "move_file",
+      "soft_delete_trash",
+      "managed_process_sessions",
+      "manage_apps_winget_registry"
+    ],
+    "markets": [
+      {
+        "market": "BR",
+        "currency": "BRL",
+        "minor_unit": 2,
+        "month": 990,
+        "year": 7900
+      },
+      {
+        "market": "US",
+        "currency": "USD",
+        "minor_unit": 2,
+        "month": 290,
+        "year": 2400
+      },
+      {
+        "market": "EUR_ZONE",
+        "currency": "EUR",
+        "minor_unit": 2,
+        "month": 270,
+        "year": 2200
+      }
     ]
   },
   "pro": {

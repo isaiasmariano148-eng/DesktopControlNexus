@@ -3,7 +3,7 @@
   "name": "io.github.isaiasmariano148-eng/desktop-control-nexus",
   "title": "Desktop Control Nexus",
   "description": "Zero-telemetry Windows MCP: surgical SHA-256 edits, guarded processes & verified auto-updates.",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "repository": {
     "url": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
     "source": "github"
@@ -11,8 +11,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/download/v1.5.1/DesktopControlNexus-win-x64.mcpb",
-      "fileSha256": "1a5036074313c9da5110e0e6d53ad095dec1f5ab902c6b0e881a79e303eb1d79",
+      "identifier": "https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/download/v1.5.2/DesktopControlNexus-win-x64.mcpb",
+      "fileSha256": "ddb932e648d6bcc2bd9fe8dd74f88ca7c5212139bdd80b626f3bdcf37dae5fb4",
       "transport": {
         "type": "stdio"
       }

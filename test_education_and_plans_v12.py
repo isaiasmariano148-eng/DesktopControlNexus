@@ -141,6 +141,7 @@ class EducationAndPlansV12Tests(unittest.TestCase):
         data = json.loads(pricing_path.read_text(encoding='utf8'))
         self.assertEqual(data['version'], '1.2.0')
         self.assertEqual(data['free']['monthly_operations'], ent.COMMERCIAL_PLANS['local_free']['monthly_operations'])
+        self.assertEqual(data['essential']['monthly_operations'], ent.COMMERCIAL_PLANS['essential']['monthly_operations'])
         self.assertEqual(data['pro']['monthly_operations'], ent.COMMERCIAL_PLANS['pro']['monthly_operations'])
         self.assertEqual(data['ultra']['monthly_operations'], ent.COMMERCIAL_PLANS['ultra']['monthly_operations'])
         self.assertEqual(data['business']['monthly_operations'], ent.COMMERCIAL_PLANS['business']['monthly_operations'])

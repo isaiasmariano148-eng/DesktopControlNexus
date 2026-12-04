@@ -32,6 +32,7 @@ class EntitlementDenied(ValueError):
 
 EDITION_TIERS = (
     'local_free',
+    'essential',
     'pro',
     'edu_student',
     'edu_teacher',
@@ -42,6 +43,7 @@ EDITION_TIERS = (
 )
 
 LICENSED_EDITIONS = (
+    'essential',
     'pro',
     'edu_student',
     'edu_teacher',
@@ -143,6 +145,22 @@ COMMERCIAL_PLANS: dict[str, dict[str, Any]] = {
             'BR': {'currency': 'BRL', 'month_minor': 0, 'year_minor': 0},
             'US': {'currency': 'USD', 'month_minor': 0, 'year_minor': 0},
             'EUR_ZONE': {'currency': 'EUR', 'month_minor': 0, 'year_minor': 0},
+        },
+    },
+    'essential': {
+        'code': 'essential',
+        'monthly_operations': 60_000,
+        'max_concurrent_sessions': 2,
+        'trial_days': 7,
+        'trial_card_required': False,
+        'downgrade_to_free': True,
+        'write_enabled': True,
+        'process_enabled': True,
+        'multi_root': False,
+        'markets': {
+            'BR': {'currency': 'BRL', 'month_minor': 990, 'year_minor': 7900},
+            'US': {'currency': 'USD', 'month_minor': 290, 'year_minor': 2400},
+            'EUR_ZONE': {'currency': 'EUR', 'month_minor': 270, 'year_minor': 2200},
         },
     },
     'pro': {

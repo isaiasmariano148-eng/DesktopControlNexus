@@ -255,11 +255,50 @@ header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg-el
 .tool-item b{display:block;font-size:13px;font-family:Consolas,monospace}
 .tool-item small{color:var(--muted);font-size:11px;display:block;margin-top:2px}
 
-.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
-.plan{background:var(--bg-soft);border:1px solid var(--edge);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
-.plan.featured{border-color:var(--accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
-.plan .price{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
-.plan .subprice{font-size:12px;color:var(--muted)}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:16px}
+.plan{position:relative;background:var(--bg-soft);border:1.5px solid var(--edge);border-radius:16px;padding:18px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;transition:transform .16s,box-shadow .16s,border-color .16s}
+.plan:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.28)}
+.plan.plan-free{border-top:4px solid #10b981}
+.plan.plan-essential{border-top:4px solid #38bdf8}
+.plan.plan-pro{border-color:#f59e0b;border-top:4px solid #f59e0b;box-shadow:0 0 0 1px rgba(245,158,11,.35),0 14px 32px rgba(245,158,11,.12);background:linear-gradient(180deg,color-mix(in srgb,#f59e0b 8%,var(--bg-soft)),var(--bg-soft))}
+.plan.plan-ultra{border-top:4px solid #a855f7}
+.plan.plan-business{border-top:4px solid #ec4899}
+.plan-badge{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}
+.plan-badge.b-free{background:rgba(16,185,129,.16);color:#34d399;border:1px solid rgba(16,185,129,.4)}
+.plan-badge.b-essential{background:rgba(56,189,248,.16);color:#38bdf8;border:1px solid rgba(56,189,248,.4)}
+.plan-badge.b-pro{background:linear-gradient(90deg,#f59e0b,#eab308);color:#111827}
+.plan-badge.b-ultra{background:rgba(168,85,247,.18);color:#c084fc;border:1px solid rgba(168,85,247,.45)}
+.plan-badge.b-business{background:rgba(236,72,153,.16);color:#f472b6;border:1px solid rgba(236,72,153,.4)}
+.plan .price-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px}
+.plan .price{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
+.plan.plan-pro .price{color:#fbbf24}
+.plan.plan-essential .price{color:#38bdf8}
+.plan.plan-ultra .price{color:#c084fc}
+.plan.plan-business .price{color:#f472b6}
+.plan.plan-free .price{color:#34d399}
+[data-theme="daylight"] .plan.plan-pro .price{color:#b45309}
+[data-theme="daylight"] .plan.plan-essential .price{color:#0284c7}
+[data-theme="daylight"] .plan.plan-ultra .price{color:#7e22ce}
+[data-theme="daylight"] .plan.plan-business .price{color:#be185d}
+[data-theme="daylight"] .plan.plan-free .price{color:#059669}
+.plan-strike{font-size:12px;color:var(--muted);text-decoration:line-through;font-weight:600}
+.plan .subprice{font-size:12px;color:var(--muted);line-height:1.4}
+.plan-check-list{list-style:none;padding:0;margin:6px 0 4px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text)}
+.plan-check-list li{display:flex;align-items:flex-start;gap:7px;line-height:1.38}
+.plan-check-list li::before{content:'✓';font-weight:900;color:#10b981;flex-shrink:0}
+.plan.plan-pro .plan-check-list li::before{color:#f59e0b}
+.plan.plan-ultra .plan-check-list li::before{color:#c084fc}
+.plan.plan-business .plan-check-list li::before{color:#f472b6}
+.plan-quota-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;background:var(--bg);border:1px solid var(--edge);font-size:11px;font-weight:700;color:var(--text)}
+.home-plan-promo{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:13px 18px;margin-bottom:14px;border-radius:14px;border:1px solid rgba(250,204,21,.45);background:linear-gradient(120deg,rgba(15,23,42,.95),rgba(30,41,59,.92) 55%,rgba(88,28,135,.55));box-shadow:0 8px 24px rgba(0,0,0,.22)}
+[data-theme="daylight"] .home-plan-promo{background:linear-gradient(120deg,#1e293b,#312e81 65%,#581c87);color:#f8fafc}
+.hpp-left{display:flex;flex-direction:column;gap:3px;min-width:240px;flex:1}
+.hpp-pill{display:inline-flex;align-items:center;align-self:flex-start;gap:5px;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;background:rgba(250,204,21,.18);color:#fde047;border:1px solid rgba(250,204,21,.45)}
+.hpp-headline{font-size:14px;font-weight:800;color:#f8fafc;line-height:1.35}
+.hpp-headline strong{background:linear-gradient(90deg,#fde047,#38bdf8,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hpp-sub{font-size:12px;color:rgba(241,245,249,.82);line-height:1.38}
+.hpp-cta{cursor:pointer;border:none;border-radius:10px;padding:10px 16px;font-size:12px;font-weight:800;color:#111827;background:linear-gradient(135deg,#fde047,#f59e0b);box-shadow:0 4px 16px rgba(245,158,11,.42);transition:transform .16s,box-shadow .16s;white-space:nowrap}
+.hpp-cta:hover{transform:translateY(-1px) scale(1.02);box-shadow:0 8px 22px rgba(245,158,11,.62)}
 
 .field{width:100%;padding:9px 12px;border-radius:9px;border:1px solid var(--edge-hi);background:var(--bg-soft);color:var(--text);margin-bottom:10px}
 .hidden{display:none!important}
@@ -339,6 +378,17 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 </header>
 
 <div class="wrap">
+  <section id="homePlanPromoBanner" class="home-plan-promo" role="region" aria-label="Oferta de Lançamento e Planos Desktop Control Nexus">
+    <div class="hpp-left">
+      <span class="hpp-pill">⚡ OFERTA DE LANÇAMENTO · 7 DIAS GRÁTIS NO PRO</span>
+      <div class="hpp-headline">Turbine sua IA no Windows com <strong>ESSENCIAL</strong>, <strong>PRO</strong>, <strong>ULTRA</strong> ou <strong>EMPRESAS</strong></div>
+      <div class="hpp-sub">35 ferramentas nativas, Modo Turbo UI Booster, cliques e preenchimento inteligente + <strong>atualizações gratuitas</strong>.</div>
+    </div>
+    <div>
+      <button id="btnHomeOpenPlans" type="button" class="hpp-cta" data-jump="plans">👑 Ver Planos &amp; 7 Dias Grátis →</button>
+    </div>
+  </section>
+
   <div class="cmd-bar">
     <span>⌘</span>
     <input id="cmdSearch" placeholder="Filtrar ferramentas MCP ou ações rápidas (ex: edit_block, process, search, report)...">
@@ -587,7 +637,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
             </div>
             <div class="help-card">
               <strong>4. Conta, Planos &amp; Educação</strong>
-              <p class="sub">Plano <strong>Free</strong> permanente (15k ops/mês). Estudantes e professores de universidades públicas ganham <strong>Pro 100% Grátis</strong> + <strong>30% OFF no Ultra</strong>, e professores podem criar turmas de até 30 alunos.</p>
+              <p class="sub">Plano <strong>Free</strong> permanente (até 15.000 ações da IA/mês + <strong>7 dias grátis do Pro</strong> para testar tudo). Estudantes e professores de universidades públicas ganham <strong>Pro 100% Grátis</strong> + <strong>30% OFF no Ultra</strong>, e professores podem criar turmas de até 30 alunos.</p>
             </div>
           </div>
           <div class="row" style="margin-top:12px">
@@ -662,18 +712,28 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <!-- VIEW: PLANS -->
       <section id="view-plans" class="view hidden">
         <div class="card">
-          <div class="row" style="justify-content:space-between">
+          <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px">
             <div>
-              <h3>Planos Globais — Preço Justo para Adoção em Massa</h3>
-              <p class="sub">4× mais barato que Desktop Commander Pro e 6× mais barato que AnyDesk Solo. Downgrade automático para Free garantido.</p>
+              <h3>Planos Transparentes — 7 Dias Grátis no Pro + Oferta de Lançamento</h3>
+              <p class="sub">4× mais barato que Desktop Commander Pro e 6× mais barato que AnyDesk Solo. Todas as cotas mostram o limite de <strong>ações executadas pela IA por mês</strong> (ler, editar, clicar, rodar comandos) — sem custos ocultos e com downgrade automático para Free garantido.</p>
             </div>
-            <div class="pill-group">
-              <button class="pill-btn active" data-market="BR">Brasil (BRL)</button>
-              <button class="pill-btn" data-market="US">Global (USD)</button>
-              <button class="pill-btn" data-market="EUR_ZONE">Europa (EUR)</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <div class="pill-group" role="group" aria-label="Ciclo de cobrança">
+                <button class="pill-btn active" data-plan-cycle="month">Mensal</button>
+                <button class="pill-btn" data-plan-cycle="year">Anual (até 33% OFF)</button>
+              </div>
+              <div class="pill-group" role="group" aria-label="Moeda">
+                <button class="pill-btn active" data-market="BR">Brasil (BRL)</button>
+                <button class="pill-btn" data-market="US">Global (USD)</button>
+                <button class="pill-btn" data-market="EUR_ZONE">Europa (EUR)</button>
+              </div>
             </div>
           </div>
           <div id="planCards" class="plans"></div>
+          <div class="note" style="margin-top:14px">
+            ✓ Todos os planos incluem <strong>atualizações automáticas gratuitas</strong>, zero telemetria obrigatória e proteção <strong>Auto-Offline + Verificação Humana</strong>.
+            Estudantes e professores de universidades públicas têm <strong>Pro 100% Grátis</strong>.
+          </div>
         </div>
       </section>
 
@@ -876,6 +936,8 @@ function applyPrefs(theme,layout){
 function showView(v){
   document.querySelectorAll('.view').forEach(el=>el.classList.toggle('hidden',el.id!=='view-'+v));
   document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  const promo=$('homePlanPromoBanner');
+  if(promo) promo.classList.toggle('hidden',v==='plans');
   if(v==='plans') renderPlans();
   try{window.scrollTo({top:0,behavior:'smooth'})}catch{}
 }
@@ -898,18 +960,19 @@ function renderTools(filter=''){
 }
 
 const PLAN_DATA={
-  BR:{sym:'R$ ',proM:'14,90',proY:'119,00',proEq:'R$ 9,91/mês',ultM:'29,90',ultY:'239,00',ultEdu:'20,90',bizM:'49,90',bizY:'449,00'},
-  US:{sym:'US$ ',proM:'4.90',proY:'39.00',proEq:'US$ 3.25/mo',ultM:'9.90',ultY:'79.00',ultEdu:'6.90',bizM:'16.90',bizY:'149.00'},
-  EUR_ZONE:{sym:'€ ',proM:'4.50',proY:'36.00',proEq:'€ 3.00/mo',ultM:'9.50',ultY:'75.00',ultEdu:'6.65',bizM:'15.90',bizY:'139.00'}
+  BR:{sym:'R$ ',essOld:'14,90',essM:'9,90',essY:'79,00',essEq:'R$ 6,58/mês',proOld:'19,90',proM:'14,90',proY:'119,00',proEq:'R$ 9,91/mês',ultOld:'39,90',ultM:'29,90',ultY:'239,00',ultEq:'R$ 19,91/mês',ultEdu:'20,90',bizOld:'69,90',bizM:'49,90',bizY:'449,00',bizEq:'R$ 37,41/mês'},
+  US:{sym:'US$ ',essOld:'4.90',essM:'2.90',essY:'24.00',essEq:'US$ 2.00/mo',proOld:'7.90',proM:'4.90',proY:'39.00',proEq:'US$ 3.25/mo',ultOld:'14.90',ultM:'9.90',ultY:'79.00',ultEq:'US$ 6.58/mo',ultEdu:'6.90',bizOld:'24.90',bizM:'16.90',bizY:'149.00',bizEq:'US$ 12.41/mo'},
+  EUR_ZONE:{sym:'€ ',essOld:'4.50',essM:'2.70',essY:'22.00',essEq:'€ 1.83/mo',proOld:'7.50',proM:'4.50',proY:'36.00',proEq:'€ 3.00/mo',ultOld:'13.90',ultM:'9.50',ultY:'75.00',ultEq:'€ 6.25/mo',ultEdu:'6.65',bizOld:'22.90',bizM:'15.90',bizY:'139.00',bizEq:'€ 11.58/mo'}
 };
 
-let chkPlan='pro', chkCycle='month';
+let chkPlan='pro', chkCycle='month', planCycle='month';
 function paintCheckout(){
   const m=PLAN_DATA[market]||PLAN_DATA.BR;
   const map={
-    pro:{label:'Pro',month:m.sym+m.proM+'/mês',year:m.sym+m.proY+'/ano ('+m.proEq+')',ops:'100.000 ops/mês · 24 ferramentas'},
-    ultra:{label:'Ultra (Uso Intensivo)',month:m.sym+m.ultM+'/mês',year:m.sym+m.ultY+'/ano',ops:'350.000 ops/mês · 24 ferramentas · até 12 sessões'},
-    business:{label:'Empresas (Business)',month:m.sym+m.bizM+'/assento/mês',year:m.sym+m.bizY+'/assento/ano',ops:'600.000 ops/mês · multi-dispositivo · SLA'}
+    essential:{label:'Essencial',month:m.sym+m.essM+'/mês',year:m.sym+m.essY+'/ano ('+m.essEq+')',ops:'Até 60.000 ações da IA/mês · 25 ferramentas (escrita SHA-256 + PowerShell + Apps)'},
+    pro:{label:'Pro',month:m.sym+m.proM+'/mês',year:m.sym+m.proY+'/ano ('+m.proEq+')',ops:'Até 100.000 ações da IA/mês · 35 ferramentas + Modo Turbo UI Booster ⚡'},
+    ultra:{label:'Ultra (Booster Intensivo)',month:m.sym+m.ultM+'/mês',year:m.sym+m.ultY+'/ano ('+m.ultEq+')',ops:'Até 350.000 ações da IA/mês · 35 ferramentas + 12 sessões paralelas'},
+    business:{label:'Empresas (Enterprise)',month:m.sym+m.bizM+'/assento/mês',year:m.sym+m.bizY+'/assento/ano ('+m.bizEq+')',ops:'Até 600.000 ações da IA/mês por assento · auditoria multi-dispositivo · SLA'}
   };
   const info=map[chkPlan]||map.pro;
   $('chkTitle').textContent='Adquirir Plano '+info.label;
@@ -919,7 +982,7 @@ function paintCheckout(){
   $('chkPriceBox').textContent='Valor selecionado ('+(chkCycle==='year'?'Anual':'Mensal')+'): '+(chkCycle==='year'?info.year:info.month)+' · 7 dias grátis sem cartão.';
 }
 function openCheckout(planId){
-  chkPlan=planId;chkCycle='month';
+  chkPlan=planId;chkCycle=planCycle||'month';
   $('chkResult').className='note';
   $('chkResult').textContent='Downgrade automático para Free garantido ao cancelar ou terminar o período.';
   paintCheckout();
@@ -928,31 +991,108 @@ function openCheckout(planId){
 
 function renderPlans(){
   const m=PLAN_DATA[market]||PLAN_DATA.BR;
+  const isYear=(planCycle==='year');
   const items=[
-    {id:'free',name:'Free Local',price:m.sym+'0',sub:'Permanente · Sem cartão',ops:'15.000 ops/mês · 14 ferramentas (leitura, regex, documentos, diagnóstico)',feat:false,cta:'Plano Gratuito Permanente',eduBtn:false},
-    {id:'pro',name:'Pro · 🎓 Grátis p/ Estudantes & Profs',price:m.sym+m.proM+'/mês',sub:'ou '+m.sym+m.proY+'/ano ('+m.proEq+') · R$ 0 p/ univ. públicas',ops:'100.000 ops/mês · 35 ferramentas + Modo Turbo UI Booster ⚡ + edição SHA-256 + turmas até 30 alunos',feat:true,cta:'Assinar Pro (7 dias grátis)',eduBtn:true},
-    {id:'ultra',name:'Ultra (Booster Intensivo ⚡)',price:m.sym+m.ultM+'/mês',sub:'🎓 Estudantes: '+m.sym+m.ultEdu+'/mês (30% OFF)',ops:'350.000 ops/mês · 35 ferramentas + Modo Turbo UI Booster + até 12 sessões paralelas + multi-root ilimitado',feat:false,cta:'Assinar Ultra (7 dias grátis)',eduBtn:false},
-    {id:'business',name:'Empresas (Business)',price:m.sym+m.bizM+'/mês',sub:'por assento · ou '+m.sym+m.bizY+'/ano',ops:'600.000 ops/mês · recibos multi-dispositivo + política corporativa + SLA prioritário',feat:false,cta:'Contratar para Equipe',eduBtn:false}
+    {
+      id:'free',cls:'plan-free',badge:'GRÁTIS + 7D PRO',badgeCls:'b-free',
+      name:'Free',
+      price:m.sym+'0',strike:'',
+      sub:'Permanente · Sem cartão · Inclui 7 dias grátis do Pro',
+      quota:'⚡ Até 15.000 ações da IA/mês',
+      bullets:[
+        '14 ferramentas nativas (leitura, busca Regex, PDF/DOCX)',
+        '7 dias grátis completos do Plano Pro para testar tudo',
+        'Conexão 1 clique com Claude, Antigravity, Copilot e VS Code',
+        'Zero telemetria e atualizações automáticas gratuitas'
+      ],
+      feat:false,cta:'Usar Plano Free',eduBtn:false
+    },
+    {
+      id:'essential',cls:'plan-essential',badge:'OFERTA LANÇAMENTO',badgeCls:'b-essential',
+      name:'Essencial',
+      price:isYear?(m.sym+m.essY+'/ano'):(m.sym+m.essM+'/mês'),
+      strike:isYear?'':(m.sym+m.essOld),
+      sub:isYear?('Equivale a '+m.essEq+' · 7 dias grátis'):('ou '+m.sym+m.essY+'/ano ('+m.essEq+') · 7 dias grátis'),
+      quota:'⚡ Até 60.000 ações da IA/mês',
+      bullets:[
+        '25 ferramentas (leitura + escrita segura SHA-256)',
+        'Terminal PowerShell UTF-8 e gestão de Apps (WinGet)',
+        'Até 2 sessões simultâneas no seu computador',
+        'Auto-Offline + Verificação Humana 6 dígitos'
+      ],
+      feat:false,cta:'Testar Essencial (7 dias grátis)',eduBtn:false
+    },
+    {
+      id:'pro',cls:'plan-pro',badge:'★ MAIS POPULAR · PROMO',badgeCls:'b-pro',
+      name:'Pro',
+      price:isYear?(m.sym+m.proY+'/ano'):(m.sym+m.proM+'/mês'),
+      strike:isYear?'':(m.sym+m.proOld),
+      sub:isYear?('Equivale a '+m.proEq+' · 🎓 R$ 0 p/ univ. públicas'):('ou '+m.sym+m.proY+'/ano ('+m.proEq+') · 🎓 R$ 0 p/ univ. públicas'),
+      quota:'⚡ Até 100.000 ações da IA/mês',
+      bullets:[
+        'Todas as 35 ferramentas + Modo Turbo UI Booster ⚡',
+        'Cliques precisos, preenchimento em lote e controle de tela',
+        'Até 4 sessões paralelas + múltiplas pastas/projetos',
+        '100% Grátis para estudantes e professores (turmas até 30 alunos)'
+      ],
+      feat:true,cta:'Começar 7 Dias Grátis no Pro',eduBtn:true
+    },
+    {
+      id:'ultra',cls:'plan-ultra',badge:'BOOSTER INTENSIVO ⚡',badgeCls:'b-ultra',
+      name:'Ultra',
+      price:isYear?(m.sym+m.ultY+'/ano'):(m.sym+m.ultM+'/mês'),
+      strike:isYear?'':(m.sym+m.ultOld),
+      sub:isYear?('Equivale a '+m.ultEq+' · 🎓 Estudantes 30% OFF'):('🎓 Estudantes: '+m.sym+m.ultEdu+'/mês (30% OFF)'),
+      quota:'⚡ Até 350.000 ações da IA/mês',
+      bullets:[
+        'Tudo do Pro com Modo Turbo UI Booster em prioridade',
+        'Uso individual intensivo (3,5× mais ações da IA por mês)',
+        'Até 12 sessões paralelas + pastas ilimitadas',
+        'Triagem rápida de suporte e acesso antecipado'
+      ],
+      feat:false,cta:'Assinar Ultra (7 dias grátis)',eduBtn:false
+    },
+    {
+      id:'business',cls:'plan-business',badge:'ENTERPRISE · EQUIPES',badgeCls:'b-business',
+      name:'Empresas',
+      price:isYear?(m.sym+m.bizY+'/ano'):(m.sym+m.bizM+'/mês'),
+      strike:isYear?'':(m.sym+m.bizOld),
+      sub:isYear?('por assento ('+m.bizEq+') · faturamento corporativo'):('por assento · ou '+m.sym+m.bizY+'/ano'),
+      quota:'⚡ Até 600.000 ações da IA/mês',
+      bullets:[
+        'Tudo do Ultra + gestão centralizada de assentos da equipe',
+        'Recibos de auditoria multi-dispositivo (SHA-256)',
+        'Política corporativa de pastas permitidas (allowlist)',
+        'SLA prioritário de recuperação e suporte dedicado'
+      ],
+      feat:false,cta:'Contratar para Equipe',eduBtn:false
+    }
   ];
   $('planCards').replaceChildren(...items.map(p=>{
-    const card=document.createElement('div');card.className='plan'+(p.feat?' featured':'');
-    card.innerHTML=`<strong>${p.name}</strong><div class="price">${p.price}</div><div class="subprice">${p.sub}</div><div class="sub">${p.ops}</div>`;
+    const card=document.createElement('div');
+    card.className='plan '+p.cls+(p.feat?' featured':'');
+    const top=document.createElement('div');
+    top.style.display='flex';top.style.flexDirection='column';top.style.gap='7px';
+    const ulHtml=p.bullets.map(b=>`<li>${b}</li>`).join('');
+    const strikeHtml=p.strike?`<span class="plan-strike">${p.strike}</span>`:'';
+    top.innerHTML=`<span class="plan-badge ${p.badgeCls}">${p.badge}</span><strong style="font-size:17px">${p.name}</strong><div class="price-row"><div class="price">${p.price}</div>${strikeHtml}</div><div class="subprice">${p.sub}</div><div class="plan-quota-pill">${p.quota}</div><ul class="plan-check-list">${ulHtml}</ul>`;
     const act=document.createElement('div');act.className='row';act.style.marginTop='10px';act.style.gap='6px';act.style.flexWrap='wrap';
-    const btn=document.createElement('button');btn.type='button';btn.className='btn'+(p.feat?' primary':'');btn.textContent=p.cta;
+    const btn=document.createElement('button');btn.type='button';btn.className='btn'+(p.feat?' primary':'');btn.style.width='100%';btn.textContent=p.cta;
     btn.dataset.selectPlan=p.id;
     btn.addEventListener('click',()=>{
       if(p.id==='free'){showView('overview');}else{openCheckout(p.id);}
     });
     act.append(btn);
     if(p.eduBtn){
-      const eb=document.createElement('button');eb.type='button';eb.className='btn';eb.textContent='🎓 Sou Estudante/Prof (Grátis)';
+      const eb=document.createElement('button');eb.type='button';eb.className='btn';eb.style.width='100%';eb.textContent='🎓 Sou Estudante/Prof (Pro Grátis)';
       eb.addEventListener('click',()=>showView('education'));
       act.append(eb);
     }
-    card.append(act);
+    card.append(top,act);
     return card;
   }));
   document.querySelectorAll('[data-market]').forEach(b=>b.classList.toggle('active',b.dataset.market===market));
+  document.querySelectorAll('[data-plan-cycle]').forEach(b=>b.classList.toggle('active',b.dataset.planCycle===planCycle));
 }
 
 async function refresh(){
@@ -962,12 +1102,12 @@ async function refresh(){
     allTools=d.tools||[];
     const st=d.status||{};
     const ok=!!st.read_authorized;
-    const edLabels={owner_full:'Owner Full',local_free:'Free',pro:'Pro',edu_student:'Estudante · Pro',edu_teacher:'Professor · Pro',edu_classroom_seat:'Turma · Pro',ultra:'Ultra',business:'Empresas'};
+    const edLabels={owner_full:'Owner Full',local_free:'Free',essential:'Essencial',pro:'Pro',edu_student:'Estudante · Pro',edu_teacher:'Professor · Pro',edu_classroom_seat:'Turma · Pro',ultra:'Ultra',business:'Empresas'};
     const edHuman=edLabels[st.edition]||(st.edition||'Free');
     $('planLabelChip').textContent=ok?('Ativo · '+edHuman):('Aguardando pasta · '+edHuman);
     $('verifiedTick').style.display=ok?'inline-flex':'none';
     $('kEdition').textContent=edHuman;
-    $('kTools').textContent=(st.write_authorized?24:14)+' / 24';
+    $('kTools').textContent=(st.write_authorized?35:14)+' / 35';
     $('kScopes').textContent=(st.scopes||[]).join(', ')||'nenhum';
     $('kRoots').textContent=String(st.roots_count||0);
     $('kPersist').textContent=st.rolling_daily_hours?('Persistência '+st.rolling_daily_hours+'h'):'Consentimento local';
@@ -1249,6 +1389,7 @@ if(_langSel){
   _langSel.addEventListener('change',()=>applyLang(_langSel.value));
 }
 document.querySelectorAll('[data-market]').forEach(b=>b.addEventListener('click',()=>{market=b.dataset.market;renderPlans()}));
+document.querySelectorAll('[data-plan-cycle]').forEach(b=>b.addEventListener('click',()=>{planCycle=b.dataset.planCycle;renderPlans()}));
 $('toolFilter').addEventListener('input',()=>renderTools($('toolFilter').value));
 $('cmdSearch').addEventListener('input',()=>{showView('tools');$('toolFilter').value=$('cmdSearch').value;renderTools($('cmdSearch').value)});
 

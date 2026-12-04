@@ -462,6 +462,119 @@ def open_url(url: str) -> dict[str, Any]:
     return {'ok': opened, 'url': url.strip()}
 
 
+def _uia_native_act(
+    window_title: str,
+    ops: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Execute UIA InvokePattern / TogglePattern / ValuePattern directly via .NET UIAutomationClient.
+
+    Works even when Win32 SetCursorPos is blocked (background session / UAC) and is 5-10x faster
+    than pixel-based mouse travel for multi-field form filling.
+    """
+    import json as _json
+    import subprocess as _sp
+
+    ps_exec = r"""
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+$winFilter = $env:NEXUS_UIA_WIN
+$ops = ($env:NEXUS_UIA_OPS | ConvertFrom-Json)
+$root = [System.Windows.Automation.AutomationElement]::RootElement
+$target = $null
+if ($winFilter) {
+  $wins = $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
+  foreach ($w in $wins) {
+    try {
+      if ($w.Current.Name -and $w.Current.Name.ToLower().Contains($winFilter.ToLower())) { $target = $w; break }
+    } catch {}
+  }
+}
+if (-not $target) { $target = [System.Windows.Automation.AutomationElement]::FocusedElement }
+if (-not $target) { $target = $root }
+$ctProp = [System.Windows.Automation.AutomationElement]::ControlTypeProperty
+$conds = @(
+  (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::Edit)),
+  (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::Button)),
+  (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::CheckBox)),
+  (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::RadioButton)),
+  (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::ComboBox)),
+  (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::Hyperlink))
+)
+$orCond = New-Object System.Windows.Automation.OrCondition($conds)
+$all = $target.FindAll([System.Windows.Automation.TreeScope]::Descendants, $orCond)
+$results = New-Object System.Collections.ArrayList
+foreach ($op in $ops) {
+  $q = ([string]$op.element_name).ToLower()
+  $kind = [string]$op.kind
+  $txt = [string]$op.text
+  $matched = $null
+  foreach ($el in $all) {
+    try {
+      $c = $el.Current
+      if ($c.IsOffscreen) { continue }
+      $nm = ([string]$c.Name).ToLower()
+      $ht = ([string]$c.HelpText).ToLower()
+      if (($nm -and $nm.Contains($q)) -or ($ht -and $ht.Contains($q))) {
+        $ct = ([string]$c.ControlType.ProgrammaticName) -replace '^ControlType\.', ''
+        if ($kind -eq 'type' -and $ct -in @('Edit','Document','ComboBox')) { $matched = $el; break }
+        if ($kind -eq 'click' -and $ct -in @('Button','CheckBox','RadioButton','Hyperlink')) { $matched = $el; break }
+        if (-not $matched) { $matched = $el }
+      }
+    } catch {}
+  }
+  if (-not $matched) {
+    [void]$results.Add(@{ element_name = [string]$op.element_name; ok = $false; method = 'not_found' })
+    continue
+  }
+  $done = $false
+  $method = 'none'
+  try {
+    if ($kind -eq 'type') {
+      $vp = $null
+      if ($matched.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
+        $vp.SetValue($txt)
+        $done = $true; $method = 'ValuePattern'
+      }
+    } else {
+      $tp = $null
+      $ip = $null
+      if ($matched.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$tp)) {
+        $tp.Toggle()
+        $done = $true; $method = 'TogglePattern'
+      } elseif ($matched.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$ip)) {
+        $ip.Invoke()
+        $done = $true; $method = 'InvokePattern'
+      }
+    }
+  } catch { $done = $false; $method = 'pattern_error' }
+  [void]$results.Add(@{ element_name = [string]$matched.Current.Name; ok = $done; method = $method })
+}
+@{ ok = $true; window = [string]$target.Current.Name; results = $results } | ConvertTo-Json -Depth 5 -Compress
+"""
+    env = dict(os.environ)
+    env['NEXUS_UIA_WIN'] = str(window_title or '')[:120]
+    env['NEXUS_UIA_OPS'] = _json.dumps(ops, ensure_ascii=False)
+    creationflags = getattr(_sp, 'CREATE_NO_WINDOW', 0x08000000)
+    proc = _sp.run(
+        ['powershell.exe', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps_exec],
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        errors='replace',
+        timeout=12,
+        env=env,
+        creationflags=creationflags,
+    )
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return {'ok': False, 'results': []}
+    data = _json.loads(proc.stdout.strip())
+    res = data.get('results') or []
+    if isinstance(res, dict):
+        res = [res]
+    return {'ok': True, 'window': data.get('window', ''), 'results': res}
+
+
 def ui_turbo(
     *,
     action: str = 'inspect',
@@ -600,35 +713,61 @@ foreach ($el in $all) {
         return {'ok': True, 'action': act, 'window': data.get('window', ''), 'count': len(elements), 'elements': elements}
 
     if act == 'batch_fill':
-        filled = []
+        ops: list[dict[str, Any]] = []
         for st in (steps or [])[:20]:
-            en = str(st.get('element_name') or '').strip().lower()
-            txt = str(st.get('text') or '')
-            match = next((e for e in elements if en in str(e.get('name', '')).lower() or en in str(e.get('help_text', '')).lower()), None)
-            if not match:
-                raise GuiDenied(f'batch_fill element not found: "{st.get("element_name")}"')
-            mouse_click(int(match['center']['x']), int(match['center']['y']), button='left', clicks=1)
-            time.sleep(0.05)
-            keyboard_type(txt)
-            filled.append({'element': match['name'], 'chars': len(txt)})
-        submitted = None
+            en = str(st.get('element_name') or '').strip()
+            txt = st.get('text')
+            kind = str(st.get('kind') or ('click' if txt is None else 'type'))
+            ops.append({'element_name': en, 'kind': kind, 'text': '' if txt is None else str(txt)})
         if submit_button:
-            sb = str(submit_button).strip().lower()
-            btn = next((e for e in elements if sb in str(e.get('name', '')).lower()), None)
-            if not btn:
-                raise GuiDenied(f'submit_button not found: "{submit_button}"')
-            mouse_click(int(btn['center']['x']), int(btn['center']['y']), button='left', clicks=1)
-            submitted = btn['name']
+            ops.append({'element_name': str(submit_button).strip(), 'kind': 'click', 'text': ''})
+        native = _uia_native_act(window_title, ops)
+        native_res = native.get('results') or []
+        filled = []
+        submitted = None
+        for idx_op, op in enumerate(ops):
+            nr = native_res[idx_op] if idx_op < len(native_res) else {'ok': False}
+            if nr.get('ok'):
+                if submit_button and idx_op == len(ops) - 1:
+                    submitted = nr.get('element_name') or submit_button
+                else:
+                    filled.append({'element': nr.get('element_name') or op['element_name'], 'chars': len(op['text']), 'method': nr.get('method')})
+                continue
+            # Fallback to Win32 mouse/keyboard if control did not support native UIA pattern
+            en_l = op['element_name'].lower()
+            match = next((e for e in elements if en_l in str(e.get('name', '')).lower() or en_l in str(e.get('help_text', '')).lower()), None)
+            if not match:
+                raise GuiDenied(f'batch_fill element not found: "{op["element_name"]}"')
+            mouse_click(int(match['center']['x']), int(match['center']['y']), button='left', clicks=1)
+            if op['kind'] == 'type':
+                time.sleep(0.05)
+                keyboard_type(op['text'])
+                filled.append({'element': match['name'], 'chars': len(op['text']), 'method': 'Win32Fallback'})
+            else:
+                if submit_button and idx_op == len(ops) - 1:
+                    submitted = match['name']
+                else:
+                    filled.append({'element': match['name'], 'chars': 0, 'method': 'Win32Fallback'})
         return {'ok': True, 'action': act, 'window': data.get('window', ''), 'filled': filled, 'submitted': submitted}
 
     if not elements:
         raise GuiDenied(f'No visible UI element matching "{element_name}"')
     chosen = elements[0]
+    if act == 'click_element':
+        native = _uia_native_act(window_title, [{'element_name': element_name, 'kind': 'click', 'text': ''}])
+        nr = (native.get('results') or [{}])[0]
+        if nr.get('ok'):
+            return {'ok': True, 'action': act, 'window': data.get('window', ''), 'element': chosen, 'method': nr.get('method')}
+        cx, cy = int(chosen['center']['x']), int(chosen['center']['y'])
+        click_res = mouse_click(cx, cy, button='left', clicks=1)
+        return {'ok': True, 'action': act, 'window': data.get('window', ''), 'element': chosen, 'click': click_res, 'method': 'Win32Fallback'}
+
+    native = _uia_native_act(window_title, [{'element_name': element_name, 'kind': 'type', 'text': text}])
+    nr = (native.get('results') or [{}])[0]
+    if nr.get('ok'):
+        return {'ok': True, 'action': act, 'window': data.get('window', ''), 'element': chosen, 'method': nr.get('method'), 'typed': {'ok': True, 'chars': len(text)}}
     cx, cy = int(chosen['center']['x']), int(chosen['center']['y'])
     click_res = mouse_click(cx, cy, button='left', clicks=1)
-    if act == 'click_element':
-        return {'ok': True, 'action': act, 'window': data.get('window', ''), 'element': chosen, 'click': click_res}
-
     time.sleep(0.08)
     type_res = keyboard_type(text)
-    return {'ok': True, 'action': act, 'window': data.get('window', ''), 'element': chosen, 'click': click_res, 'typed': type_res}
+    return {'ok': True, 'action': act, 'window': data.get('window', ''), 'element': chosen, 'click': click_res, 'typed': type_res, 'method': 'Win32Fallback'}
