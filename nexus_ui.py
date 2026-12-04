@@ -930,8 +930,8 @@ function renderPlans(){
   const m=PLAN_DATA[market]||PLAN_DATA.BR;
   const items=[
     {id:'free',name:'Free Local',price:m.sym+'0',sub:'Permanente · Sem cartão',ops:'15.000 ops/mês · 14 ferramentas (leitura, regex, documentos, diagnóstico)',feat:false,cta:'Plano Gratuito Permanente',eduBtn:false},
-    {id:'pro',name:'Pro · 🎓 Grátis p/ Estudantes & Profs',price:m.sym+m.proM+'/mês',sub:'ou '+m.sym+m.proY+'/ano ('+m.proEq+') · R$ 0 p/ univ. públicas',ops:'100.000 ops/mês · 24 ferramentas + edição SHA-256 + turmas até 30 alunos (prof.)',feat:true,cta:'Assinar Pro (7 dias grátis)',eduBtn:true},
-    {id:'ultra',name:'Ultra (Uso Intensivo)',price:m.sym+m.ultM+'/mês',sub:'🎓 Estudantes: '+m.sym+m.ultEdu+'/mês (30% OFF)',ops:'350.000 ops/mês · 24 ferramentas + até 12 sessões paralelas + multi-root ilimitado',feat:false,cta:'Assinar Ultra (7 dias grátis)',eduBtn:false},
+    {id:'pro',name:'Pro · 🎓 Grátis p/ Estudantes & Profs',price:m.sym+m.proM+'/mês',sub:'ou '+m.sym+m.proY+'/ano ('+m.proEq+') · R$ 0 p/ univ. públicas',ops:'100.000 ops/mês · 35 ferramentas + Modo Turbo UI Booster ⚡ + edição SHA-256 + turmas até 30 alunos',feat:true,cta:'Assinar Pro (7 dias grátis)',eduBtn:true},
+    {id:'ultra',name:'Ultra (Booster Intensivo ⚡)',price:m.sym+m.ultM+'/mês',sub:'🎓 Estudantes: '+m.sym+m.ultEdu+'/mês (30% OFF)',ops:'350.000 ops/mês · 35 ferramentas + Modo Turbo UI Booster + até 12 sessões paralelas + multi-root ilimitado',feat:false,cta:'Assinar Ultra (7 dias grátis)',eduBtn:false},
     {id:'business',name:'Empresas (Business)',price:m.sym+m.bizM+'/mês',sub:'por assento · ou '+m.sym+m.bizY+'/ano',ops:'600.000 ops/mês · recibos multi-dispositivo + política corporativa + SLA prioritário',feat:false,cta:'Contratar para Equipe',eduBtn:false}
   ];
   $('planCards').replaceChildren(...items.map(p=>{

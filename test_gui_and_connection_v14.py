@@ -23,13 +23,13 @@ class TestDesktopControlV14(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_version_and_tool_counts(self) -> None:
-        self.assertEqual(VERSION, '1.4.5')
+        self.assertEqual(VERSION, '1.5.0')
         grant_owner_policy(self.policy, [self.root], rolling_daily_hours=0)
         core = NexusRemoteCore(self.policy)
         self.assertEqual(len(core.tool_schemas(include_pro=False)), 14)
-        self.assertEqual(len(core.tool_schemas(include_pro=True)), 34)
+        self.assertEqual(len(core.tool_schemas(include_pro=True)), 35)
         resp = core.dispatch({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list', 'params': {}})
-        self.assertEqual(len(resp['result']['tools']), 34)
+        self.assertEqual(len(resp['result']['tools']), 35)
 
     def test_owner_persistent_connection_never_expires_but_respects_revoke(self) -> None:
         now = int(time.time())

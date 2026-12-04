@@ -460,3 +460,133 @@ def open_url(url: str) -> dict[str, Any]:
         raise GuiDenied('Only http:// and https:// URLs are permitted')
     opened = bool(webbrowser.open(url.strip(), new=2))
     return {'ok': opened, 'url': url.strip()}
+
+
+def ui_turbo(
+    *,
+    action: str = 'inspect',
+    window_title: str = '',
+    element_name: str = '',
+    control_type: str = '',
+    text: str = '',
+    max_elements: int = 40,
+) -> dict[str, Any]:
+    """Turbo UI Automation Booster (Pro / Ultra / Business / Owner):
+    Reads the live Windows Accessibility / UI Automation tree (buttons, inputs, links, tabs)
+    and clicks or types directly by element name without pixel guesswork.
+    Zero external packages — uses built-in Windows .NET UIAutomationClient with CREATE_NO_WINDOW.
+    """
+    _require_windows()
+    import json as _json
+    import subprocess as _sp
+
+    act = str(action or 'inspect').strip().lower()
+    if act not in ('inspect', 'click_element', 'type_element'):
+        raise GuiDenied('action must be inspect, click_element, or type_element')
+    if act in ('click_element', 'type_element') and not str(element_name or '').strip():
+        raise GuiDenied(f'element_name is required for {act}')
+    if act == 'type_element' and not isinstance(text, str):
+        raise GuiDenied('text must be a string for type_element')
+
+    lim = max(1, min(int(max_elements or 40), 100))
+    if window_title:
+        try:
+            focus_window(title_contains=window_title)
+            time.sleep(0.15)
+        except Exception:
+            pass
+
+    ps_code = r"""
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+$winFilter = $env:NEXUS_UIA_WIN
+$nameFilter = $env:NEXUS_UIA_NAME
+$typeFilter = $env:NEXUS_UIA_TYPE
+$maxN = [int]$env:NEXUS_UIA_MAX
+$root = [System.Windows.Automation.AutomationElement]::RootElement
+$target = $null
+if ($winFilter) {
+  $wins = $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
+  foreach ($w in $wins) {
+    if ($w.Current.Name -and $w.Current.Name.ToLower().Contains($winFilter.ToLower())) { $target = $w; break }
+  }
+}
+if (-not $target) {
+  $fg = [System.Windows.Automation.AutomationElement]::FocusedElement
+  if ($fg) {
+    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    $cur = $fg
+    while ($cur -and $cur -ne $root) {
+      $p = $walker.GetParent($cur)
+      if (-not $p -or $p -eq $root) { $target = $cur; break }
+      $cur = $p
+    }
+  }
+}
+if (-not $target) { $target = $root }
+$cond = [System.Windows.Automation.Condition]::TrueCondition
+$all = $target.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+$out = New-Object System.Collections.ArrayList
+foreach ($el in $all) {
+  if ($out.Count -ge $maxN) { break }
+  try {
+    $c = $el.Current
+    if ($c.IsOffscreen) { continue }
+    $nm = [string]$c.Name
+    $ct = [string]$c.ControlType.ProgrammaticName
+    $ct = $ct -replace '^ControlType\.', ''
+    if (-not $nm -and $ct -notin @('Edit','ComboBox','Document')) { continue }
+    if ($nameFilter -and -not $nm.ToLower().Contains($nameFilter.ToLower())) { continue }
+    if ($typeFilter -and $ct.ToLower() -ne $typeFilter.ToLower()) { continue }
+    $r = $c.BoundingRectangle
+    if ([double]::IsInfinity($r.X) -or $r.Width -le 1 -or $r.Height -le 1) { continue }
+    $cx = [int]($r.X + ($r.Width / 2))
+    $cy = [int]($r.Y + ($r.Height / 2))
+    [void]$out.Add(@{
+      name = $nm.Substring(0, [Math]::Min($nm.Length, 120))
+      control_type = $ct
+      automation_id = [string]$c.AutomationId
+      center = @{ x = $cx; y = $cy }
+      rect = @{ x = [int]$r.X; y = [int]$r.Y; width = [int]$r.Width; height = [int]$r.Height }
+    })
+  } catch {}
+}
+@{ window = [string]$target.Current.Name; count = $out.Count; elements = $out } | ConvertTo-Json -Depth 5 -Compress
+"""
+    env = dict(os.environ)
+    env['NEXUS_UIA_WIN'] = str(window_title or '')[:120]
+    env['NEXUS_UIA_NAME'] = str(element_name or '')[:120]
+    env['NEXUS_UIA_TYPE'] = str(control_type or '')[:40]
+    env['NEXUS_UIA_MAX'] = str(lim)
+    creationflags = getattr(_sp, 'CREATE_NO_WINDOW', 0x08000000)
+    proc = _sp.run(
+        ['powershell.exe', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps_code],
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        errors='replace',
+        timeout=12,
+        env=env,
+        creationflags=creationflags,
+    )
+    if proc.returncode != 0 or not proc.stdout.strip():
+        raise GuiDenied(f'UI Automation inspection unavailable ({(proc.stderr or "").strip()[:160]})')
+    data = _json.loads(proc.stdout.strip())
+    elements = data.get('elements') or []
+    if isinstance(elements, dict):
+        elements = [elements]
+
+    if act == 'inspect':
+        return {'ok': True, 'action': act, 'window': data.get('window', ''), 'count': len(elements), 'elements': elements}
+
+    if not elements:
+        raise GuiDenied(f'No visible UI element matching "{element_name}"')
+    chosen = elements[0]
+    cx, cy = int(chosen['center']['x']), int(chosen['center']['y'])
+    click_res = mouse_click(cx, cy, button='left', clicks=1)
+    if act == 'click_element':
+        return {'ok': True, 'action': act, 'window': data.get('window', ''), 'element': chosen, 'click': click_res}
+
+    time.sleep(0.08)
+    type_res = keyboard_type(text)
+    return {'ok': True, 'action': act, 'window': data.get('window', ''), 'element': chosen, 'click': click_res, 'typed': type_res}

@@ -125,6 +125,7 @@ GUI_REMOTE_TOOLS = frozenset((
     'nexus_list_windows',
     'nexus_focus_window',
     'nexus_open_url',
+    'nexus_ui_turbo',
 ))
 
 ALL_TOOLS = FREE_TOOLS | WRITE_AND_EXEC_TOOLS | GUI_REMOTE_TOOLS

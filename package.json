@@ -1,7 +1,7 @@
 {
   "name": "desktop-control-nexus",
-  "version": "1.4.5",
-  "description": "Zero-telemetry native Windows MCP server (34 tools): SHA-256 surgical edits, UTF-8 PowerShell, native GUI screen/mouse/keyboard control, winget app management, idle auto-offline & human verification.",
+  "version": "1.5.0",
+  "description": "Zero-telemetry native Windows MCP server (35 tools): SHA-256 surgical edits, UTF-8 PowerShell, native GUI screen/mouse/keyboard control, winget app management, idle auto-offline & human verification.",
   "license": "MIT",
   "author": "Isaias Mariano (Nexus IA by BeFree)",
   "homepage": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",

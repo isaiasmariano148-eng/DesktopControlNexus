@@ -5,7 +5,7 @@
 <h1 align="center">Desktop Control Nexus</h1>
 
 <p align="center">
-  <strong>Nexus IA by BeFree</strong> · Desenvolvido por <strong>Isaías Mariano</strong> · Windows Nativo · <strong>v1.4.5</strong> · <strong>34 Ferramentas MCP (Tela, Mouse, Teclado, Janelas, Apps winget, Arquivos &amp; Processos)</strong> · Zero Telas Pretas · Zero Telemetria · <strong>6 Idiomas (PT/EN/ES/FR/DE/ZH)</strong>
+  <strong>Nexus IA by BeFree</strong> · Desenvolvido por <strong>Isaías Mariano</strong> · Windows Nativo · <strong>v1.5.0</strong> · <strong>34 Ferramentas MCP (Tela, Mouse, Teclado, Janelas, Apps winget, Arquivos &amp; Processos)</strong> · Zero Telas Pretas · Zero Telemetria · <strong>6 Idiomas (PT/EN/ES/FR/DE/ZH)</strong>
 </p>
 
 <p align="center">
@@ -23,11 +23,11 @@ npx -y desktop-control-nexus
 ```
 
 - **Conector Remoto HTTPS + OAuth 2.1 + PKCE (ChatGPT / Claude Connectors):** `https://desktop-control-nexus-mcp.queziaanglo.workers.dev/mcp`
-- **Instalador Windows direto (`.exe` / `.mcpb`, zero telas pretas):** [Baixar v1.4.5 (Latest)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
+- **Instalador Windows direto (`.exe` / `.mcpb`, zero telas pretas):** [Baixar v1.5.0 (Latest)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
 - **Benchmark E2E vs Desktop Commander MCP:** [Ver relatório completo](docs/BENCHMARK_VS_DESKTOP_COMMANDER_V141.md)
 
 <p align="center">
-  <em>Alternativa nativa para Windows superior ao Desktop Commander — <strong>34 ferramentas MCP</strong> (incluindo tela/mouse/teclado/janelas Win32 e apps via Registro/winget), <strong>zero telemetria</strong>, edição cirúrgica <code>SHA-256</code>, Auto-Offline + Verificação Humana 6 dígitos, Pix Real Bacen e <strong>Plano Pro grátis para universidades públicas</strong>.</em>
+  <em>Alternativa nativa para Windows superior ao Desktop Commander — <strong>35 ferramentas MCP</strong> (incluindo tela/mouse/teclado/janelas Win32 e apps via Registro/winget), <strong>zero telemetria</strong>, edição cirúrgica <code>SHA-256</code>, Auto-Offline + Verificação Humana 6 dígitos, Pix Real Bacen e <strong>Plano Pro grátis para universidades públicas</strong>.</em>
 </p>
 
 ---

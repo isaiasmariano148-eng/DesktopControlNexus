@@ -64,10 +64,11 @@ from nexus_gui_control import (
     mouse_move as gui_mouse_move,
     mouse_scroll as gui_mouse_scroll,
     open_url as gui_open_url,
+    ui_turbo as gui_ui_turbo,
 )
 from nexus_updater import AutoUpdater
 
-VERSION = '1.4.5'
+VERSION = '1.5.0'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
@@ -1854,7 +1855,7 @@ class NexusRemoteCore:
                 },
                 {
                     'name': 'nexus_manage_apps',
-                    'description': 'List, search, install, uninstall, or upgrade Windows desktop apps via winget with strict ID validation and explicit confirm_app_id guardrail.',
+                    'description': 'List, search, install, uninstall, or upgrade Windows apps via Registry/winget with strict ID validation and explicit confirm_app_id guardrail.',
                     'inputSchema': {
                         'type': 'object',
                         'properties': {
@@ -1863,6 +1864,23 @@ class NexusRemoteCore:
                             'app_id': {'type': 'string', 'maxLength': 100},
                             'confirm_app_id': {'type': 'string', 'maxLength': 100},
                             'limit': {'type': 'integer', 'minimum': 1, 'maximum': 100},
+                        },
+                        'required': ['action'],
+                        'additionalProperties': False,
+                    },
+                },
+                {
+                    'name': 'nexus_ui_turbo',
+                    'description': 'Turbo UI Automation Booster (Pro/Ultra/Business): inspect live Windows UI buttons/inputs/tabs by name and click or type directly without pixel guesswork.',
+                    'inputSchema': {
+                        'type': 'object',
+                        'properties': {
+                            'action': {'type': 'string', 'enum': ['inspect', 'click_element', 'type_element']},
+                            'window_title': {'type': 'string', 'maxLength': 120},
+                            'element_name': {'type': 'string', 'maxLength': 120},
+                            'control_type': {'type': 'string', 'maxLength': 40},
+                            'text': {'type': 'string', 'maxLength': 2000},
+                            'max_elements': {'type': 'integer', 'minimum': 1, 'maximum': 100},
                         },
                         'required': ['action'],
                         'additionalProperties': False,
@@ -2181,6 +2199,15 @@ class NexusRemoteCore:
                     app_id=args.get('app_id', ''),
                     confirm_app_id=args.get('confirm_app_id', ''),
                     limit=args.get('limit', 40),
+                )
+            elif name == 'nexus_ui_turbo':
+                res = gui_ui_turbo(
+                    action=args['action'],
+                    window_title=args.get('window_title', ''),
+                    element_name=args.get('element_name', ''),
+                    control_type=args.get('control_type', ''),
+                    text=args.get('text', ''),
+                    max_elements=args.get('max_elements', 40),
                 )
             else:
                 raise CoreDenied(f'Unknown tool: {name}')

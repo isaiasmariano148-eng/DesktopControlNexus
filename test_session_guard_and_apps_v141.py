@@ -62,9 +62,10 @@ class SessionGuardAndAppsV141Tests(unittest.TestCase):
             core = NexusRemoteCore(policy)
 
             schemas = core.tool_schemas(include_pro=True)
-            self.assertEqual(len(schemas), 34)
+            self.assertEqual(len(schemas), 35)
             names = {s['name'] for s in schemas}
             self.assertIn('nexus_manage_apps', names)
+            self.assertIn('nexus_ui_turbo', names)
             for s in schemas:
                 ann = s.get('annotations')
                 self.assertIsInstance(ann, dict, f"Missing annotations on {s['name']}")
