@@ -68,7 +68,7 @@ from nexus_gui_control import (
 )
 from nexus_updater import AutoUpdater
 
-VERSION = '1.5.0'
+VERSION = '1.5.1'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
@@ -1871,15 +1871,17 @@ class NexusRemoteCore:
                 },
                 {
                     'name': 'nexus_ui_turbo',
-                    'description': 'Turbo UI Automation Booster (Pro/Ultra/Business): inspect live Windows UI buttons/inputs/tabs by name and click or type directly without pixel guesswork.',
+                    'description': 'Turbo UI Automation Booster (Pro/Ultra/Business): inspect live Windows UI buttons/inputs/tabs with semantic help_text & Set-of-Mark indices, click/type by name, or run atomic multi-field batch_fill without pixel guesswork.',
                     'inputSchema': {
                         'type': 'object',
                         'properties': {
-                            'action': {'type': 'string', 'enum': ['inspect', 'click_element', 'type_element']},
+                            'action': {'type': 'string', 'enum': ['inspect', 'click_element', 'type_element', 'batch_fill']},
                             'window_title': {'type': 'string', 'maxLength': 120},
                             'element_name': {'type': 'string', 'maxLength': 120},
                             'control_type': {'type': 'string', 'maxLength': 40},
                             'text': {'type': 'string', 'maxLength': 2000},
+                            'steps': {'type': 'array', 'items': {'type': 'object'}},
+                            'submit_button': {'type': 'string', 'maxLength': 120},
                             'max_elements': {'type': 'integer', 'minimum': 1, 'maximum': 100},
                         },
                         'required': ['action'],
@@ -2207,6 +2209,8 @@ class NexusRemoteCore:
                     element_name=args.get('element_name', ''),
                     control_type=args.get('control_type', ''),
                     text=args.get('text', ''),
+                    steps=args.get('steps'),
+                    submit_button=args.get('submit_button', ''),
                     max_elements=args.get('max_elements', 40),
                 )
             else:

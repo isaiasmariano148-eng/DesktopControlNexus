@@ -469,11 +469,14 @@ def ui_turbo(
     element_name: str = '',
     control_type: str = '',
     text: str = '',
+    steps: list[dict[str, Any]] | None = None,
+    submit_button: str = '',
     max_elements: int = 40,
 ) -> dict[str, Any]:
     """Turbo UI Automation Booster (Pro / Ultra / Business / Owner):
-    Reads the live Windows Accessibility / UI Automation tree (buttons, inputs, links, tabs)
-    and clicks or types directly by element name without pixel guesswork.
+    Reads the live Windows Accessibility / UI Automation tree with semantic metadata
+    (name, control_type, help_text/tooltip, current value, enabled state, Set-of-Mark index)
+    and supports ultra-fast single click/type OR multi-field atomic `batch_fill` without pixel guesswork.
     Zero external packages — uses built-in Windows .NET UIAutomationClient with CREATE_NO_WINDOW.
     """
     _require_windows()
@@ -481,12 +484,14 @@ def ui_turbo(
     import subprocess as _sp
 
     act = str(action or 'inspect').strip().lower()
-    if act not in ('inspect', 'click_element', 'type_element'):
-        raise GuiDenied('action must be inspect, click_element, or type_element')
+    if act not in ('inspect', 'click_element', 'type_element', 'batch_fill'):
+        raise GuiDenied('action must be inspect, click_element, type_element, or batch_fill')
     if act in ('click_element', 'type_element') and not str(element_name or '').strip():
         raise GuiDenied(f'element_name is required for {act}')
     if act == 'type_element' and not isinstance(text, str):
         raise GuiDenied('text must be a string for type_element')
+    if act == 'batch_fill' and (not isinstance(steps, list) or not steps):
+        raise GuiDenied('steps (non-empty list of {element_name, text}) is required for batch_fill')
 
     lim = max(1, min(int(max_elements or 40), 100))
     if window_title:
@@ -527,25 +532,40 @@ if (-not $target) { $target = $root }
 $cond = [System.Windows.Automation.Condition]::TrueCondition
 $all = $target.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
 $out = New-Object System.Collections.ArrayList
+$idx = 0
 foreach ($el in $all) {
   if ($out.Count -ge $maxN) { break }
   try {
     $c = $el.Current
     if ($c.IsOffscreen) { continue }
     $nm = [string]$c.Name
+    $ht = [string]$c.HelpText
     $ct = [string]$c.ControlType.ProgrammaticName
     $ct = $ct -replace '^ControlType\.', ''
-    if (-not $nm -and $ct -notin @('Edit','ComboBox','Document')) { continue }
-    if ($nameFilter -and -not $nm.ToLower().Contains($nameFilter.ToLower())) { continue }
+    if (-not $nm -and -not $ht -and $ct -notin @('Edit','ComboBox','Document')) { continue }
+    if ($nameFilter -and -not ($nm.ToLower().Contains($nameFilter.ToLower()) -or $ht.ToLower().Contains($nameFilter.ToLower()))) { continue }
     if ($typeFilter -and $ct.ToLower() -ne $typeFilter.ToLower()) { continue }
     $r = $c.BoundingRectangle
     if ([double]::IsInfinity($r.X) -or $r.Width -le 1 -or $r.Height -le 1) { continue }
     $cx = [int]($r.X + ($r.Width / 2))
     $cy = [int]($r.Y + ($r.Height / 2))
+    $val = ''
+    try {
+      $vp = $null
+      if ($el.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
+        $val = [string]$vp.Current.Value
+        if ($val.Length -gt 80) { $val = $val.Substring(0, 80) }
+      }
+    } catch {}
+    $idx++
     [void]$out.Add(@{
+      index = $idx
       name = $nm.Substring(0, [Math]::Min($nm.Length, 120))
+      help_text = $ht.Substring(0, [Math]::Min($ht.Length, 160))
       control_type = $ct
       automation_id = [string]$c.AutomationId
+      is_enabled = [bool]$c.IsEnabled
+      value = $val
       center = @{ x = $cx; y = $cy }
       rect = @{ x = [int]$r.X; y = [int]$r.Y; width = [int]$r.Width; height = [int]$r.Height }
     })
@@ -555,9 +575,9 @@ foreach ($el in $all) {
 """
     env = dict(os.environ)
     env['NEXUS_UIA_WIN'] = str(window_title or '')[:120]
-    env['NEXUS_UIA_NAME'] = str(element_name or '')[:120]
-    env['NEXUS_UIA_TYPE'] = str(control_type or '')[:40]
-    env['NEXUS_UIA_MAX'] = str(lim)
+    env['NEXUS_UIA_NAME'] = '' if act == 'batch_fill' else str(element_name or '')[:120]
+    env['NEXUS_UIA_TYPE'] = '' if act == 'batch_fill' else str(control_type or '')[:40]
+    env['NEXUS_UIA_MAX'] = str(100 if act == 'batch_fill' else lim)
     creationflags = getattr(_sp, 'CREATE_NO_WINDOW', 0x08000000)
     proc = _sp.run(
         ['powershell.exe', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps_code],
@@ -578,6 +598,28 @@ foreach ($el in $all) {
 
     if act == 'inspect':
         return {'ok': True, 'action': act, 'window': data.get('window', ''), 'count': len(elements), 'elements': elements}
+
+    if act == 'batch_fill':
+        filled = []
+        for st in (steps or [])[:20]:
+            en = str(st.get('element_name') or '').strip().lower()
+            txt = str(st.get('text') or '')
+            match = next((e for e in elements if en in str(e.get('name', '')).lower() or en in str(e.get('help_text', '')).lower()), None)
+            if not match:
+                raise GuiDenied(f'batch_fill element not found: "{st.get("element_name")}"')
+            mouse_click(int(match['center']['x']), int(match['center']['y']), button='left', clicks=1)
+            time.sleep(0.05)
+            keyboard_type(txt)
+            filled.append({'element': match['name'], 'chars': len(txt)})
+        submitted = None
+        if submit_button:
+            sb = str(submit_button).strip().lower()
+            btn = next((e for e in elements if sb in str(e.get('name', '')).lower()), None)
+            if not btn:
+                raise GuiDenied(f'submit_button not found: "{submit_button}"')
+            mouse_click(int(btn['center']['x']), int(btn['center']['y']), button='left', clicks=1)
+            submitted = btn['name']
+        return {'ok': True, 'action': act, 'window': data.get('window', ''), 'filled': filled, 'submitted': submitted}
 
     if not elements:
         raise GuiDenied(f'No visible UI element matching "{element_name}"')
