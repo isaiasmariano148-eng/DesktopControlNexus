@@ -462,117 +462,271 @@ def open_url(url: str) -> dict[str, Any]:
     return {'ok': opened, 'url': url.strip()}
 
 
-def _uia_native_act(
-    window_title: str,
-    ops: list[dict[str, Any]],
-) -> dict[str, Any]:
-    """Execute UIA InvokePattern / TogglePattern / ValuePattern directly via .NET UIAutomationClient.
-
-    Works even when Win32 SetCursorPos is blocked (background session / UAC) and is 5-10x faster
-    than pixel-based mouse travel for multi-field form filling.
-    """
-    import json as _json
-    import subprocess as _sp
-
-    ps_exec = r"""
+_WARM_UIA_PS = r"""
+[Console]::InputEncoding = [System.Text.Encoding]::UTF8
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
-$winFilter = $env:NEXUS_UIA_WIN
-$ops = ($env:NEXUS_UIA_OPS | ConvertFrom-Json)
+
 $root = [System.Windows.Automation.AutomationElement]::RootElement
-$target = $null
-if ($winFilter) {
-  $wins = $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
-  foreach ($w in $wins) {
-    try {
-      if ($w.Current.Name -and $w.Current.Name.ToLower().Contains($winFilter.ToLower())) { $target = $w; break }
-    } catch {}
-  }
-}
-if (-not $target) { $target = [System.Windows.Automation.AutomationElement]::FocusedElement }
-if (-not $target) { $target = $root }
 $ctProp = [System.Windows.Automation.AutomationElement]::ControlTypeProperty
-$conds = @(
+$interCond = New-Object System.Windows.Automation.OrCondition(@(
   (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::Edit)),
   (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::Button)),
   (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::CheckBox)),
   (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::RadioButton)),
   (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::ComboBox)),
-  (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::Hyperlink))
-)
-$orCond = New-Object System.Windows.Automation.OrCondition($conds)
-$all = $target.FindAll([System.Windows.Automation.TreeScope]::Descendants, $orCond)
-$results = New-Object System.Collections.ArrayList
-foreach ($op in $ops) {
-  $q = ([string]$op.element_name).ToLower()
-  $kind = [string]$op.kind
-  $txt = [string]$op.text
-  $matched = $null
-  foreach ($el in $all) {
+  (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::Hyperlink)),
+  (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::TabItem)),
+  (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::MenuItem)),
+  (New-Object System.Windows.Automation.PropertyCondition($ctProp, [System.Windows.Automation.ControlType]::ListItem))
+))
+
+function Resolve-TargetWindow([string]$winFilter) {
+  $target = $null
+  if ($winFilter) {
+    $wf = $winFilter.ToLower()
+    $wins = $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
+    foreach ($w in $wins) {
+      try {
+        if ($w.Current.Name -and $w.Current.Name.ToLower().Contains($wf)) { $target = $w; break }
+      } catch {}
+    }
+  }
+  if (-not $target) {
     try {
-      $c = $el.Current
-      if ($c.IsOffscreen) { continue }
-      $nm = ([string]$c.Name).ToLower()
-      $ht = ([string]$c.HelpText).ToLower()
-      if (($nm -and $nm.Contains($q)) -or ($ht -and $ht.Contains($q))) {
-        $ct = ([string]$c.ControlType.ProgrammaticName) -replace '^ControlType\.', ''
-        if ($kind -eq 'type' -and $ct -in @('Edit','Document','ComboBox')) { $matched = $el; break }
-        if ($kind -eq 'click' -and $ct -in @('Button','CheckBox','RadioButton','Hyperlink')) { $matched = $el; break }
-        if (-not $matched) { $matched = $el }
+      $fg = [System.Windows.Automation.AutomationElement]::FocusedElement
+      if ($fg) {
+        $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+        $cur = $fg
+        while ($cur -and $cur -ne $root) {
+          $p = $walker.GetParent($cur)
+          if (-not $p -or $p -eq $root) { $target = $cur; break }
+          $cur = $p
+        }
       }
     } catch {}
   }
-  if (-not $matched) {
-    [void]$results.Add(@{ element_name = [string]$op.element_name; ok = $false; method = 'not_found' })
-    continue
-  }
-  $done = $false
-  $method = 'none'
-  try {
-    if ($kind -eq 'type') {
-      $vp = $null
-      if ($matched.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
-        $vp.SetValue($txt)
-        $done = $true; $method = 'ValuePattern'
-      }
-    } else {
-      $tp = $null
-      $ip = $null
-      if ($matched.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$tp)) {
-        $tp.Toggle()
-        $done = $true; $method = 'TogglePattern'
-      } elseif ($matched.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$ip)) {
-        $ip.Invoke()
-        $done = $true; $method = 'InvokePattern'
-      }
-    }
-  } catch { $done = $false; $method = 'pattern_error' }
-  [void]$results.Add(@{ element_name = [string]$matched.Current.Name; ok = $done; method = $method })
+  if (-not $target) { $target = $root }
+  return $target
 }
-@{ ok = $true; window = [string]$target.Current.Name; results = $results } | ConvertTo-Json -Depth 5 -Compress
+
+[Console]::Out.WriteLine('{"ready":true}')
+[Console]::Out.Flush()
+
+while ($true) {
+  $line = [Console]::In.ReadLine()
+  if ($null -eq $line) { break }
+  if (-not $line.Trim()) { continue }
+  try {
+    $req = $line | ConvertFrom-Json
+    $cmd = [string]$req.cmd
+    $winFilter = [string]$req.window_title
+    $target = Resolve-TargetWindow $winFilter
+    $all = $target.FindAll([System.Windows.Automation.TreeScope]::Descendants, $interCond)
+    $winName = ''
+    try { $winName = [string]$target.Current.Name } catch {}
+
+    if ($cmd -eq 'inspect') {
+      $nameFilter = ([string]$req.element_name).ToLower()
+      $typeFilter = ([string]$req.control_type).ToLower()
+      $maxN = [int]$req.max_elements
+      if ($maxN -le 0) { $maxN = 40 }
+      $out = New-Object System.Collections.ArrayList
+      $idx = 0
+      foreach ($el in $all) {
+        if ($out.Count -ge $maxN) { break }
+        try {
+          $c = $el.Current
+          if ($c.IsOffscreen) { continue }
+          $nm = [string]$c.Name
+          $ht = [string]$c.HelpText
+          $ct = ([string]$c.ControlType.ProgrammaticName) -replace '^ControlType\.', ''
+          if (-not $nm -and -not $ht -and $ct -notin @('Edit','ComboBox','Document')) { continue }
+          if ($nameFilter -and -not ($nm.ToLower().Contains($nameFilter) -or $ht.ToLower().Contains($nameFilter))) { continue }
+          if ($typeFilter -and $ct.ToLower() -ne $typeFilter) { continue }
+          $r = $c.BoundingRectangle
+          if ([double]::IsInfinity($r.X) -or $r.Width -le 1 -or $r.Height -le 1) { continue }
+          $cx = [int]($r.X + ($r.Width / 2))
+          $cy = [int]($r.Y + ($r.Height / 2))
+          $val = ''
+          try {
+            $vp = $null
+            if ($el.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
+              $val = [string]$vp.Current.Value
+              if ($val.Length -gt 80) { $val = $val.Substring(0, 80) }
+            }
+          } catch {}
+          $idx++
+          [void]$out.Add(@{
+            index = $idx
+            name = $nm.Substring(0, [Math]::Min($nm.Length, 120))
+            help_text = $ht.Substring(0, [Math]::Min($ht.Length, 160))
+            control_type = $ct
+            automation_id = [string]$c.AutomationId
+            is_enabled = [bool]$c.IsEnabled
+            value = $val
+            center = @{ x = $cx; y = $cy }
+            rect = @{ x = [int]$r.X; y = [int]$r.Y; width = [int]$r.Width; height = [int]$r.Height }
+          })
+        } catch {}
+      }
+      $resp = @{ ok = $true; window = $winName; count = $out.Count; elements = $out } | ConvertTo-Json -Depth 5 -Compress
+      [Console]::Out.WriteLine($resp)
+      [Console]::Out.Flush()
+    } else {
+      $ops = $req.ops
+      $results = New-Object System.Collections.ArrayList
+      foreach ($op in $ops) {
+        $q = ([string]$op.element_name).ToLower()
+        $kind = [string]$op.kind
+        $txt = [string]$op.text
+        $matched = $null
+        foreach ($el in $all) {
+          try {
+            $c = $el.Current
+            if ($c.IsOffscreen) { continue }
+            $nm = ([string]$c.Name).ToLower()
+            $ht = ([string]$c.HelpText).ToLower()
+            if (($nm -and $nm.Contains($q)) -or ($ht -and $ht.Contains($q))) {
+              $ct = ([string]$c.ControlType.ProgrammaticName) -replace '^ControlType\.', ''
+              if ($kind -eq 'type' -and $ct -in @('Edit','Document','ComboBox')) { $matched = $el; break }
+              if ($kind -eq 'click' -and $ct -in @('Button','CheckBox','RadioButton','Hyperlink','MenuItem','TabItem','ListItem')) { $matched = $el; break }
+              if (-not $matched) { $matched = $el }
+            }
+          } catch {}
+        }
+        if (-not $matched) {
+          [void]$results.Add(@{ element_name = [string]$op.element_name; ok = $false; method = 'not_found' })
+          continue
+        }
+        $done = $false
+        $method = 'none'
+        $cx = 0; $cy = 0
+        try {
+          $r = $matched.Current.BoundingRectangle
+          if (-not [double]::IsInfinity($r.X) -and $r.Width -gt 1 -and $r.Height -gt 1) {
+            $cx = [int]($r.X + ($r.Width / 2))
+            $cy = [int]($r.Y + ($r.Height / 2))
+          }
+        } catch {}
+        try {
+          if ($kind -eq 'type') {
+            $vp = $null
+            if ($matched.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
+              $vp.SetValue($txt)
+              $done = $true; $method = 'ValuePattern'
+            }
+          } else {
+            $tp = $null
+            $ip = $null
+            if ($matched.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$tp)) {
+              $tp.Toggle()
+              $done = $true; $method = 'TogglePattern'
+            } elseif ($matched.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$ip)) {
+              $ip.Invoke()
+              $done = $true; $method = 'InvokePattern'
+            }
+          }
+        } catch { $done = $false; $method = 'pattern_error' }
+        $mName = [string]$op.element_name
+        try { $mName = [string]$matched.Current.Name } catch {}
+        [void]$results.Add(@{ element_name = $mName; ok = $done; method = $method; center = @{ x = $cx; y = $cy } })
+      }
+      $resp = @{ ok = $true; window = $winName; results = $results } | ConvertTo-Json -Depth 5 -Compress
+      [Console]::Out.WriteLine($resp)
+      [Console]::Out.Flush()
+    }
+  } catch {
+    $errResp = @{ ok = $false; error = $_.Exception.Message } | ConvertTo-Json -Compress
+    [Console]::Out.WriteLine($errResp)
+    [Console]::Out.Flush()
+  }
+}
 """
-    env = dict(os.environ)
-    env['NEXUS_UIA_WIN'] = str(window_title or '')[:120]
-    env['NEXUS_UIA_OPS'] = _json.dumps(ops, ensure_ascii=False)
-    creationflags = getattr(_sp, 'CREATE_NO_WINDOW', 0x08000000)
-    proc = _sp.run(
-        ['powershell.exe', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps_exec],
-        capture_output=True,
-        text=True,
-        encoding='utf-8',
-        errors='replace',
-        timeout=12,
-        env=env,
-        creationflags=creationflags,
-    )
-    if proc.returncode != 0 or not proc.stdout.strip():
-        return {'ok': False, 'results': []}
-    data = _json.loads(proc.stdout.strip())
-    res = data.get('results') or []
-    if isinstance(res, dict):
-        res = [res]
-    return {'ok': True, 'window': data.get('window', ''), 'results': res}
+
+
+class _WarmUiaWorker:
+    """Persistent hidden .NET UIAutomationClient worker (5x-15x faster than cold PowerShell spawns)."""
+
+    def __init__(self) -> None:
+        import threading as _th
+        self._lock = _th.Lock()
+        self._proc: Any = None
+        self._registered_exit = False
+
+    def _close_unlocked(self) -> None:
+        if self._proc is not None:
+            try:
+                if self._proc.stdin:
+                    self._proc.stdin.close()
+            except Exception:
+                pass
+            try:
+                self._proc.terminate()
+            except Exception:
+                pass
+            self._proc = None
+
+    def _ensure_unlocked(self) -> Any:
+        import atexit as _atexit
+        import json as _json
+        import subprocess as _sp
+
+        if self._proc is not None and self._proc.poll() is None:
+            return self._proc
+        self._close_unlocked()
+        creationflags = getattr(_sp, 'CREATE_NO_WINDOW', 0x08000000)
+        proc = _sp.Popen(
+            ['powershell.exe', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', _WARM_UIA_PS],
+            stdin=_sp.PIPE,
+            stdout=_sp.PIPE,
+            stderr=_sp.PIPE,
+            text=True,
+            encoding='utf-8',
+            errors='replace',
+            bufsize=1,
+            creationflags=creationflags,
+        )
+        ready_line = proc.stdout.readline() if proc.stdout else ''
+        if not ready_line or 'ready' not in ready_line:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
+            raise GuiDenied('Warm UIA worker failed to initialize')
+        _json.loads(ready_line)
+        self._proc = proc
+        if not self._registered_exit:
+            self._registered_exit = True
+            _atexit.register(self.shutdown)
+        return proc
+
+    def shutdown(self) -> None:
+        with self._lock:
+            self._close_unlocked()
+
+    def request(self, payload: dict[str, Any]) -> dict[str, Any]:
+        import json as _json
+        with self._lock:
+            for attempt in range(2):
+                try:
+                    proc = self._ensure_unlocked()
+                    line = _json.dumps(payload, ensure_ascii=False) + '\n'
+                    proc.stdin.write(line)
+                    proc.stdin.flush()
+                    resp_line = proc.stdout.readline()
+                    if not resp_line:
+                        raise RuntimeError('Warm UIA worker closed pipe')
+                    return _json.loads(resp_line)
+                except Exception:
+                    self._close_unlocked()
+                    if attempt == 1:
+                        raise
+            raise GuiDenied('Warm UIA worker unavailable')
+
+
+_WARM_UIA = _WarmUiaWorker()
 
 
 def ui_turbo(
@@ -586,15 +740,12 @@ def ui_turbo(
     submit_button: str = '',
     max_elements: int = 40,
 ) -> dict[str, Any]:
-    """Turbo UI Automation Booster (Pro / Ultra / Business / Owner):
-    Reads the live Windows Accessibility / UI Automation tree with semantic metadata
-    (name, control_type, help_text/tooltip, current value, enabled state, Set-of-Mark index)
-    and supports ultra-fast single click/type OR multi-field atomic `batch_fill` without pixel guesswork.
-    Zero external packages — uses built-in Windows .NET UIAutomationClient with CREATE_NO_WINDOW.
+    """Turbo UI Automation Booster v2 (Pro / Ultra / Business / Owner):
+    Uses a persistent warm .NET UIAutomationClient worker (zero cold-start overhead, CREATE_NO_WINDOW)
+    with fast OrCondition interactive filtering and native ValuePattern/TogglePattern/InvokePattern
+    execution (with automatic Win32 mouse/keyboard fallback for custom controls).
     """
     _require_windows()
-    import json as _json
-    import subprocess as _sp
 
     act = str(action or 'inspect').strip().lower()
     if act not in ('inspect', 'click_element', 'type_element', 'batch_fill'):
@@ -607,110 +758,21 @@ def ui_turbo(
         raise GuiDenied('steps (non-empty list of {element_name, text}) is required for batch_fill')
 
     lim = max(1, min(int(max_elements or 40), 100))
-    if window_title:
-        try:
-            focus_window(title_contains=window_title)
-            time.sleep(0.15)
-        except Exception:
-            pass
-
-    ps_code = r"""
-Add-Type -AssemblyName UIAutomationClient
-Add-Type -AssemblyName UIAutomationTypes
-$winFilter = $env:NEXUS_UIA_WIN
-$nameFilter = $env:NEXUS_UIA_NAME
-$typeFilter = $env:NEXUS_UIA_TYPE
-$maxN = [int]$env:NEXUS_UIA_MAX
-$root = [System.Windows.Automation.AutomationElement]::RootElement
-$target = $null
-if ($winFilter) {
-  $wins = $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
-  foreach ($w in $wins) {
-    if ($w.Current.Name -and $w.Current.Name.ToLower().Contains($winFilter.ToLower())) { $target = $w; break }
-  }
-}
-if (-not $target) {
-  $fg = [System.Windows.Automation.AutomationElement]::FocusedElement
-  if ($fg) {
-    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
-    $cur = $fg
-    while ($cur -and $cur -ne $root) {
-      $p = $walker.GetParent($cur)
-      if (-not $p -or $p -eq $root) { $target = $cur; break }
-      $cur = $p
-    }
-  }
-}
-if (-not $target) { $target = $root }
-$cond = [System.Windows.Automation.Condition]::TrueCondition
-$all = $target.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
-$out = New-Object System.Collections.ArrayList
-$idx = 0
-foreach ($el in $all) {
-  if ($out.Count -ge $maxN) { break }
-  try {
-    $c = $el.Current
-    if ($c.IsOffscreen) { continue }
-    $nm = [string]$c.Name
-    $ht = [string]$c.HelpText
-    $ct = [string]$c.ControlType.ProgrammaticName
-    $ct = $ct -replace '^ControlType\.', ''
-    if (-not $nm -and -not $ht -and $ct -notin @('Edit','ComboBox','Document')) { continue }
-    if ($nameFilter -and -not ($nm.ToLower().Contains($nameFilter.ToLower()) -or $ht.ToLower().Contains($nameFilter.ToLower()))) { continue }
-    if ($typeFilter -and $ct.ToLower() -ne $typeFilter.ToLower()) { continue }
-    $r = $c.BoundingRectangle
-    if ([double]::IsInfinity($r.X) -or $r.Width -le 1 -or $r.Height -le 1) { continue }
-    $cx = [int]($r.X + ($r.Width / 2))
-    $cy = [int]($r.Y + ($r.Height / 2))
-    $val = ''
-    try {
-      $vp = $null
-      if ($el.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
-        $val = [string]$vp.Current.Value
-        if ($val.Length -gt 80) { $val = $val.Substring(0, 80) }
-      }
-    } catch {}
-    $idx++
-    [void]$out.Add(@{
-      index = $idx
-      name = $nm.Substring(0, [Math]::Min($nm.Length, 120))
-      help_text = $ht.Substring(0, [Math]::Min($ht.Length, 160))
-      control_type = $ct
-      automation_id = [string]$c.AutomationId
-      is_enabled = [bool]$c.IsEnabled
-      value = $val
-      center = @{ x = $cx; y = $cy }
-      rect = @{ x = [int]$r.X; y = [int]$r.Y; width = [int]$r.Width; height = [int]$r.Height }
-    })
-  } catch {}
-}
-@{ window = [string]$target.Current.Name; count = $out.Count; elements = $out } | ConvertTo-Json -Depth 5 -Compress
-"""
-    env = dict(os.environ)
-    env['NEXUS_UIA_WIN'] = str(window_title or '')[:120]
-    env['NEXUS_UIA_NAME'] = '' if act == 'batch_fill' else str(element_name or '')[:120]
-    env['NEXUS_UIA_TYPE'] = '' if act == 'batch_fill' else str(control_type or '')[:40]
-    env['NEXUS_UIA_MAX'] = str(100 if act == 'batch_fill' else lim)
-    creationflags = getattr(_sp, 'CREATE_NO_WINDOW', 0x08000000)
-    proc = _sp.run(
-        ['powershell.exe', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps_code],
-        capture_output=True,
-        text=True,
-        encoding='utf-8',
-        errors='replace',
-        timeout=12,
-        env=env,
-        creationflags=creationflags,
-    )
-    if proc.returncode != 0 or not proc.stdout.strip():
-        raise GuiDenied(f'UI Automation inspection unavailable ({(proc.stderr or "").strip()[:160]})')
-    data = _json.loads(proc.stdout.strip())
-    elements = data.get('elements') or []
-    if isinstance(elements, dict):
-        elements = [elements]
 
     if act == 'inspect':
-        return {'ok': True, 'action': act, 'window': data.get('window', ''), 'count': len(elements), 'elements': elements}
+        data = _WARM_UIA.request({
+            'cmd': 'inspect',
+            'window_title': str(window_title or '')[:120],
+            'element_name': str(element_name or '')[:120],
+            'control_type': str(control_type or '')[:40],
+            'max_elements': lim,
+        })
+        if not data.get('ok'):
+            raise GuiDenied(f'UI Automation inspection unavailable ({data.get("error", "")})')
+        elements = data.get('elements') or []
+        if isinstance(elements, dict):
+            elements = [elements]
+        return {'ok': True, 'action': act, 'window': data.get('window', ''), 'count': len(elements), 'elements': elements, 'worker': 'warm_uia_v2'}
 
     if act == 'batch_fill':
         ops: list[dict[str, Any]] = []
@@ -721,8 +783,12 @@ foreach ($el in $all) {
             ops.append({'element_name': en, 'kind': kind, 'text': '' if txt is None else str(txt)})
         if submit_button:
             ops.append({'element_name': str(submit_button).strip(), 'kind': 'click', 'text': ''})
-        native = _uia_native_act(window_title, ops)
+        native = _WARM_UIA.request({'cmd': 'act', 'window_title': str(window_title or '')[:120], 'ops': ops})
+        if not native.get('ok'):
+            raise GuiDenied(f'UI Automation batch_fill error ({native.get("error", "")})')
         native_res = native.get('results') or []
+        if isinstance(native_res, dict):
+            native_res = [native_res]
         filled = []
         submitted = None
         for idx_op, op in enumerate(ops):
@@ -733,41 +799,44 @@ foreach ($el in $all) {
                 else:
                     filled.append({'element': nr.get('element_name') or op['element_name'], 'chars': len(op['text']), 'method': nr.get('method')})
                 continue
-            # Fallback to Win32 mouse/keyboard if control did not support native UIA pattern
-            en_l = op['element_name'].lower()
-            match = next((e for e in elements if en_l in str(e.get('name', '')).lower() or en_l in str(e.get('help_text', '')).lower()), None)
-            if not match:
+            ctr = nr.get('center') or {}
+            if ctr.get('x', 0) <= 0 and ctr.get('y', 0) <= 0:
                 raise GuiDenied(f'batch_fill element not found: "{op["element_name"]}"')
-            mouse_click(int(match['center']['x']), int(match['center']['y']), button='left', clicks=1)
+            mouse_click(int(ctr['x']), int(ctr['y']), button='left', clicks=1)
             if op['kind'] == 'type':
                 time.sleep(0.05)
                 keyboard_type(op['text'])
-                filled.append({'element': match['name'], 'chars': len(op['text']), 'method': 'Win32Fallback'})
+                filled.append({'element': nr.get('element_name') or op['element_name'], 'chars': len(op['text']), 'method': 'Win32Fallback'})
             else:
                 if submit_button and idx_op == len(ops) - 1:
-                    submitted = match['name']
+                    submitted = nr.get('element_name') or submit_button
                 else:
-                    filled.append({'element': match['name'], 'chars': 0, 'method': 'Win32Fallback'})
-        return {'ok': True, 'action': act, 'window': data.get('window', ''), 'filled': filled, 'submitted': submitted}
+                    filled.append({'element': nr.get('element_name') or op['element_name'], 'chars': 0, 'method': 'Win32Fallback'})
+        return {'ok': True, 'action': act, 'window': native.get('window', ''), 'filled': filled, 'submitted': submitted, 'worker': 'warm_uia_v2'}
 
-    if not elements:
+    kind = 'click' if act == 'click_element' else 'type'
+    native = _WARM_UIA.request({
+        'cmd': 'act',
+        'window_title': str(window_title or '')[:120],
+        'ops': [{'element_name': str(element_name).strip(), 'kind': kind, 'text': '' if kind == 'click' else text}],
+    })
+    if not native.get('ok'):
+        raise GuiDenied(f'UI Automation {act} error ({native.get("error", "")})')
+    res_list = native.get('results') or []
+    if isinstance(res_list, dict):
+        res_list = [res_list]
+    nr = res_list[0] if res_list else {'ok': False, 'method': 'not_found'}
+    if nr.get('method') == 'not_found':
         raise GuiDenied(f'No visible UI element matching "{element_name}"')
-    chosen = elements[0]
-    if act == 'click_element':
-        native = _uia_native_act(window_title, [{'element_name': element_name, 'kind': 'click', 'text': ''}])
-        nr = (native.get('results') or [{}])[0]
-        if nr.get('ok'):
-            return {'ok': True, 'action': act, 'window': data.get('window', ''), 'element': chosen, 'method': nr.get('method')}
-        cx, cy = int(chosen['center']['x']), int(chosen['center']['y'])
-        click_res = mouse_click(cx, cy, button='left', clicks=1)
-        return {'ok': True, 'action': act, 'window': data.get('window', ''), 'element': chosen, 'click': click_res, 'method': 'Win32Fallback'}
-
-    native = _uia_native_act(window_title, [{'element_name': element_name, 'kind': 'type', 'text': text}])
-    nr = (native.get('results') or [{}])[0]
     if nr.get('ok'):
-        return {'ok': True, 'action': act, 'window': data.get('window', ''), 'element': chosen, 'method': nr.get('method'), 'typed': {'ok': True, 'chars': len(text)}}
-    cx, cy = int(chosen['center']['x']), int(chosen['center']['y'])
-    click_res = mouse_click(cx, cy, button='left', clicks=1)
+        out = {'ok': True, 'action': act, 'window': native.get('window', ''), 'element': {'name': nr.get('element_name'), 'center': nr.get('center')}, 'method': nr.get('method'), 'worker': 'warm_uia_v2'}
+        if kind == 'type':
+            out['typed'] = {'ok': True, 'chars': len(text)}
+        return out
+    ctr = nr.get('center') or {}
+    click_res = mouse_click(int(ctr['x']), int(ctr['y']), button='left', clicks=1)
+    if act == 'click_element':
+        return {'ok': True, 'action': act, 'window': native.get('window', ''), 'element': {'name': nr.get('element_name'), 'center': ctr}, 'click': click_res, 'method': 'Win32Fallback'}
     time.sleep(0.08)
     type_res = keyboard_type(text)
-    return {'ok': True, 'action': act, 'window': data.get('window', ''), 'element': chosen, 'click': click_res, 'typed': type_res, 'method': 'Win32Fallback'}
+    return {'ok': True, 'action': act, 'window': native.get('window', ''), 'element': {'name': nr.get('element_name'), 'center': ctr}, 'click': click_res, 'typed': type_res, 'method': 'Win32Fallback'}

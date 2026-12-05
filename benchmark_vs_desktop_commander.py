@@ -114,11 +114,11 @@ def run_benchmark() -> list[dict]:
             return (blocked and not allowed_after), 'Auto-Offline bloqueou; código 6 dígitos desbloqueou'
         measure('B09', 'Auto-Offline por Inatividade + Verificação Humana', 'Não possui idle auto-offline nem desafio humano', c9)
 
-        # 10. Official MCP Tool Annotations Coverage (34/34)
+        # 10. Official MCP Tool Annotations Coverage (all tools)
         def c10():
             sc = core.tool_schemas(include_pro=True)
-            ok = len(sc) == 34 and all('annotations' in s and 'readOnlyHint' in s['annotations'] for s in sc)
-            return ok, '34/34 ferramentas com annotations MCP oficiais'
+            ok = len(sc) >= 34 and all('annotations' in s and 'readOnlyHint' in s['annotations'] for s in sc)
+            return ok, f'{len(sc)}/{len(sc)} ferramentas com annotations MCP oficiais'
         measure('B10', 'Conformidade MCP Annotations (OpenAI / Claude)', 'Anotações parciais; telemetria ativa por padrão', c10)
 
     return results

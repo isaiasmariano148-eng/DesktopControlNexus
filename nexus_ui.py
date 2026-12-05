@@ -299,6 +299,15 @@ header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg-el
 .hpp-sub{font-size:12px;color:rgba(241,245,249,.82);line-height:1.38}
 .hpp-cta{cursor:pointer;border:none;border-radius:10px;padding:10px 16px;font-size:12px;font-weight:800;color:#111827;background:linear-gradient(135deg,#fde047,#f59e0b);box-shadow:0 4px 16px rgba(245,158,11,.42);transition:transform .16s,box-shadow .16s;white-space:nowrap}
 .hpp-cta:hover{transform:translateY(-1px) scale(1.02);box-shadow:0 8px 22px rgba(245,158,11,.62)}
+.dcn-title-wrap{position:relative;display:inline-block}
+.dcn-d-wrap{position:relative;display:inline-block}
+.dcn-santa-hat{position:absolute;top:-13px;left:-6px;width:22px;height:18px;pointer-events:none;background:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 28'%3E%3Cpath d='M4 22 C7 7, 20 2, 31 12 C25 14, 22 18, 22 22 Z' fill='%23dc2626' stroke='%23991b1b' stroke-width='1'/%3E%3Crect x='2' y='20' width='22' height='5.5' rx='2.7' fill='%23ffffff'/%3E%3Ccircle cx='31.5' cy='12.5' r='3.6' fill='%23ffffff'/%3E%3C/svg%3E") center/contain no-repeat;transform:scaleX(-1) rotate(-8deg);filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));z-index:5}
+.dcn-snow-canvas{position:absolute;left:-8px;top:-10px;width:210px;height:40px;pointer-events:none;z-index:4}
+.hpp-ny-center{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:210px;height:56px;padding:0 14px;overflow:hidden;border-radius:12px}
+.hpp-fw-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.hpp-ny-text{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;line-height:1.15;text-align:center}
+.hpp-ny-top{font-size:11px;font-weight:800;letter-spacing:.05em;color:#fef08a;text-shadow:0 1px 6px rgba(0,0,0,.75)}
+.hpp-ny-year{font-size:18px;font-weight:900;letter-spacing:.03em;background:linear-gradient(90deg,#fde047,#38bdf8,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 6px rgba(0,0,0,.65))}
 
 .field{width:100%;padding:9px 12px;border-radius:9px;border:1px solid var(--edge-hi);background:var(--bg-soft);color:var(--text);margin-bottom:10px}
 .hidden{display:none!important}
@@ -362,7 +371,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
   <div class="brand">
     <img src="nexus.png" alt="Desktop Control Nexus" style="filter:drop-shadow(0 0 10px rgba(250,204,21,.55));border:1.5px solid rgba(250,204,21,.65);border-radius:12px;padding:2px;background:rgba(250,204,21,.08)">
     <div>
-      <h1>Desktop Control Nexus</h1>
+      <h1><span class="dcn-title-wrap"><span class="dcn-d-wrap"><span id="dcnSantaHat" class="dcn-santa-hat hidden" aria-hidden="true"></span>D</span>esktop Control Nexus<canvas id="dcnSnowCanvas" class="dcn-snow-canvas hidden" width="210" height="40" aria-hidden="true"></canvas></span></h1>
       <small>Nexus IA by BeFree · v__VERSION__ · Desenvolvido por Isaías Mariano</small>
     </div>
   </div>
@@ -380,9 +389,16 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 <div class="wrap">
   <section id="homePlanPromoBanner" class="home-plan-promo" role="region" aria-label="Oferta de Lançamento e Planos Desktop Control Nexus">
     <div class="hpp-left">
-      <span class="hpp-pill">⚡ OFERTA DE LANÇAMENTO · 7 DIAS GRÁTIS NO PRO</span>
+      <span id="hppPill" class="hpp-pill">⚡ OFERTA DE LANÇAMENTO · 7 DIAS GRÁTIS NO PRO</span>
       <div class="hpp-headline">Turbine sua IA no Windows com <strong>ESSENCIAL</strong>, <strong>PRO</strong>, <strong>ULTRA</strong> ou <strong>EMPRESAS</strong></div>
       <div class="hpp-sub">35 ferramentas nativas, Modo Turbo UI Booster, cliques e preenchimento inteligente + <strong>atualizações gratuitas</strong>.</div>
+    </div>
+    <div id="hppNewYearCenter" class="hpp-ny-center hidden" aria-live="polite">
+      <canvas id="hppFireworksCanvas" class="hpp-fw-canvas" width="220" height="58" aria-hidden="true"></canvas>
+      <div class="hpp-ny-text">
+        <span class="hpp-ny-top">✨ Feliz Ano Novo!</span>
+        <strong id="hppNewYearYear" class="hpp-ny-year">Feliz 2027</strong>
+      </div>
     </div>
     <div>
       <button id="btnHomeOpenPlans" type="button" class="hpp-cta" data-jump="plans">👑 Ver Planos &amp; 7 Dias Grátis →</button>
@@ -1698,8 +1714,91 @@ $('btnClsAnn').addEventListener('click',async()=>{
   catch(e){$('clsNote').className='note err';$('clsNote').textContent=e.message}
 });
 
+function initSeasonalNexus(){
+  const now=new Date();
+  const params=new URLSearchParams(location.search||'');
+  const preview=(params.get('seasonal')||'').toLowerCase();
+  const m=now.getMonth(), d=now.getDate(), yr=now.getFullYear();
+  const isChristmas=(m===11 && d>=15 && d<=31) || preview==='christmas';
+  const isNewYear=(m===0 && d>=1 && d<=10) || preview==='newyear';
+
+  if(isChristmas){
+    const hat=$('dcnSantaHat'), cv=$('dcnSnowCanvas'), pill=$('hppPill');
+    if(hat) hat.classList.remove('hidden');
+    if(pill) pill.textContent='🎄 ESPECIAL DE NATAL · 7 DIAS GRÁTIS NO PRO';
+    if(cv){
+      cv.classList.remove('hidden');
+      const ctx=cv.getContext('2d');
+      const W=cv.width, H=cv.height;
+      const flakes=Array.from({length:22},(_,i)=>({
+        x:8+(i*9.1)%(W-16), y:Math.random()*H,
+        r:0.9+(i%3)*0.45, vy:0.15+(i%4)*0.05,
+        vx:(Math.random()-0.5)*0.12, state:'fall', rest:0, alpha:0.88
+      }));
+      function tickSnow(){
+        ctx.clearRect(0,0,W,H);
+        for(const f of flakes){
+          if(f.state==='fall'){
+            f.y+=f.vy; f.x+=f.vx+Math.sin(f.y*0.09)*0.07;
+            if(f.y>=13 && f.y<=17 && Math.random()<0.035){f.state='rest';f.rest=80+Math.floor(Math.random()*100);}
+          }else if(f.state==='rest'){
+            f.rest-=1; if(f.rest<=0) f.state='slide';
+          }else{
+            f.y+=f.vy*1.5; f.alpha-=0.024;
+          }
+          if(f.y>H || f.alpha<=0.02){f.y=-2;f.x=8+Math.random()*(W-16);f.state='fall';f.alpha=0.88;}
+          ctx.fillStyle=`rgba(240,249,255,${Math.max(0,f.alpha).toFixed(2)})`;
+          ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();
+        }
+        requestAnimationFrame(tickSnow);
+      }
+      requestAnimationFrame(tickSnow);
+    }
+  }
+
+  if(isNewYear){
+    const nyBox=$('hppNewYearCenter'), nyYr=$('hppNewYearYear'), fw=$('hppFireworksCanvas'), pill=$('hppPill');
+    const targetYear=(m===0)?yr:(yr+1);
+    if(nyYr) nyYr.textContent='Feliz '+targetYear;
+    if(pill) pill.textContent='🎆 FELIZ '+targetYear+' · 7 DIAS GRÁTIS NO PRO';
+    if(nyBox) nyBox.classList.remove('hidden');
+    if(fw){
+      const ctx=fw.getContext('2d');
+      const W=fw.width, H=fw.height;
+      const colors=['#fde047','#38bdf8','#f472b6','#34d399','#c084fc'];
+      const sparks=[];
+      function burst(){
+        const cx=24+Math.random()*(W-48), cy=10+Math.random()*(H-20);
+        const col=colors[Math.floor(Math.random()*colors.length)];
+        for(let i=0;i<14;i++){
+          const ang=(Math.PI*2*i)/14, spd=0.6+Math.random()*1.1;
+          sparks.push({x:cx,y:cy,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,life:1,col});
+        }
+      }
+      let frame=0;
+      function tickFw(){
+        ctx.clearRect(0,0,W,H);
+        if(frame%42===0) burst();
+        frame++;
+        for(let i=sparks.length-1;i>=0;i--){
+          const s=sparks[i];
+          s.x+=s.vx; s.y+=s.vy; s.vy+=0.018; s.life-=0.022;
+          if(s.life<=0){sparks.splice(i,1);continue;}
+          ctx.globalAlpha=Math.max(0,s.life);
+          ctx.fillStyle=s.col;
+          ctx.beginPath();ctx.arc(s.x,s.y,1.4,0,Math.PI*2);ctx.fill();
+        }
+        ctx.globalAlpha=1;
+        requestAnimationFrame(tickFw);
+      }
+      requestAnimationFrame(tickFw);
+    }
+  }
+}
+
 try{applyPrefs(localStorage.getItem('dcn_theme')||'matte-dark',localStorage.getItem('dcn_layout')||'bento')}catch(e){applyPrefs('matte-dark','bento')}
 renderPlans();
+initSeasonalNexus();
 refresh().then(()=>{
   if(currentState?.status?.auto_update?.enabled!==false && !window.__dcnBgChecked){
     window.__dcnBgChecked=true;

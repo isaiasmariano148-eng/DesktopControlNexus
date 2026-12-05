@@ -68,7 +68,7 @@ from nexus_gui_control import (
 )
 from nexus_updater import AutoUpdater
 
-VERSION = '1.5.2'
+VERSION = '1.5.3'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
@@ -588,7 +588,13 @@ class NexusRemoteCore:
         self.agent_status_provider = agent_status_provider
         self.processes = ProcessManager()
         self.updater = AutoUpdater(base_dir, VERSION)
-        self._rg_bin = shutil.which('rg')
+        self._rg_bin = shutil.which('rg') or next(
+            (str(p) for p in (
+                Path(r'D:\Apps\ripgrep\rg.exe'),
+                Path(__file__).resolve().parent / 'bin' / 'rg.exe',
+            ) if p.is_file()),
+            None,
+        )
 
     def _quota_store(self) -> QuotaStore:
         if self._quota is None:
