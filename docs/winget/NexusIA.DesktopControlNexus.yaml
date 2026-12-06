@@ -1,0 +1,6 @@
+# Created for Microsoft WinGet (winget-pkgs) — Desktop Control Nexus v1.5.6
+PackageIdentifier: NexusIA.DesktopControlNexus
+PackageVersion: 1.5.6
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.6.0
