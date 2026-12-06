@@ -128,6 +128,8 @@ class SessionGuard:
         account_handle: str,
         account_email: str = '',
         idle_timeout_minutes: int = DEFAULT_IDLE_MINUTES,
+        verified_oauth: bool = False,
+        verification_method: str = 'local_unverified',
     ) -> dict[str, Any]:
         prov = str(provider or '').strip().lower()
         if prov not in VALID_PROVIDERS:
@@ -145,6 +147,8 @@ class SessionGuard:
             'provider': prov,
             'account_handle': handle,
             'account_email': email or None,
+            'verified_oauth': bool(verified_oauth),
+            'verification_method': str(verification_method or 'local_unverified')[:48],
             'idle_timeout_minutes': idle,
             'logged_in_at': now,
             'last_activity_at': now,
@@ -190,6 +194,8 @@ class SessionGuard:
             'provider': st.get('provider'),
             'account_handle': st.get('account_handle'),
             'account_email': st.get('account_email'),
+            'verified_oauth': bool(st.get('verified_oauth')),
+            'verification_method': st.get('verification_method') or 'local_unverified',
             'idle_timeout_minutes': idle_min,
             'idle_remaining_seconds': remaining,
             'last_activity_at': last_act,
@@ -250,6 +256,69 @@ class SessionGuard:
 
 
 ACTIVATION_TELEMETRY_URL = 'https://desktop-control-nexus-telemetry.nexus-befree.workers.dev/api/telemetry/activation'
+LICENSE_SYNC_URL = 'https://yymkuohsaeliijtowdxh.supabase.co/functions/v1/dcn-license-sync-v1'
+
+
+def sync_account_license(
+    app_dir: Path,
+    *,
+    bearer_jwt: str,
+    claimed_edition: str = 'local_free',
+    version: str = '1.5.4',
+    sync_url: str = LICENSE_SYNC_URL,
+    timeout: int = 8,
+) -> dict[str, Any]:
+    """Sync authenticated user's authoritative Stripe-backed license from Supabase Edge Function.
+
+    Updates local monotonic `clock_hwm` and caches signed license envelope for up to 72h offline use;
+    deletes cached license immediately when server returns `downgrade_to_free`.
+    """
+    import urllib.request
+
+    app_dir = Path(app_dir)
+    app_dir.mkdir(parents=True, exist_ok=True)
+    stamp_file = app_dir / '.activation_ping.json'
+    install_id = ''
+    if stamp_file.is_file():
+        try:
+            install_id = str(json.loads(stamp_file.read_text(encoding='utf-8')).get('install_id_hash') or '')
+        except Exception:
+            install_id = ''
+    if len(install_id) < 16:
+        install_id = hashlib.sha256((secrets.token_hex(16) + str(app_dir)).encode('utf-8')).hexdigest()[:24]
+
+    payload = json.dumps({
+        'install_id_hash': install_id,
+        'app_version': str(version or '1.5.4')[:24],
+        'claimed_edition': str(claimed_edition or 'local_free').lower()[:32],
+        'client_ts': int(time.time()),
+    }).encode('utf-8')
+    req = urllib.request.Request(
+        sync_url,
+        data=payload,
+        headers={
+            'Content-Type': 'application/json',
+            'Authorization': f'Bearer {bearer_jwt.strip()}',
+            'User-Agent': f'DesktopControlNexus/{version}',
+        },
+        method='POST',
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode('utf-8'))
+
+    lic_path = app_dir / 'account_license.json'
+    if data.get('action') == 'unlock' and isinstance(data.get('license_envelope'), dict):
+        SessionGuard._atomic_write(lic_path, json.dumps(data['license_envelope'], ensure_ascii=False, indent=2))
+    elif data.get('action') == 'downgrade_to_free':
+        lic_path.unlink(missing_ok=True)
+
+    # Advance monotonic clock_hwm in signed session_guard.json
+    server_ts = int(data.get('server_ts') or time.time())
+    sg = SessionGuard(app_dir)
+    st = sg.load()
+    st['clock_hwm'] = max(int(st.get('clock_hwm') or 0), server_ts, int(time.time()))
+    sg._save(st)
+    return data
 
 
 def report_anonymous_activation(

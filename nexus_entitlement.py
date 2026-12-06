@@ -1201,6 +1201,69 @@ def verify_commercial_license(record: dict[str, Any], secret: str, now: int | No
     }
 
 
+def verify_account_bound_license(
+    record: dict[str, Any],
+    secret: str,
+    *,
+    active_account_email: str,
+    clock_hwm: int = 0,
+    now: int | None = None,
+) -> dict[str, Any]:
+    """Verify server-signed license bound to an authenticated account with monotonic clock anti-rollback & 72h offline grace."""
+    local_ts = int(time.time() if now is None else now)
+    t_eff = max(local_ts, int(clock_hwm or 0))
+    if not isinstance(record, dict) or not isinstance(record.get('license'), dict):
+        raise EntitlementDenied('Invalid license envelope')
+    sig = record.get('signature_hmac_sha256')
+    if not isinstance(sig, str) or not re.fullmatch(r'[a-f0-9]{64}', sig):
+        raise EntitlementDenied('Invalid license signature format')
+    body = record['license']
+    encoded = json.dumps(body, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('ascii')
+    expected = hmac.new(secret.encode('utf8'), encoded, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig):
+        raise EntitlementDenied('Invalid license signature')
+    edition = body.get('edition')
+    if edition not in LICENSED_EDITIONS:
+        raise EntitlementDenied('Unsupported license edition')
+
+    # Account binding: refuse license copied to another user's account
+    expected_email_hash = str(body.get('account_email_sha256') or '').strip().lower()
+    if expected_email_hash:
+        clean_email = str(active_account_email or '').strip().lower()
+        actual_hash = hashlib.sha256(clean_email.encode('utf8')).hexdigest() if clean_email else ''
+        if not actual_hash or not hmac.compare_digest(expected_email_hash, actual_hash):
+            raise EntitlementDenied('License is bound to a different authenticated account')
+
+    expires_at = int(body.get('expires_at', 0))
+    offline_grace_until = int(body.get('offline_grace_until') or expires_at)
+    if t_eff >= expires_at:
+        return {
+            'edition': 'local_free',
+            'downgraded_from': edition,
+            'expired': True,
+            'offline_grace_expired': False,
+            'effective_ts': t_eff,
+        }
+    if t_eff >= offline_grace_until:
+        return {
+            'edition': 'local_free',
+            'downgraded_from': edition,
+            'expired': False,
+            'offline_grace_expired': True,
+            'effective_ts': t_eff,
+        }
+    return {
+        'edition': edition,
+        'downgraded_from': None,
+        'expired': False,
+        'offline_grace_expired': False,
+        'expires_at': expires_at,
+        'offline_grace_until': offline_grace_until,
+        'payment_id': body.get('payment_id'),
+        'effective_ts': t_eff,
+    }
+
+
 def grant_owner_policy(
     policy_file: Path,
     roots: list[str | Path],
