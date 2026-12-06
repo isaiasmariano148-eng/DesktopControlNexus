@@ -12,8 +12,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const REPO = 'isaiasmariano148-eng/DesktopControlNexus';
-const VERSION = '1.5.4';
-const TAG = `v${VERSION}`;
+const DOWNLOAD_BASE = `https://github.com/${REPO}/releases/latest/download`;
 
 function download(url, dest) {
   return new Promise((resolve, reject) => {
@@ -47,9 +46,9 @@ async function ensureBinary() {
   const exePath = path.join(baseDir, 'DesktopControlNexus.exe');
   if (fs.existsSync(exePath)) return exePath;
 
-  const sumsUrl = `https://github.com/${REPO}/releases/download/${TAG}/SHA256SUMS.txt`;
-  const exeUrl = `https://github.com/${REPO}/releases/download/${TAG}/DesktopControlNexus.exe`;
-  console.error(`[Desktop Control Nexus] Downloading verified ${TAG} binary...`);
+  const sumsUrl = `${DOWNLOAD_BASE}/SHA256SUMS.txt`;
+  const exeUrl = `${DOWNLOAD_BASE}/DesktopControlNexus.exe`;
+  console.error(`[Desktop Control Nexus] Downloading verified latest binary...`);
   const sumsText = await download(sumsUrl);
   const match = sumsText.match(/([a-f0-9]{64})\s+DesktopControlNexus\.exe/i);
   if (!match) throw new Error('SHA256SUMS.txt missing DesktopControlNexus.exe hash');
