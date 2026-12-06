@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "desktop-control-nexus"
-version = "1.5.7"
+version = "1.5.8"
 description = "Zero-telemetry native Windows MCP server (35 tools): SHA-256 surgical edits, UTF-8 PowerShell, Warm UIA Turbo GUI automation (1.8ms p50), and WinGet app management."
 readme = "README.md"
 requires-python = ">=3.10"

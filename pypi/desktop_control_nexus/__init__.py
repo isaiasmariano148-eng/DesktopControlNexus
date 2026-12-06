@@ -9,7 +9,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-VERSION = '1.5.7'
+VERSION = '1.5.8'
 RELEASE_BASE = f'https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/download/v{VERSION}'
 EXE_URL = f'{RELEASE_BASE}/DesktopControlNexus.exe'
 SUMS_URL = f'{RELEASE_BASE}/SHA256SUMS.txt'

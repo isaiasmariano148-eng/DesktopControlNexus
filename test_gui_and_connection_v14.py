@@ -23,7 +23,7 @@ class TestDesktopControlV14(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_version_and_tool_counts(self) -> None:
-        self.assertEqual(VERSION, '1.5.7')
+        self.assertEqual(VERSION, '1.5.8')
         grant_owner_policy(self.policy, [self.root], rolling_daily_hours=0)
         core = NexusRemoteCore(self.policy)
         self.assertEqual(len(core.tool_schemas(include_pro=False)), 14)

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Native Windows <strong>Desktop Commander alternative</strong> · <strong>v1.5.7</strong> · <strong>35 MCP Tools</strong> (GUI Automation: Screen, Mouse, Keyboard, Win32 Windows, <code>winget</code> Apps, SHA-256 File Edits &amp; UTF-8 PowerShell) · <strong>Remote Desktop MCP (HTTPS + OAuth 2.1)</strong> · <strong>Zero Telemetry</strong> · Works with <strong>Claude Desktop, VS Code, Cursor, Windsurf, Antigravity &amp; Codex</strong> · 6 Languages (EN/PT/ES/FR/DE/ZH)
+  Native Windows <strong>Desktop Commander alternative</strong> · <strong>v1.5.8</strong> · <strong>35 MCP Tools</strong> (GUI Automation: Screen, Mouse, Keyboard, Win32 Windows, <code>winget</code> Apps, SHA-256 File Edits &amp; UTF-8 PowerShell) · <strong>Remote Desktop MCP (HTTPS + OAuth 2.1)</strong> · <strong>Zero Telemetry</strong> · Works with <strong>Claude Desktop, VS Code, Cursor, Windsurf, Antigravity &amp; Codex</strong> · 6 Languages (EN/PT/ES/FR/DE/ZH)
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@
 npx -y desktop-control-nexus
 ```
 
-- **Windows Direct Installer (`.exe` / `.mcpb`, zero black console flashes):** [Download v1.5.7 (Latest)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
+- **Windows Direct Installer (`.exe` / `.mcpb`, zero black console flashes):** [Download v1.5.8 (Latest)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
 - **Remote MCP Connector (HTTPS + OAuth 2.1 + PKCE for ChatGPT / Claude Connectors):** `https://desktop-control-nexus-mcp.queziaanglo.workers.dev/mcp`
 - **E2E Benchmark vs Desktop Commander MCP:** [Read full benchmark report](docs/BENCHMARK_VS_DESKTOP_COMMANDER_V141.md)
 
@@ -61,9 +61,9 @@ npx -y desktop-control-nexus
 
 ---
 
-## Desktop Control Nexus v1.5.7 vs. Desktop Commander MCP
+## Desktop Control Nexus v1.5.8 vs. Desktop Commander MCP
 
-| Capability | Desktop Control Nexus v1.5.7 | Desktop Commander MCP |
+| Capability | Desktop Control Nexus v1.5.8 | Desktop Commander MCP |
 |---|---|---|
 | **Total Native Tools** | **35 tools** (Files, PowerShell, GUI, Win32, `winget`) | ~18–22 tools (Files + Shell) |
 | **Native GUI Automation (Screen / Mouse / Keyboard / Win32)** | **Built-in** (`nexus_screen_capture`, `nexus_ui_turbo`, Win32 UIA) | Not built-in |
