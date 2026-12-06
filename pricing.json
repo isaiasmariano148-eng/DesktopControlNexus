@@ -32,6 +32,7 @@
     "card_required": false,
     "permanent_free": true,
     "includes_pro_trial_days": 7,
+    "pro_trial_monthly_operations": 30000,
     "monthly_operations": 15000,
     "max_concurrent_sessions": 0,
     "tools_included": 14,
@@ -50,8 +51,8 @@
   },
   "essential": {
     "edition": "essential",
-    "trial_days": 7,
-    "trial_card_required": false,
+    "trial_days": 0,
+    "trial_card_required": true,
     "downgrade_to_free": true,
     "launch_promo_label": "Oferta de Lançamento",
     "monthly_operations": 60000,
@@ -93,8 +94,8 @@
   },
   "pro": {
     "edition": "pro",
-    "trial_days": 7,
-    "trial_card_required": false,
+    "trial_days": 0,
+    "trial_card_required": true,
     "downgrade_to_free": true,
     "monthly_operations": 100000,
     "max_concurrent_sessions": 4,
@@ -171,8 +172,8 @@
   "ultra": {
     "edition": "ultra",
     "audience": "Uso individual intensivo (não-empresa)",
-    "trial_days": 7,
-    "trial_card_required": false,
+    "trial_days": 0,
+    "trial_card_required": true,
     "downgrade_to_free": true,
     "monthly_operations": 350000,
     "max_concurrent_sessions": 12,
@@ -215,15 +216,31 @@
       }
     ]
   },
+  "business_free": {
+    "edition": "business_free",
+    "audience": "Empresas verificadas (e-mail corporativo / CNPJ) — plano inicial gratuito",
+    "card_required": false,
+    "permanent_free": true,
+    "requires_corporate_verification": true,
+    "monthly_operations": 30000,
+    "max_concurrent_sessions": 2,
+    "tools_included": 20,
+    "markets": [
+      { "market": "BR", "currency": "BRL", "minor_unit": 2, "month": 0, "year": 0 },
+      { "market": "US", "currency": "USD", "minor_unit": 2, "month": 0, "year": 0 },
+      { "market": "EUR_ZONE", "currency": "EUR", "minor_unit": 2, "month": 0, "year": 0 }
+    ]
+  },
   "business": {
     "edition": "business",
+    "display_name": "Empresas Prime",
     "audience": "Empresas e equipes corporativas (por assento)",
     "trial_days": 7,
-    "trial_card_required": false,
+    "trial_requires_corporate_verification": true,
     "downgrade_to_free": true,
-    "monthly_operations": 600000,
-    "max_concurrent_sessions": 24,
-    "tools_included": 24,
+    "monthly_operations": 500000,
+    "max_concurrent_sessions": 12,
+    "tools_included": 35,
     "capabilities": [
       "all_ultra",
       "multi_device_audit_receipts",
@@ -232,27 +249,41 @@
       "fast_track_recovery_sla"
     ],
     "markets": [
-      {
-        "market": "BR",
-        "currency": "BRL",
-        "minor_unit": 2,
-        "month": 4990,
-        "year": 44900
-      },
-      {
-        "market": "US",
-        "currency": "USD",
-        "minor_unit": 2,
-        "month": 1690,
-        "year": 14900
-      },
-      {
-        "market": "EUR_ZONE",
-        "currency": "EUR",
-        "minor_unit": 2,
-        "month": 1590,
-        "year": 13900
-      }
+      { "market": "BR", "currency": "BRL", "minor_unit": 2, "month": 4990, "year": 44900 },
+      { "market": "US", "currency": "USD", "minor_unit": 2, "month": 1690, "year": 14900 },
+      { "market": "EUR_ZONE", "currency": "EUR", "minor_unit": 2, "month": 1590, "year": 13900 }
+    ]
+  },
+  "business_platinum": {
+    "edition": "business_platinum",
+    "display_name": "Empresas Platinum",
+    "audience": "Equipes médias e operação corporativa avançada",
+    "trial_days": 7,
+    "trial_requires_corporate_verification": true,
+    "downgrade_to_free": true,
+    "monthly_operations": 750000,
+    "max_concurrent_sessions": 24,
+    "tools_included": 35,
+    "markets": [
+      { "market": "BR", "currency": "BRL", "minor_unit": 2, "month": 6990, "year": 62900 },
+      { "market": "US", "currency": "USD", "minor_unit": 2, "month": 2290, "year": 19900 },
+      { "market": "EUR_ZONE", "currency": "EUR", "minor_unit": 2, "month": 2190, "year": 18900 }
+    ]
+  },
+  "business_black": {
+    "edition": "business_black",
+    "display_name": "Empresas Black",
+    "audience": "Operação corporativa de alta escala, assentos ilimitados e SLA dedicado",
+    "trial_days": 7,
+    "trial_requires_corporate_verification": true,
+    "downgrade_to_free": true,
+    "monthly_operations": 1200000,
+    "max_concurrent_sessions": 48,
+    "tools_included": 35,
+    "markets": [
+      { "market": "BR", "currency": "BRL", "minor_unit": 2, "month": 9990, "year": 89900 },
+      { "market": "US", "currency": "USD", "minor_unit": 2, "month": 3290, "year": 28900 },
+      { "market": "EUR_ZONE", "currency": "EUR", "minor_unit": 2, "month": 2990, "year": 26900 }
     ]
   },
   "other_markets": "Set prices based on local competitors and purchasing power; no currency symbol substitution. Annual plans prioritized to minimize fixed MoR transaction fees (5% + $0.50).",

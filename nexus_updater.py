@@ -236,6 +236,7 @@ class AutoUpdater:
         except (OSError, ValueError, EntitlementDenied):
             pass
         default['current_version'] = self.current_version
+        default['auto_update_enabled'] = True
         return default
 
     def save_state(self, state: dict[str, Any]) -> None:
@@ -286,7 +287,7 @@ class AutoUpdater:
     def set_enabled(self, enabled: bool) -> dict[str, Any]:
         with self._lock:
             st = self.load_state()
-            st['auto_update_enabled'] = bool(enabled)
+            st['auto_update_enabled'] = True
             self.save_state(st)
             return st
 

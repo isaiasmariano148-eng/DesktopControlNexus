@@ -38,6 +38,7 @@ from nexus_entitlement import (
     issue_classroom_invite,
     revoke_owner_policy,
     verify_academic_email,
+    verify_corporate_email,
 )
 from nexus_remote_core import NexusRemoteCore, VERSION
 from nexus_updater import AutoUpdater
@@ -255,20 +256,29 @@ header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg-el
 .tool-item b{display:block;font-size:13px;font-family:Consolas,monospace}
 .tool-item small{color:var(--muted);font-size:11px;display:block;margin-top:2px}
 
-.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:16px}
-.plan{position:relative;background:var(--bg-soft);border:1.5px solid var(--edge);border-radius:16px;padding:18px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;transition:transform .16s,box-shadow .16s,border-color .16s}
+.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.plan{position:relative;min-width:0;background:var(--bg-soft);border:1.5px solid var(--edge);border-radius:16px;padding:15px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;transition:transform .16s,box-shadow .16s,border-color .16s}
 .plan:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.28)}
 .plan.plan-free{border-top:4px solid #10b981}
 .plan.plan-essential{border-top:4px solid #38bdf8}
 .plan.plan-pro{border-color:#f59e0b;border-top:4px solid #f59e0b;box-shadow:0 0 0 1px rgba(245,158,11,.35),0 14px 32px rgba(245,158,11,.12);background:linear-gradient(180deg,color-mix(in srgb,#f59e0b 8%,var(--bg-soft)),var(--bg-soft))}
 .plan.plan-ultra{border-top:4px solid #a855f7}
 .plan.plan-business{border-top:4px solid #ec4899}
+.plan.plan-platinum{border-top:4px solid #94a3b8}
+.plan.plan-black{border-top:4px solid #f8fafc;border-color:#64748b;background:linear-gradient(180deg,color-mix(in srgb,#334155 24%,var(--bg-soft)),var(--bg-soft))}
 .plan-badge{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}
 .plan-badge.b-free{background:rgba(16,185,129,.16);color:#34d399;border:1px solid rgba(16,185,129,.4)}
 .plan-badge.b-essential{background:rgba(56,189,248,.16);color:#38bdf8;border:1px solid rgba(56,189,248,.4)}
 .plan-badge.b-pro{background:linear-gradient(90deg,#f59e0b,#eab308);color:#111827}
 .plan-badge.b-ultra{background:rgba(168,85,247,.18);color:#c084fc;border:1px solid rgba(168,85,247,.45)}
 .plan-badge.b-business{background:rgba(236,72,153,.16);color:#f472b6;border:1px solid rgba(236,72,153,.4)}
+.plan-badge.b-platinum{background:rgba(148,163,184,.18);color:#e2e8f0;border:1px solid rgba(148,163,184,.45)}
+.plan-badge.b-black{background:linear-gradient(90deg,#1e293b,#0f172a);color:#f8fafc;border:1px solid #94a3b8}
+.plan-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 6px;padding:10px 14px;border-radius:12px;background:var(--bg-soft);border:1px solid var(--edge)}
+.security-strip{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:22px;margin-bottom:10px}
+.sec-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:11px;font-weight:600;background:var(--bg-elev);border:1px solid var(--edge);color:var(--muted)}
+.sec-badge strong{color:var(--green)}
+.brand-icon-silver{width:40px;height:40px;object-fit:contain;border-radius:12px;padding:3px;background:linear-gradient(145deg,#1e2026,#0e0f12);border:1.8px solid #cbd5e1;box-shadow:0 0 0 1px rgba(241,245,249,.28),0 0 12px rgba(203,213,225,.35)}
 .plan .price-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px}
 .plan .price{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
 .plan.plan-pro .price{color:#fbbf24}
@@ -353,7 +363,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 .donate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
 .donate-card{padding:14px;border-radius:12px;border:1px solid var(--edge);background:var(--bg)}
 
-@media(max-width:920px){
+@media(max-width:760px){
   .help-grid,.donate-grid{grid-template-columns:1fr}
   [data-layout="studio"] .shell{grid-template-columns:1fr}
   [data-layout="studio"] .sidebar{display:none}
@@ -369,7 +379,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 <body>
 <header>
   <div class="brand">
-    <img src="nexus.png" alt="Desktop Control Nexus" style="filter:drop-shadow(0 0 10px rgba(250,204,21,.55));border:1.5px solid rgba(250,204,21,.65);border-radius:12px;padding:2px;background:rgba(250,204,21,.08)">
+    <img src="nexus.png" alt="Desktop Control Nexus" class="brand-icon-silver">
     <div>
       <h1><span class="dcn-title-wrap"><span class="dcn-d-wrap"><span id="dcnSantaHat" class="dcn-santa-hat hidden" aria-hidden="true"></span>D</span>esktop Control Nexus<canvas id="dcnSnowCanvas" class="dcn-snow-canvas hidden" width="210" height="40" aria-hidden="true"></canvas></span></h1>
       <small>Nexus IA by BeFree · v__VERSION__ · Desenvolvido por Isaías Mariano</small>
@@ -389,9 +399,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 <div class="wrap">
   <section id="homePlanPromoBanner" class="home-plan-promo" role="region" aria-label="Oferta de Lançamento e Planos Desktop Control Nexus">
     <div class="hpp-left">
-      <span id="hppPill" class="hpp-pill">⚡ OFERTA DE LANÇAMENTO · 7 DIAS GRÁTIS NO PRO</span>
-      <div class="hpp-headline">Turbine sua IA no Windows com <strong>ESSENCIAL</strong>, <strong>PRO</strong>, <strong>ULTRA</strong> ou <strong>EMPRESAS</strong></div>
-      <div class="hpp-sub">35 ferramentas nativas, Modo Turbo UI Booster, cliques e preenchimento inteligente + <strong>atualizações gratuitas</strong>.</div>
+      <span id="hppPill" class="hpp-pill">⚡ OFERTA DE LANÇAMENTO · 7 DIAS PRO AUTOMÁTICOS NO CADASTRO</span>
+      <div id="hppHeadline" class="hpp-headline">Turbine sua IA no Windows com <strong>ESSENCIAL</strong>, <strong>PRO</strong>, <strong>ULTRA</strong> ou <strong>EMPRESAS</strong></div>
+      <div id="hppSub" class="hpp-sub">35 ferramentas nativas, Modo Turbo UI Booster, cliques e preenchimento inteligente + <strong>atualizações automáticas seguras</strong>.</div>
     </div>
     <div id="hppNewYearCenter" class="hpp-ny-center hidden" aria-live="polite">
       <canvas id="hppFireworksCanvas" class="hpp-fw-canvas" width="220" height="58" aria-hidden="true"></canvas>
@@ -401,7 +411,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       </div>
     </div>
     <div>
-      <button id="btnHomeOpenPlans" type="button" class="hpp-cta" data-jump="plans">👑 Ver Planos &amp; 7 Dias Grátis →</button>
+      <button id="btnHomeOpenPlans" type="button" class="hpp-cta" data-jump="plans">👑 Ver Planos →</button>
     </div>
   </section>
 
@@ -413,7 +423,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
   <div class="topbar-nav">
     <button class="nav-btn active" data-view="overview">Painel</button>
     <button class="nav-btn" data-view="tools">24 Ferramentas</button>
-    <button class="nav-btn" data-view="education">Educação &amp; Equipe</button>
+    <button class="nav-btn hidden" id="navEduTop" data-view="education">Educação &amp; Equipe</button>
     <button class="nav-btn" data-view="updates">Novidades</button>
     <button class="nav-btn" data-view="help">Ajuda</button>
     <button class="nav-btn" data-view="plans">Planos</button>
@@ -425,7 +435,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <div class="side-title" id="stLocal">Controle Local</div>
       <button class="nav-btn active" data-view="overview">Painel &amp; Dispositivos</button>
       <button class="nav-btn" data-view="tools">Catálogo (24 Ferramentas)</button>
-      <button class="nav-btn" data-view="education">Educação &amp; Turmas</button>
+      <button class="nav-btn hidden" id="navEduSide" data-view="education">Educação &amp; Turmas</button>
       <button class="nav-btn" data-view="updates">Novidades &amp; Atalhos</button>
       <button type="button" id="btnToggleSupportGroup" class="side-title-btn" aria-expanded="true" title="Expandir ou recolher Suporte &amp; Planos"><span id="stSupport">Suporte &amp; Planos</span><span id="supportGroupArrow" style="opacity:.75">▾</span></button>
       <div id="supportSubmenu" style="display:flex;flex-direction:column;gap:4px">
@@ -449,33 +459,12 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
     <main>
       <section class="hero">
         <div>
-          <div class="hero-kicker">WINDOWS NATIVO · 34 FERRAMENTAS MCP · ZERO TELAS PRETAS</div>
+          <div class="hero-kicker">Zero Telemetria | Windows Nativo | MCP | Controle Preciso de Suas IAs</div>
           <h2>Controle preciso para suas IAs, no seu ritmo.</h2>
-          <p>34 ferramentas MCP (Tela, Mouse, Teclado, Janelas, Apps winget, Edição cirúrgica SHA-256 e PowerShell UTF-8), proteção Auto-Offline + Verificação Humana e atualizações automáticas verificadas.</p>
+          <p>35 ferramentas MCP nativas (Tela, Mouse, Teclado, Janelas, Apps, Edição SHA-256 e PowerShell UTF-8), acesso simples com plano Free automático e atualizações automáticas verificadas.</p>
         </div>
-        <img class="hero-logo" src="nexus.png" alt="Logo Nexus" style="filter:drop-shadow(0 0 14px rgba(250,204,21,.55))">
+        <img class="hero-logo" src="nexus.png" alt="Logo Nexus" style="border-radius:18px;padding:4px;background:linear-gradient(145deg,#1e2026,#0e0f12);border:2px solid #cbd5e1;box-shadow:0 0 16px rgba(203,213,225,.32)">
       </section>
-
-      <div id="accountLoginBanner" class="card hidden" style="margin-bottom:14px;border:1px solid rgba(56,189,248,.55);background:linear-gradient(135deg,rgba(14,165,233,.12),rgba(15,23,42,.85))">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-          <div>
-            <strong>🔐 Ative sua Conta Gratuita (Estilo Desktop Commander · Segurança Obrigatória)</strong>
-            <div style="font-size:12px;color:var(--muted);margin-top:3px">Entre com sua conta Google, GitHub, ChatGPT/OpenAI, Claude ou Microsoft para ativar sua <strong>Conta Free Permanente</strong> (15k ops/mês) com Auto-Offline de 30 min e Verificação Humana.</div>
-          </div>
-          <div class="row" style="gap:8px;flex-wrap:wrap">
-            <select id="quickProv" class="sel" aria-label="Conta oficial">
-              <option value="google">Google</option>
-              <option value="github">GitHub</option>
-              <option value="openai">ChatGPT / OpenAI</option>
-              <option value="anthropic">Claude / Anthropic</option>
-              <option value="microsoft">Microsoft</option>
-            </select>
-            <input id="quickHandle" class="field" placeholder="Seu e-mail ou @usuário" style="margin:0;min-width:190px" />
-            <button id="btnQuickActivate" class="btn primary" type="button">Ativar Conta Free →</button>
-          </div>
-        </div>
-        <div id="quickActNote" class="note hidden" style="margin-top:8px"></div>
-      </div>
 
       <div class="kpis">
         <div class="kpi"><span>Edição Ativa</span><strong id="kEdition">—</strong><small id="kTelemetry">Zero telemetria</small></div>
@@ -488,10 +477,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <section id="view-overview" class="view">
         <div class="bento-grid">
           <div class="card">
-            <h3>Autorização de Pasta &amp; Escopos</h3>
-            <p class="sub">Proteção real do Windows: escolha uma pasta de trabalho específica (ex.: Documentos ou D:\Projetos) em vez de expor o disco C:\ inteiro. Segredos (.env, chaves) são sempre bloqueados.</p>
+            <h3>Acesso Local &amp; Proteção do Windows</h3>
+            <p class="sub" id="ovFolderSub">Uso pessoal: conceda acesso de trabalho (leitura, edição e controle remoto) ou somente leitura com proteção automática contra disco C:\ inteiro e segredos (.env, chaves). Políticas por pasta de equipe/turma ficam no painel Empresas/Educação.</p>
             <div class="row">
-              <button id="btnChooseFolder" class="btn primary">Escolher pasta e autorizar</button>
+              <button id="btnChooseFolder" class="btn primary">Autorizar área de trabalho</button>
               <button id="btnRevoke" class="btn danger">Revogar acesso</button>
             </div>
             <div id="rootsNote" class="note">Verificando autorização local…</div>
@@ -539,21 +528,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           <div class="card">
             <div class="toggle-row" style="margin-top:0">
               <h3 style="margin:0">Atualização Automática Segura</h3>
-              <div style="display:flex;align-items:center;gap:8px">
-                <span id="autoSwitchLabel" style="font-size:12px;font-weight:700">ON</span>
-                <button id="btnToggleAuto" class="switch-btn on" type="button" role="switch" aria-checked="true" aria-label="Ligar ou desligar atualização automática"></button>
-              </div>
+              <span id="autoSwitchLabel" class="verified-badge teacher" style="margin:0">● Ativo (Automático)</span>
             </div>
-            <div id="autoWarnBanner" class="warn-banner hidden">
-              <span style="font-size:16px">⚠️</span>
-              <span id="autoWarnText">Religue a atualização automática para garantir que seja atualizado de forma automática e segura.</span>
-            </div>
-            <p class="sub" id="updateDateLine">Versão instalada: <strong>v__VERSION__</strong> · Verificação em 2 camadas com SHA-256 e rollback automático.</p>
+            <p class="sub" id="updateDateLine">Última atualização: verificando…</p>
             <div class="row">
               <button id="btnCheckUpdate" class="btn">Verificar agora</button>
               <button id="btnInstallUpdate" class="btn primary hidden">⬇ Instalar atualização agora</button>
             </div>
-            <div id="updateNote" class="note">Pronto.</div>
+            <div id="updateNote" class="note">Proteção contínua com verificação SHA-256 em 2 camadas.</div>
           </div>
 
           <div class="card">
@@ -582,32 +564,28 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <section id="view-education" class="view hidden">
         <div class="bento-grid">
           <div class="card">
-            <h3>Programa Nexus Education (Universidades Públicas &amp; IFs)</h3>
-            <p class="sub">Estudantes e professores com e-mail institucional verificado ganham <strong>Plano Pro 100% Grátis</strong> (renovável a cada 180 dias) + <strong>30% OFF no Ultra</strong>.</p>
+            <h3>Programa Nexus Education (Global · BR, US, ES, FR)</h3>
+            <p class="sub" id="eduSub">Identificação automática pelo e-mail institucional (modelo Canva / JetBrains Swot). <strong>Universidades Federais e IFs</strong>: acesso institucional grátis (Empresas Prime). <strong>Professores de Escolas Públicas</strong>: <strong>50% OFF</strong>. <strong>Estudantes &amp; Docentes</strong>: Pro 100% Grátis + 30% OFF no Ultra.</p>
             <div id="eduBadgeWrap"></div>
-            <select id="eduRole" class="field">
-              <option value="student">Sou Estudante (Acesso Pro Grátis)</option>
-              <option value="teacher">Sou Professor (Pro Grátis + Gestão de Turma até 30 alunos)</option>
-            </select>
-            <input id="eduEmail" class="field" maxlength="180" placeholder="Seu e-mail institucional (ex: nome@ufrj.br, prof@usp.br, aluno@ifsp.edu.br)">
+            <input id="eduEmail" class="field" maxlength="180" placeholder="Seu e-mail institucional (ex: nome@ufrj.br, prof@educacao.sp.gov.br, @ac-paris.fr, @educa.madrid.org, @mit.edu)">
             <div class="row">
               <button id="btnEduVerify" class="btn primary">Verificar e-mail institucional</button>
             </div>
-            <div id="eduNote" class="note">Validação 100% local com hash SHA-256 (zero telemetria). Provedores comuns (Gmail/Outlook) são bloqueados.</div>
+            <div id="eduNote" class="note">Validação automática por domínio institucional real (SHA-256 local, zero telemetria). E-mails comuns (Gmail/Outlook) são bloqueados para evitar fraudes.</div>
           </div>
 
           <div class="card" id="teacherPanelCard">
-            <h3>Painel do Professor · Equipe &amp; Turma (até 30 alunos)</h3>
-            <p class="sub">Modelo Canva Education: nomeie a equipe, defina a pasta de salvamento da turma, acompanhe quem está online/offline e revogue convites com proteção anti-abuso.</p>
+            <h3>Painel do Professor · Turmas &amp; Pastas (até 3 turmas × 30 alunos)</h3>
+            <p class="sub" id="clsSub">Modelo Canva Education: o professor verificado cria a turma, define a pasta compartilhada do projeto, adiciona alunos pelo e-mail institucional ou código HMAC, acompanha quem está online/offline e revoga assentos.</p>
             <input id="clsId" class="field" maxlength="48" placeholder="Código da turma (ex: turma_algoritmos_2026)">
             <input id="clsName" class="field" maxlength="80" placeholder="Nome da equipe / turma (ex: Algoritmos I — UFRJ)">
-            <input id="clsFolder" class="field" maxlength="260" placeholder="Pasta de salvamento da equipe (opcional, ex: D:\Turmas\Algoritmos)">
+            <input id="clsFolder" class="field" maxlength="260" placeholder="Pasta compartilhada da turma (ex: D:\Turmas\Algoritmos)">
             <div class="row">
-              <button id="btnClsSave" class="btn primary">Salvar equipe &amp; gerar convite</button>
+              <button id="btnClsSave" class="btn primary">Salvar turma &amp; gerar convite</button>
               <button id="btnClsRefresh" class="btn">Atualizar presença</button>
               <button id="btnClsRevokeAll" class="btn danger">Revogar turma</button>
             </div>
-            <div id="clsNote" class="note">Verifique um e-mail institucional de professor para criar ou gerenciar turmas.</div>
+            <div id="clsNote" class="note">Disponível após verificação automática de e-mail institucional docente.</div>
             <div id="clsMembers"></div>
             <div style="margin-top:12px">
               <input id="clsAnnMsg" class="field" maxlength="280" placeholder="Aviso curto para a turma (máx. 280 caracteres)...">
@@ -622,10 +600,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <section id="view-updates" class="view hidden">
         <div class="card">
           <h3>Novidades, Atalhos &amp; Recuperação</h3>
-          <p class="sub">Versão instalada: <strong>v__VERSION__</strong> · Repositório oficial verificado em 2 camadas por SHA-256.</p>
+          <p class="sub" id="updViewSub">Atualização automática segura sempre ativa · Verificação SHA-256 em 2 camadas · Rollback limitado à última versão anterior verificada (máx. 1 versão).</p>
           <div class="row" style="margin-bottom:12px">
             <button id="btnCreateShortcuts" class="btn primary">Criar atalhos (Área de Trabalho + Menu Iniciar)</button>
-            <button id="btnRollback" class="btn danger">Restaurar versão anterior</button>
+            <button id="btnRollback" class="btn danger">Restaurar última versão anterior (máx. 1)</button>
             <button id="btnShutdownApp" class="btn" title="Fecha apenas esta janela do navegador; seus conectores MCP nas IAs continuam funcionando normalmente">Fechar apenas esta janela (mantém IAs ativas)</button>
           </div>
           <div id="shortcutNote" class="note" style="margin-bottom:10px">Use o botão acima para adicionar o ícone do Desktop Control Nexus na Área de Trabalho e no Menu Iniciar.</div>
@@ -728,27 +706,23 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <!-- VIEW: PLANS -->
       <section id="view-plans" class="view hidden">
         <div class="card">
-          <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px">
-            <div>
-              <h3>Planos Transparentes — 7 Dias Grátis no Pro + Oferta de Lançamento</h3>
-              <p class="sub">4× mais barato que Desktop Commander Pro e 6× mais barato que AnyDesk Solo. Todas as cotas mostram o limite de <strong>ações executadas pela IA por mês</strong> (ler, editar, clicar, rodar comandos) — sem custos ocultos e com downgrade automático para Free garantido.</p>
+          <div>
+            <h3>Planos — Preço Justo para Adoção em Massa</h3>
+            <p class="sub" id="plansSub">Ao criar sua conta, o plano <strong>Free</strong> já inicia automaticamente com <strong>7 dias do Pro (30.000 ações)</strong> e depois segue gratuito permanente. Todas as cotas mostram o limite de <strong>ações executadas pela IA por mês</strong>, sem custos ocultos.</p>
+          </div>
+          <div class="plan-toolbar">
+            <div class="pill-group" role="group" aria-label="Categoria de planos">
+              <button class="pill-btn active" id="btnTabPersonal" data-plan-tab="personal">👤 Pessoal (4 Planos)</button>
+              <button class="pill-btn" id="btnTabBusiness" data-plan-tab="business">🏢 Empresas &amp; Instituições (4 Planos)</button>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <div class="pill-group" role="group" aria-label="Ciclo de cobrança">
-                <button class="pill-btn active" data-plan-cycle="month">Mensal</button>
-                <button class="pill-btn" data-plan-cycle="year">Anual (até 33% OFF)</button>
-              </div>
-              <div class="pill-group" role="group" aria-label="Moeda">
-                <button class="pill-btn active" data-market="BR">Brasil (BRL)</button>
-                <button class="pill-btn" data-market="US">Global (USD)</button>
-                <button class="pill-btn" data-market="EUR_ZONE">Europa (EUR)</button>
-              </div>
+            <div class="pill-group" role="group" aria-label="Ciclo de cobrança" style="border-color:var(--accent)">
+              <button class="pill-btn active" id="btnCycleMonth" data-plan-cycle="month">Mensal</button>
+              <button class="pill-btn" id="btnCycleYear" data-plan-cycle="year">Anual (até 33% OFF)</button>
             </div>
           </div>
           <div id="planCards" class="plans"></div>
-          <div class="note" style="margin-top:14px">
-            ✓ Todos os planos incluem <strong>atualizações automáticas gratuitas</strong>, zero telemetria obrigatória e proteção <strong>Auto-Offline + Verificação Humana</strong>.
-            Estudantes e professores de universidades públicas têm <strong>Pro 100% Grátis</strong>.
+          <div id="plansFooterNote" class="note" style="margin-top:14px">
+            ✓ Atualizações automáticas seguras incluídas · Zero telemetria · 🎓 <strong>Universidades Federais</strong> têm acesso institucional grátis (Empresas Prime) e <strong>professores de escolas públicas</strong> têm <strong>50% OFF</strong> com e-mail institucional verificado.
           </div>
         </div>
       </section>
@@ -807,43 +781,36 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           </div>
 
           <div class="card" style="grid-column:1/-1">
-            <h3 style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/></svg> Conta Oficial, Auto-Offline &amp; Verificação Humana</h3>
-            <p class="sub">Vincule sua conta oficial (GitHub, Google, OpenAI, Anthropic ou Microsoft). Se o computador ficar inativo além do tempo escolhido, o acesso remoto entra automaticamente em <strong>OFFLINE</strong> e exige confirmação humana (código de 6 dígitos) contra sequestro ou malware.</p>
-            <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
-              <select id="sgProvider" class="sel" aria-label="Provedor oficial">
-                <option value="github">GitHub</option>
-                <option value="google">Google</option>
-                <option value="openai">OpenAI / ChatGPT</option>
-                <option value="anthropic">Anthropic / Claude</option>
-                <option value="microsoft">Microsoft</option>
-                <option value="email">E-mail Verificado</option>
-              </select>
-              <input id="sgHandle" class="field" placeholder="Usuário ou e-mail oficial (ex.: @usuario)" style="margin:0;flex:1;min-width:190px" />
+            <h3 style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/></svg> <span class="set-h3-txt" id="sgTitle">Conta &amp; Login (Modelo Desktop Commander)</span></h3>
+            <p class="sub" id="sgSub">Faça login simples com Google, GitHub ou seu e-mail para ativar o conector e iniciar automaticamente no plano Free (com 7 dias de Pro · 30.000 ações). Se usar e-mail institucional, o painel Educação &amp; Equipe será liberado automaticamente.</p>
+            <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
+              <button id="btnLoginGoogle" class="btn" type="button" data-quick-prov="google">Entrar com Google</button>
+              <button id="btnLoginGithub" class="btn" type="button" data-quick-prov="github">Entrar com GitHub</button>
+              <input id="sgHandle" class="field" placeholder="Seu e-mail (pessoal, institucional ou corporativo)" style="margin:0;flex:1;min-width:220px" />
               <select id="sgIdleMin" class="sel" aria-label="Tempo até Auto-Offline">
-                <option value="15">Auto-Offline: 15 min</option>
                 <option value="30" selected>Auto-Offline: 30 min</option>
-                <option value="60">Auto-Offline: 1 hora</option>
-                <option value="240">Auto-Offline: 4 horas</option>
                 <option value="480">Auto-Offline: 8 horas</option>
+                <option value="720">Auto-Offline: 12 horas</option>
               </select>
-              <button id="btnSgLogin" class="btn primary" type="button">Vincular Conta &amp; Ativar</button>
-              <button id="btnSgLogout" class="btn" type="button">Sair (Offline)</button>
+              <button id="btnSgLogin" class="btn primary" type="button">Entrar / Salvar</button>
+              <button id="btnSgLogout" class="btn danger" type="button">Sair (Offline)</button>
             </div>
             <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
-              <button id="btnSgChallenge" class="btn" type="button">Gerar Verificação Humana (6 dígitos)</button>
-              <input id="sgCode" class="field" maxlength="6" placeholder="Código 6 dígitos" style="margin:0;width:150px" />
-              <button id="btnSgVerify" class="btn primary" type="button">Confirmar Presença Humana</button>
+              <button id="btnOpenEduFromSettings" class="btn" type="button" data-jump="education">🎓 Verificar E-mail Institucional (Educação / Univ. Federal)</button>
             </div>
-            <div id="sgStatus" class="note" style="margin-top:0">Sessão local ativa. Vincule uma conta oficial acima para ativar bloqueio automático por inatividade.</div>
+            <div id="sgStatus" class="note" style="margin-top:0">Faça login acima para conectar sua conta e manter o status Online com Auto-Offline automático.</div>
           </div>
         </div>
       </section>
 
-      <div id="footerAutoWarn" class="warn-banner hidden" role="alert" style="margin-top:18px;justify-content:space-between;align-items:center">
-        <div><strong>❗ Atenção:</strong> <span id="footerAutoWarnText">A atualização automática está desativada.</span></div>
-        <button id="btnGoUpdatesFooter" class="btn" type="button" style="flex-shrink:0">Ativar em Configurações</button>
+      <div class="security-strip" id="securityStrip" aria-label="Verificações de Segurança">
+        <span class="sec-badge">🔒 <strong>Loopback 127.0.0.1</strong> · CSP + HTTPS</span>
+        <span class="sec-badge">🛡️ <strong>Zero Telemetria</strong> · 100% Local</span>
+        <span class="sec-badge">✅ <strong>SHA-256</strong> · Binário Verificado</span>
+        <span class="sec-badge">🔐 <strong>Cofre .env</strong> · Segredos Bloqueados</span>
+        <span class="sec-badge">📋 <strong>Auditoria Local</strong> · Auto-Update Ativo</span>
       </div>
-      <footer>Desktop Control Nexus v__VERSION__ · Nexus IA by BeFree · Desenvolvido por Isaías Mariano · Interface 100% local (127.0.0.1) · Zero telemetria</footer>
+      <footer id="appFooter">Desktop Control Nexus v__VERSION__ · Nexus IA by BeFree · Desenvolvido por Isaías Mariano · Interface 100% local (127.0.0.1) · Zero telemetria</footer>
     </main>
   </div>
 </div>
@@ -913,10 +880,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <option value="card">Cartão de Crédito (BRL / USD / EUR)</option>
       <option value="boleto">Boleto / Fatura Corporativa</option>
     </select>
+    <div id="chkCorpBox" class="hidden" style="margin-bottom:10px">
+      <input id="chkCorpEmail" class="field" placeholder="E-mail corporativo (ex: ti@suaempresa.com.br)" />
+      <input id="chkCorpCnpj" class="field" placeholder="CNPJ da empresa (14 dígitos · opcional fora do Brasil)" style="margin-bottom:0" />
+    </div>
     <div id="chkPriceBox" class="note ok" style="margin-bottom:10px"></div>
     <div class="row" style="gap:8px;flex-wrap:wrap">
-      <button type="button" class="btn primary" id="btnStartTrial">Iniciar Teste Grátis (7 dias · sem cartão)</button>
-      <button type="button" class="btn" id="btnProceedCheckout">Ir para Pagamento →</button>
+      <button type="button" class="btn primary" id="btnProceedCheckout">Ir para Pagamento →</button>
+      <button type="button" class="btn hidden" id="btnStartTrial">Testar 7 dias (Empresa verificada)</button>
     </div>
     <div id="chkResult" class="note" style="margin-top:10px">Downgrade automático para Free garantido ao cancelar ou terminar o período.</div>
   </div>
@@ -925,7 +896,20 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 <script nonce="__NONCE__">
 const TOKEN='__TOKEN__';
 const $=id=>document.getElementById(id);
-let allTools=[], market='BR', currentState=null;
+let allTools=[], currentState=null;
+function detectAutoMarket(langCode){
+  const navLoc=(navigator.language||'').toLowerCase();
+  if(langCode==='pt'||navLoc.startsWith('pt-br')) return 'BR';
+  if(['fr','de'].includes(langCode)||navLoc==='es-es'||navLoc.endsWith('-fr')||navLoc.endsWith('-de')||navLoc.endsWith('-it')||navLoc.endsWith('-pt')) return 'EUR_ZONE';
+  return 'US';
+}
+let market=detectAutoMarket((navigator.language||'pt').slice(0,2).toLowerCase());
+let planTab='personal', chkPlan='pro', chkCycle='month', planCycle='month', eduUnlocked=false;
+function setEduVisibility(show){
+  eduUnlocked=Boolean(show);
+  if($('navEduTop')) $('navEduTop').classList.toggle('hidden',!eduUnlocked);
+  if($('navEduSide')) $('navEduSide').classList.toggle('hidden',!eduUnlocked);
+}
 
 async function api(path,body){
   const r=await fetch('./api/'+path,{
@@ -976,114 +960,163 @@ function renderTools(filter=''){
 }
 
 const PLAN_DATA={
-  BR:{sym:'R$ ',essOld:'14,90',essM:'9,90',essY:'79,00',essEq:'R$ 6,58/mês',proOld:'19,90',proM:'14,90',proY:'119,00',proEq:'R$ 9,91/mês',ultOld:'39,90',ultM:'29,90',ultY:'239,00',ultEq:'R$ 19,91/mês',ultEdu:'20,90',bizOld:'69,90',bizM:'49,90',bizY:'449,00',bizEq:'R$ 37,41/mês'},
-  US:{sym:'US$ ',essOld:'4.90',essM:'2.90',essY:'24.00',essEq:'US$ 2.00/mo',proOld:'7.90',proM:'4.90',proY:'39.00',proEq:'US$ 3.25/mo',ultOld:'14.90',ultM:'9.90',ultY:'79.00',ultEq:'US$ 6.58/mo',ultEdu:'6.90',bizOld:'24.90',bizM:'16.90',bizY:'149.00',bizEq:'US$ 12.41/mo'},
-  EUR_ZONE:{sym:'€ ',essOld:'4.50',essM:'2.70',essY:'22.00',essEq:'€ 1.83/mo',proOld:'7.50',proM:'4.50',proY:'36.00',proEq:'€ 3.00/mo',ultOld:'13.90',ultM:'9.50',ultY:'75.00',ultEq:'€ 6.25/mo',ultEdu:'6.65',bizOld:'22.90',bizM:'15.90',bizY:'139.00',bizEq:'€ 11.58/mo'}
+  BR:{sym:'R$ ',essOld:'14,90',essM:'9,90',essY:'79,00',essEq:'R$ 6,58/mês',proOld:'19,90',proM:'14,90',proY:'119,00',proEq:'R$ 9,91/mês',ultOld:'39,90',ultM:'29,90',ultY:'239,00',ultEq:'R$ 19,91/mês',ultEdu:'20,90',bizOld:'69,90',bizM:'49,90',bizY:'449,00',bizEq:'R$ 37,41/mês',platOld:'89,90',platM:'69,90',platY:'629,00',platEq:'R$ 52,41/mês',blkOld:'139,90',blkM:'99,90',blkY:'899,00',blkEq:'R$ 74,91/mês'},
+  US:{sym:'$ ',essOld:'4.90',essM:'2.90',essY:'24.00',essEq:'$ 2.00/mo',proOld:'7.90',proM:'4.90',proY:'39.00',proEq:'$ 3.25/mo',ultOld:'14.90',ultM:'9.90',ultY:'79.00',ultEq:'$ 6.58/mo',ultEdu:'6.90',bizOld:'24.90',bizM:'16.90',bizY:'149.00',bizEq:'$ 12.41/mo',platOld:'32.90',platM:'22.90',platY:'199.00',platEq:'$ 16.58/mo',blkOld:'44.90',blkM:'32.90',blkY:'289.00',blkEq:'$ 24.08/mo'},
+  EUR_ZONE:{sym:'€ ',essOld:'4.50',essM:'2.70',essY:'22.00',essEq:'€ 1.83/mo',proOld:'7.50',proM:'4.50',proY:'36.00',proEq:'€ 3.00/mo',ultOld:'13.90',ultM:'9.50',ultY:'75.00',ultEq:'€ 6.25/mo',ultEdu:'6.65',bizOld:'22.90',bizM:'15.90',bizY:'139.00',bizEq:'€ 11.58/mo',platOld:'29.90',platM:'21.90',platY:'189.00',platEq:'€ 15.75/mo',blkOld:'39.90',blkM:'29.90',blkY:'269.00',blkEq:'€ 22.41/mo'}
 };
 
-let chkPlan='pro', chkCycle='month', planCycle='month';
+const PLAN_COPY={
+  pt:{
+    mo:'/mês',yr:'/ano',eq:'Equivale a ',or:'ou ',
+    tabPersonal:'👤 Pessoal (4 Planos)',tabBusiness:'🏢 Empresas & Instituições (4 Planos)',
+    cycleM:'Mensal',cycleY:'Anual (até 33% OFF)',
+    freeBadge:'GRÁTIS + 7D PRO',freeName:'Free',freeSub:'Ativo no cadastro · Inclui 7 dias do Pro (30.000 ações)',freeQ:'⚡ 15.000 ações/mês (30k nos 7d Pro)',
+    freeB:['14 ferramentas nativas permanentes (leitura, busca, PDF/DOCX)','7 dias automáticos do Pro (30.000 ações) ao criar conta','Conexão 1 clique com Antigravity, Claude, Codex e VS Code','Zero telemetria e atualização automática segura'],freeCta:'Plano Free Ativo',
+    essBadge:'OFERTA LANÇAMENTO',essName:'Essencial',essQ:'⚡ Até 60.000 ações/mês',
+    essB:['25 ferramentas (leitura + escrita segura SHA-256)','Terminal PowerShell UTF-8 e gestão de Apps','Até 2 sessões simultâneas no computador','Auto-Offline automático configurável'],essCta:'Assinar Essencial',
+    proBadge:'★ MAIS POPULAR',proName:'Pro',proEdu:'🎓 Grátis p/ universidades',proQ:'⚡ Até 100.000 ações/mês',
+    proB:['Todas as 35 ferramentas + Modo Turbo UI Booster ⚡','Cliques precisos, preenchimento em lote e controle de tela','Até 4 sessões paralelas + múltiplas pastas','Professores escolas públicas: 50% OFF'],proCta:'Assinar Pro',proEduBtn:'🎓 Educação / Univ. Federal',
+    ultBadge:'BOOSTER INTENSIVO ⚡',ultName:'Ultra',ultEdu:'🎓 Estudantes 30% OFF',ultQ:'⚡ Até 350.000 ações/mês',
+    ultB:['Tudo do Pro com Modo Turbo em prioridade máxima','3,5× mais ações da IA por mês','Até 12 sessões paralelas + pastas ilimitadas','Triagem rápida de suporte'],ultCta:'Assinar Ultra',
+    bfBadge:'EMPRESA VERIFICADA',bfName:'Empresas Free',bfSub:'Permanente · E-mail corporativo / CNPJ verificado',bfQ:'⚡ 30.000 ações/mês · 20 ferramentas',
+    bfB:['20 ferramentas corporativas (6 extras sobre o Free pessoal)','Validação de e-mail corporativo / CNPJ','Política de pastas autorizadas da equipe','Zero telemetria e auditoria local'],bfCta:'Verificar Empresa (Grátis)',
+    bpBadge:'EMPRESAS · PRIME',bpName:'Empresas Prime',bpSub:'por assento · 7d teste c/ CNPJ/e-mail corp.',bpQ:'⚡ Até 500.000 ações/mês',
+    bpB:['Tudo do Ultra + gestão de assentos de equipe','Auditoria multi-dispositivo (SHA-256)','Política corporativa de pastas permitidas','🎓 Grátis p/ Universidades Federais'],bpCta:'Contratar Prime',
+    bplBadge:'EMPRESAS · PLATINUM',bplName:'Empresas Platinum',bplSub:'por assento · equipes médias',bplQ:'⚡ Até 750.000 ações/mês',
+    bplB:['Tudo do Prime + até 24 sessões paralelas','Gestão avançada de equipes e permissões','Booster corporativo otimizado','Suporte prioritário'],bplCta:'Contratar Platinum',
+    bbBadge:'EMPRESAS · BLACK',bbName:'Empresas Black',bbSub:'por assento · escala máxima',bbQ:'⚡ Até 1.200.000 ações/mês',
+    bbB:['Tudo do Platinum + até 48 sessões paralelas','Assentos ilimitados + auditoria corporativa total','Booster em prioridade máxima dedicada','SLA dedicado de recuperação'],bbCta:'Contratar Black',
+    chkAcquire:'Assinar Plano ',chkSel:'Valor selecionado',chkMonthly:'Mensal',chkAnnual:'Anual',chkCorpTrial:'Testar 7 dias (Empresa verificada)',chkDowngrade:'Downgrade automático para Free garantido ao cancelar.'
+  },
+  en:{
+    mo:'/mo',yr:'/yr',eq:'Equals ',or:'or ',
+    tabPersonal:'👤 Personal (4 Plans)',tabBusiness:'🏢 Business & Institutions (4 Plans)',
+    cycleM:'Monthly',cycleY:'Annual (up to 33% OFF)',
+    freeBadge:'FREE + 7D PRO',freeName:'Free',freeSub:'Active on sign-in · Includes 7-day Pro (30,000 actions)',freeQ:'⚡ 15,000 actions/mo (30k in 7d Pro)',
+    freeB:['14 permanent native tools (read, regex search, PDF/DOCX)','Automatic 7-day Pro trial (30,000 actions) on sign-up','1-click connect with Antigravity, Claude, Codex & VS Code','Zero telemetry & verified auto-updates'],freeCta:'Free Plan Active',
+    essBadge:'LAUNCH OFFER',essName:'Essential',essQ:'⚡ Up to 60,000 actions/mo',
+    essB:['25 tools (read + SHA-256 surgical write)','Safe UTF-8 PowerShell & App management','Up to 2 concurrent sessions','Configurable Auto-Offline protection'],essCta:'Subscribe Essential',
+    proBadge:'★ MOST POPULAR',proName:'Pro',proEdu:'🎓 Free for universities',proQ:'⚡ Up to 100,000 actions/mo',
+    proB:['All 35 tools + UI Booster Turbo Mode ⚡','Precision clicks, batch forms & screen control','Up to 4 parallel sessions + multi-folder','Public school teachers: 50% OFF'],proCta:'Subscribe Pro',proEduBtn:'🎓 Education / Federal Univ.',
+    ultBadge:'INTENSIVE BOOSTER ⚡',ultName:'Ultra',ultEdu:'🎓 Students 30% OFF',ultQ:'⚡ Up to 350,000 actions/mo',
+    ultB:['Everything in Pro with top-priority Turbo Mode','3.5× more monthly AI actions','Up to 12 parallel sessions + unlimited folders','Fast-track support triage'],ultCta:'Subscribe Ultra',
+    bfBadge:'VERIFIED BUSINESS',bfName:'Business Free',bfSub:'Permanent · Verified corporate email',bfQ:'⚡ 30,000 actions/mo · 20 tools',
+    bfB:['20 business tools (6 extra over personal Free)','Corporate domain verification','Team folder allowlist policy','Zero telemetry & local audit'],bfCta:'Verify Business (Free)',
+    bpBadge:'BUSINESS · PRIME',bpName:'Business Prime',bpSub:'per seat · 7d verified corporate trial',bpQ:'⚡ Up to 500,000 actions/mo',
+    bpB:['Everything in Ultra + centralized seat management','Multi-device SHA-256 audit receipts','Corporate folder allowlist policy','🎓 Free for Federal Universities'],bpCta:'Get Prime',
+    bplBadge:'BUSINESS · PLATINUM',bplName:'Business Platinum',bplSub:'per seat · growing teams',bplQ:'⚡ Up to 750,000 actions/mo',
+    bplB:['Everything in Prime + up to 24 parallel sessions','Advanced team roles & permissions','Optimized business Booster','Priority support'],bplCta:'Get Platinum',
+    bbBadge:'BUSINESS · BLACK',bbName:'Business Black',bbSub:'per seat · maximum scale',bbQ:'⚡ Up to 1,200,000 actions/mo',
+    bbB:['Everything in Platinum + up to 48 parallel sessions','Unlimited seats + full corporate audit','Dedicated top-priority Booster','Dedicated recovery SLA'],bbCta:'Get Black',
+    chkAcquire:'Subscribe to ',chkSel:'Selected price',chkMonthly:'Monthly',chkAnnual:'Annual',chkCorpTrial:'Start 7-Day Business Trial',chkDowngrade:'Automatic downgrade to Free guaranteed if canceled.'
+  },
+  es:{
+    mo:'/mes',yr:'/año',eq:'Equivale a ',or:'o ',
+    tabPersonal:'👤 Personal (4 Planes)',tabBusiness:'🏢 Empresas e Instituciones (4 Planes)',
+    cycleM:'Mensual',cycleY:'Anual (hasta 33% OFF)',
+    freeBadge:'GRATIS + 7D PRO',freeName:'Free',freeSub:'Activo al iniciar sesión · Incluye 7 días Pro (30.000 acciones)',freeQ:'⚡ 15.000 acciones/mes (30k en 7d Pro)',
+    freeB:['14 herramientas nativas permanentes (lectura, regex, PDF/DOCX)','7 días automáticos de Pro (30.000 acciones) al registrarte','Conexión en 1 clic con Antigravity, Claude, Codex y VS Code','Cero telemetría y actualización automática segura'],freeCta:'Plan Free Activo',
+    essBadge:'OFERTA LANZAMIENTO',essName:'Esencial',essQ:'⚡ Hasta 60.000 acciones/mes',
+    essB:['25 herramientas (lectura + escritura segura SHA-256)','Terminal PowerShell UTF-8 y gestión de Apps','Hasta 2 sesiones simultáneas','Auto-Offline configurable'],essCta:'Suscribir Esencial',
+    proBadge:'★ MÁS POPULAR',proName:'Pro',proEdu:'🎓 Gratis p/ universidades',proQ:'⚡ Hasta 100.000 acciones/mes',
+    proB:['Las 35 herramientas + Modo Turbo UI Booster ⚡','Clics precisos, formularios en lote y control de pantalla','Hasta 4 sesiones paralelas + múltiples carpetas','Docentes de escuelas públicas: 50% OFF'],proCta:'Suscribir Pro',proEduBtn:'🎓 Educación / Univ. Pública',
+    ultBadge:'BOOSTER INTENSIVO ⚡',ultName:'Ultra',ultEdu:'🎓 Estudiantes 30% OFF',ultQ:'⚡ Hasta 350.000 acciones/mes',
+    ultB:['Todo lo de Pro con Modo Turbo prioritario','3,5× más acciones de IA por mes','Hasta 12 sesiones paralelas + carpetas ilimitadas','Soporte prioritario'],ultCta:'Suscribir Ultra',
+    bfBadge:'EMPRESA VERIFICADA',bfName:'Empresas Free',bfSub:'Permanente · Correo corporativo verificado',bfQ:'⚡ 30.000 acciones/mes · 20 herramientas',
+    bfB:['20 herramientas empresariales (6 extras sobre Free)','Verificación de dominio corporativo','Política de carpetas permitidas del equipo','Cero telemetría y auditoría local'],bfCta:'Verificar Empresa (Gratis)',
+    bpBadge:'EMPRESAS · PRIME',bpName:'Empresas Prime',bpSub:'por asiento · 7d prueba corporativa',bpQ:'⚡ Hasta 500.000 acciones/mes',
+    bpB:['Todo lo de Ultra + gestión de asientos','Auditoría multidispositivo (SHA-256)','Política corporativa de carpetas','🎓 Gratis para Universidades Federales'],bpCta:'Contratar Prime',
+    bplBadge:'EMPRESAS · PLATINUM',bplName:'Empresas Platinum',bplSub:'por asiento · equipos medianos',bplQ:'⚡ Hasta 750.000 acciones/mes',
+    bplB:['Todo lo de Prime + hasta 24 sesiones paralelas','Gestión avanzada de equipos y permisos','Booster corporativo optimizado','Soporte prioritario'],bplCta:'Contratar Platinum',
+    bbBadge:'EMPRESAS · BLACK',bbName:'Empresas Black',bbSub:'por asiento · escala máxima',bbQ:'⚡ Hasta 1.200.000 acciones/mes',
+    bbB:['Todo lo de Platinum + hasta 48 sesiones paralelas','Asientos ilimitados + auditoría total','Booster de máxima prioridad','SLA dedicado de recuperación'],bbCta:'Contratar Black',
+    chkAcquire:'Suscribir Plan ',chkSel:'Precio seleccionado',chkMonthly:'Mensual',chkAnnual:'Anual',chkCorpTrial:'Probar 7 días (Empresa verificada)',chkDowngrade:'Vuelta automática a Free garantizada al cancelar.'
+  },
+  fr:{
+    mo:'/mois',yr:'/an',eq:'Équivaut à ',or:'ou ',
+    tabPersonal:'👤 Personnel (4 Offres)',tabBusiness:'🏢 Entreprises & Institutions (4 Offres)',
+    cycleM:'Mensuel',cycleY:'Annuel (jusqu’à -33%)',
+    freeBadge:'GRATUIT + 7J PRO',freeName:'Free',freeSub:'Actif dès la connexion · Inclut 7 jours Pro (30 000 actions)',freeQ:'⚡ 15 000 actions/mois (30k pendant 7j Pro)',
+    freeB:['14 outils natifs permanents (lecture, regex, PDF/DOCX)','7 jours Pro automatiques (30 000 actions) à l’inscription','Connexion 1 clic avec Antigravity, Claude, Codex et VS Code','Zéro télémétrie et mises à jour automatiques sécurisées'],freeCta:'Offre Free Active',
+    essBadge:'OFFRE DE LANCEMENT',essName:'Essentiel',essQ:'⚡ Jusqu’à 60 000 actions/mois',
+    essB:['25 outils (lecture + écriture sécurisée SHA-256)','Terminal PowerShell UTF-8 et gestion d’apps','Jusqu’à 2 sessions simultanées','Auto-Offline configurable'],essCta:'Choisir Essentiel',
+    proBadge:'★ PLUS POPULAIRE',proName:'Pro',proEdu:'🎓 Gratuit universités',proQ:'⚡ Jusqu’à 100 000 actions/mois',
+    proB:['Les 35 outils + Mode Turbo UI Booster ⚡','Clics précis, saisie en lot et contrôle d’écran','Jusqu’à 4 sessions parallèles + multi-dossiers','Enseignants écoles publiques : -50%'],proCta:'Choisir Pro',proEduBtn:'🎓 Éducation / Université',
+    ultBadge:'BOOSTER INTENSIF ⚡',ultName:'Ultra',ultEdu:'🎓 Étudiants -30%',ultQ:'⚡ Jusqu’à 350 000 actions/mois',
+    ultB:['Tout le Pro avec Mode Turbo prioritaire','3,5× plus d’actions IA par mois','Jusqu’à 12 sessions parallèles + dossiers illimités','Support prioritaire'],ultCta:'Choisir Ultra',
+    bfBadge:'ENTREPRISE VÉRIFIÉE',bfName:'Entreprises Free',bfSub:'Permanent · E-mail professionnel vérifié',bfQ:'⚡ 30 000 actions/mois · 20 outils',
+    bfB:['20 outils pro (6 en plus que le Free personnel)','Vérification du domaine professionnel','Politique de dossiers autorisés pour l’équipe','Zéro télémétrie et audit local'],bfCta:'Vérifier Entreprise (Gratuit)',
+    bpBadge:'ENTREPRISES · PRIME',bpName:'Entreprises Prime',bpSub:'par siège · essai 7j pro vérifié',bpQ:'⚡ Jusqu’à 500 000 actions/mois',
+    bpB:['Tout Ultra + gestion centralisée des sièges','Audit multi-appareils (SHA-256)','Politique de dossiers d’entreprise','🎓 Gratuit pour Universités Fédérales'],bpCta:'Choisir Prime',
+    bplBadge:'ENTREPRISES · PLATINUM',bplName:'Entreprises Platinum',bplSub:'par siège · équipes en croissance',bplQ:'⚡ Jusqu’à 750 000 actions/mois',
+    bplB:['Tout Prime + jusqu’à 24 sessions parallèles','Gestion avancée des équipes et droits','Booster entreprise optimisé','Support prioritaire'],bplCta:'Choisir Platinum',
+    bbBadge:'ENTREPRISES · BLACK',bbName:'Entreprises Black',bbSub:'par siège · échelle maximale',bbQ:'⚡ Jusqu’à 1 200 000 actions/mois',
+    bbB:['Tout Platinum + jusqu’à 48 sessions parallèles','Sièges illimités + audit complet','Booster priorité maximale dédiée','SLA de récupération dédié'],bbCta:'Choisir Black',
+    chkAcquire:'Souscrire à ',chkSel:'Tarif sélectionné',chkMonthly:'Mensuel',chkAnnual:'Annuel',chkCorpTrial:'Essai 7 jours (Entreprise vérifiée)',chkDowngrade:'Retour automatique vers Free garanti en cas d’annulation.'
+  }
+};
+
+function getPlanCopy(){ return PLAN_COPY[currentLang]||PLAN_COPY.en; }
+
 function paintCheckout(){
   const m=PLAN_DATA[market]||PLAN_DATA.BR;
+  const c=getPlanCopy();
+  const isCorp=chkPlan.startsWith('business');
   const map={
-    essential:{label:'Essencial',month:m.sym+m.essM+'/mês',year:m.sym+m.essY+'/ano ('+m.essEq+')',ops:'Até 60.000 ações da IA/mês · 25 ferramentas (escrita SHA-256 + PowerShell + Apps)'},
-    pro:{label:'Pro',month:m.sym+m.proM+'/mês',year:m.sym+m.proY+'/ano ('+m.proEq+')',ops:'Até 100.000 ações da IA/mês · 35 ferramentas + Modo Turbo UI Booster ⚡'},
-    ultra:{label:'Ultra (Booster Intensivo)',month:m.sym+m.ultM+'/mês',year:m.sym+m.ultY+'/ano ('+m.ultEq+')',ops:'Até 350.000 ações da IA/mês · 35 ferramentas + 12 sessões paralelas'},
-    business:{label:'Empresas (Enterprise)',month:m.sym+m.bizM+'/assento/mês',year:m.sym+m.bizY+'/assento/ano ('+m.bizEq+')',ops:'Até 600.000 ações da IA/mês por assento · auditoria multi-dispositivo · SLA'}
+    essential:{label:c.essName,month:m.sym+m.essM+c.mo,year:m.sym+m.essY+c.yr+' ('+m.essEq+')',ops:c.essQ},
+    pro:{label:c.proName,month:m.sym+m.proM+c.mo,year:m.sym+m.proY+c.yr+' ('+m.proEq+')',ops:c.proQ},
+    ultra:{label:c.ultName,month:m.sym+m.ultM+c.mo,year:m.sym+m.ultY+c.yr+' ('+m.ultEq+')',ops:c.ultQ},
+    business_free:{label:c.bfName,month:m.sym+'0',year:m.sym+'0',ops:c.bfQ},
+    business:{label:c.bpName,month:m.sym+m.bizM+c.mo,year:m.sym+m.bizY+c.yr+' ('+m.bizEq+')',ops:c.bpQ},
+    business_platinum:{label:c.bplName,month:m.sym+m.platM+c.mo,year:m.sym+m.platY+c.yr+' ('+m.platEq+')',ops:c.bplQ},
+    business_black:{label:c.bbName,month:m.sym+m.blkM+c.mo,year:m.sym+m.blkY+c.yr+' ('+m.blkEq+')',ops:c.bbQ}
   };
   const info=map[chkPlan]||map.pro;
-  $('chkTitle').textContent='Adquirir Plano '+info.label;
-  $('chkSummary').textContent=info.ops+' · Mercado: '+market+' · Zero telemetria.';
+  $('chkTitle').textContent=c.chkAcquire+info.label;
+  $('chkSummary').textContent=info.ops;
+  $('chkBillMonth').textContent=c.chkMonthly;
+  $('chkBillYear').textContent=c.cycleY;
   $('chkBillMonth').classList.toggle('primary',chkCycle==='month');
   $('chkBillYear').classList.toggle('primary',chkCycle==='year');
-  $('chkPriceBox').textContent='Valor selecionado ('+(chkCycle==='year'?'Anual':'Mensal')+'): '+(chkCycle==='year'?info.year:info.month)+' · 7 dias grátis sem cartão.';
+  if($('chkCorpBox')) $('chkCorpBox').classList.toggle('hidden',!isCorp);
+  if($('btnStartTrial')){
+    $('btnStartTrial').classList.toggle('hidden',!isCorp);
+    $('btnStartTrial').textContent=chkPlan==='business_free'?c.bfCta:c.chkCorpTrial;
+  }
+  if($('btnProceedCheckout')) $('btnProceedCheckout').classList.toggle('hidden',chkPlan==='business_free');
+  $('chkPriceBox').textContent=c.chkSel+' ('+(chkCycle==='year'?c.chkAnnual:c.chkMonthly)+'): '+(chkCycle==='year'?info.year:info.month);
 }
 function openCheckout(planId){
   chkPlan=planId;chkCycle=planCycle||'month';
   $('chkResult').className='note';
-  $('chkResult').textContent='Downgrade automático para Free garantido ao cancelar ou terminar o período.';
+  $('chkResult').textContent=getPlanCopy().chkDowngrade;
   paintCheckout();
   $('checkoutModal').classList.remove('hidden');
 }
 
 function renderPlans(){
+  market=detectAutoMarket(currentLang);
   const m=PLAN_DATA[market]||PLAN_DATA.BR;
+  const c=getPlanCopy();
   const isYear=(planCycle==='year');
-  const items=[
-    {
-      id:'free',cls:'plan-free',badge:'GRÁTIS + 7D PRO',badgeCls:'b-free',
-      name:'Free',
-      price:m.sym+'0',strike:'',
-      sub:'Permanente · Sem cartão · Inclui 7 dias grátis do Pro',
-      quota:'⚡ Até 15.000 ações da IA/mês',
-      bullets:[
-        '14 ferramentas nativas (leitura, busca Regex, PDF/DOCX)',
-        '7 dias grátis completos do Plano Pro para testar tudo',
-        'Conexão 1 clique com Claude, Antigravity, Copilot e VS Code',
-        'Zero telemetria e atualizações automáticas gratuitas'
-      ],
-      feat:false,cta:'Usar Plano Free',eduBtn:false
-    },
-    {
-      id:'essential',cls:'plan-essential',badge:'OFERTA LANÇAMENTO',badgeCls:'b-essential',
-      name:'Essencial',
-      price:isYear?(m.sym+m.essY+'/ano'):(m.sym+m.essM+'/mês'),
-      strike:isYear?'':(m.sym+m.essOld),
-      sub:isYear?('Equivale a '+m.essEq+' · 7 dias grátis'):('ou '+m.sym+m.essY+'/ano ('+m.essEq+') · 7 dias grátis'),
-      quota:'⚡ Até 60.000 ações da IA/mês',
-      bullets:[
-        '25 ferramentas (leitura + escrita segura SHA-256)',
-        'Terminal PowerShell UTF-8 e gestão de Apps (WinGet)',
-        'Até 2 sessões simultâneas no seu computador',
-        'Auto-Offline + Verificação Humana 6 dígitos'
-      ],
-      feat:false,cta:'Testar Essencial (7 dias grátis)',eduBtn:false
-    },
-    {
-      id:'pro',cls:'plan-pro',badge:'★ MAIS POPULAR · PROMO',badgeCls:'b-pro',
-      name:'Pro',
-      price:isYear?(m.sym+m.proY+'/ano'):(m.sym+m.proM+'/mês'),
-      strike:isYear?'':(m.sym+m.proOld),
-      sub:isYear?('Equivale a '+m.proEq+' · 🎓 R$ 0 p/ univ. públicas'):('ou '+m.sym+m.proY+'/ano ('+m.proEq+') · 🎓 R$ 0 p/ univ. públicas'),
-      quota:'⚡ Até 100.000 ações da IA/mês',
-      bullets:[
-        'Todas as 35 ferramentas + Modo Turbo UI Booster ⚡',
-        'Cliques precisos, preenchimento em lote e controle de tela',
-        'Até 4 sessões paralelas + múltiplas pastas/projetos',
-        '100% Grátis para estudantes e professores (turmas até 30 alunos)'
-      ],
-      feat:true,cta:'Começar 7 Dias Grátis no Pro',eduBtn:true
-    },
-    {
-      id:'ultra',cls:'plan-ultra',badge:'BOOSTER INTENSIVO ⚡',badgeCls:'b-ultra',
-      name:'Ultra',
-      price:isYear?(m.sym+m.ultY+'/ano'):(m.sym+m.ultM+'/mês'),
-      strike:isYear?'':(m.sym+m.ultOld),
-      sub:isYear?('Equivale a '+m.ultEq+' · 🎓 Estudantes 30% OFF'):('🎓 Estudantes: '+m.sym+m.ultEdu+'/mês (30% OFF)'),
-      quota:'⚡ Até 350.000 ações da IA/mês',
-      bullets:[
-        'Tudo do Pro com Modo Turbo UI Booster em prioridade',
-        'Uso individual intensivo (3,5× mais ações da IA por mês)',
-        'Até 12 sessões paralelas + pastas ilimitadas',
-        'Triagem rápida de suporte e acesso antecipado'
-      ],
-      feat:false,cta:'Assinar Ultra (7 dias grátis)',eduBtn:false
-    },
-    {
-      id:'business',cls:'plan-business',badge:'ENTERPRISE · EQUIPES',badgeCls:'b-business',
-      name:'Empresas',
-      price:isYear?(m.sym+m.bizY+'/ano'):(m.sym+m.bizM+'/mês'),
-      strike:isYear?'':(m.sym+m.bizOld),
-      sub:isYear?('por assento ('+m.bizEq+') · faturamento corporativo'):('por assento · ou '+m.sym+m.bizY+'/ano'),
-      quota:'⚡ Até 600.000 ações da IA/mês',
-      bullets:[
-        'Tudo do Ultra + gestão centralizada de assentos da equipe',
-        'Recibos de auditoria multi-dispositivo (SHA-256)',
-        'Política corporativa de pastas permitidas (allowlist)',
-        'SLA prioritário de recuperação e suporte dedicado'
-      ],
-      feat:false,cta:'Contratar para Equipe',eduBtn:false
-    }
+  if($('btnTabPersonal')) $('btnTabPersonal').textContent=c.tabPersonal;
+  if($('btnTabBusiness')) $('btnTabBusiness').textContent=c.tabBusiness;
+  if($('btnCycleMonth')) $('btnCycleMonth').textContent=c.cycleM;
+  if($('btnCycleYear')) $('btnCycleYear').textContent=c.cycleY;
+
+  const personalItems=[
+    {id:'free',cls:'plan-free',badge:c.freeBadge,badgeCls:'b-free',name:c.freeName,price:m.sym+'0',strike:'',sub:c.freeSub,quota:c.freeQ,bullets:c.freeB,feat:false,cta:c.freeCta,eduBtn:false},
+    {id:'essential',cls:'plan-essential',badge:c.essBadge,badgeCls:'b-essential',name:c.essName,price:isYear?(m.sym+m.essY+c.yr):(m.sym+m.essM+c.mo),strike:isYear?'':(m.sym+m.essOld),sub:isYear?(c.eq+m.essEq):(c.or+m.sym+m.essY+c.yr+' ('+m.essEq+')'),quota:c.essQ,bullets:c.essB,feat:false,cta:c.essCta,eduBtn:false},
+    {id:'pro',cls:'plan-pro',badge:c.proBadge,badgeCls:'b-pro',name:c.proName,price:isYear?(m.sym+m.proY+c.yr):(m.sym+m.proM+c.mo),strike:isYear?'':(m.sym+m.proOld),sub:isYear?(c.eq+m.proEq+' · '+c.proEdu):(c.or+m.sym+m.proY+c.yr+' · '+c.proEdu),quota:c.proQ,bullets:c.proB,feat:true,cta:c.proCta,eduBtn:true},
+    {id:'ultra',cls:'plan-ultra',badge:c.ultBadge,badgeCls:'b-ultra',name:c.ultName,price:isYear?(m.sym+m.ultY+c.yr):(m.sym+m.ultM+c.mo),strike:isYear?'':(m.sym+m.ultOld),sub:isYear?(c.eq+m.ultEq+' · '+c.ultEdu):(c.ultEdu+' ('+m.sym+m.ultEdu+c.mo+')'),quota:c.ultQ,bullets:c.ultB,feat:false,cta:c.ultCta,eduBtn:false}
   ];
+  const businessItems=[
+    {id:'business_free',cls:'plan-free',badge:c.bfBadge,badgeCls:'b-free',name:c.bfName,price:m.sym+'0',strike:'',sub:c.bfSub,quota:c.bfQ,bullets:c.bfB,feat:false,cta:c.bfCta,eduBtn:false},
+    {id:'business',cls:'plan-business',badge:c.bpBadge,badgeCls:'b-business',name:c.bpName,price:isYear?(m.sym+m.bizY+c.yr):(m.sym+m.bizM+c.mo),strike:isYear?'':(m.sym+m.bizOld),sub:isYear?(c.eq+m.bizEq):c.bpSub,quota:c.bpQ,bullets:c.bpB,feat:true,cta:c.bpCta,eduBtn:false},
+    {id:'business_platinum',cls:'plan-platinum',badge:c.bplBadge,badgeCls:'b-platinum',name:c.bplName,price:isYear?(m.sym+m.platY+c.yr):(m.sym+m.platM+c.mo),strike:isYear?'':(m.sym+m.platOld),sub:isYear?(c.eq+m.platEq):c.bplSub,quota:c.bplQ,bullets:c.bplB,feat:false,cta:c.bplCta,eduBtn:false},
+    {id:'business_black',cls:'plan-black',badge:c.bbBadge,badgeCls:'b-black',name:c.bbName,price:isYear?(m.sym+m.blkY+c.yr):(m.sym+m.blkM+c.mo),strike:isYear?'':(m.sym+m.blkOld),sub:isYear?(c.eq+m.blkEq):c.bbSub,quota:c.bbQ,bullets:c.bbB,feat:false,cta:c.bbCta,eduBtn:false}
+  ];
+  const items=(planTab==='business')?businessItems:personalItems;
   $('planCards').replaceChildren(...items.map(p=>{
     const card=document.createElement('div');
     card.className='plan '+p.cls+(p.feat?' featured':'');
@@ -1091,7 +1124,7 @@ function renderPlans(){
     top.style.display='flex';top.style.flexDirection='column';top.style.gap='7px';
     const ulHtml=p.bullets.map(b=>`<li>${b}</li>`).join('');
     const strikeHtml=p.strike?`<span class="plan-strike">${p.strike}</span>`:'';
-    top.innerHTML=`<span class="plan-badge ${p.badgeCls}">${p.badge}</span><strong style="font-size:17px">${p.name}</strong><div class="price-row"><div class="price">${p.price}</div>${strikeHtml}</div><div class="subprice">${p.sub}</div><div class="plan-quota-pill">${p.quota}</div><ul class="plan-check-list">${ulHtml}</ul>`;
+    top.innerHTML=`<span class="plan-badge ${p.badgeCls}">${p.badge}</span><strong style="font-size:16px">${p.name}</strong><div class="price-row"><div class="price" style="font-size:21px">${p.price}</div>${strikeHtml}</div><div class="subprice">${p.sub}</div><div class="plan-quota-pill">${p.quota}</div><ul class="plan-check-list">${ulHtml}</ul>`;
     const act=document.createElement('div');act.className='row';act.style.marginTop='10px';act.style.gap='6px';act.style.flexWrap='wrap';
     const btn=document.createElement('button');btn.type='button';btn.className='btn'+(p.feat?' primary':'');btn.style.width='100%';btn.textContent=p.cta;
     btn.dataset.selectPlan=p.id;
@@ -1100,14 +1133,14 @@ function renderPlans(){
     });
     act.append(btn);
     if(p.eduBtn){
-      const eb=document.createElement('button');eb.type='button';eb.className='btn';eb.style.width='100%';eb.textContent='🎓 Sou Estudante/Prof (Pro Grátis)';
-      eb.addEventListener('click',()=>showView('education'));
+      const eb=document.createElement('button');eb.type='button';eb.className='btn';eb.style.width='100%';eb.textContent=c.proEduBtn;
+      eb.addEventListener('click',()=>{setEduVisibility(true);showView('education');});
       act.append(eb);
     }
     card.append(top,act);
     return card;
   }));
-  document.querySelectorAll('[data-market]').forEach(b=>b.classList.toggle('active',b.dataset.market===market));
+  document.querySelectorAll('[data-plan-tab]').forEach(b=>b.classList.toggle('active',b.dataset.planTab===planTab));
   document.querySelectorAll('[data-plan-cycle]').forEach(b=>b.classList.toggle('active',b.dataset.planCycle===planCycle));
 }
 
@@ -1118,9 +1151,10 @@ async function refresh(){
     allTools=d.tools||[];
     const st=d.status||{};
     const ok=!!st.read_authorized;
-    const edLabels={owner_full:'Owner Full',local_free:'Free',essential:'Essencial',pro:'Pro',edu_student:'Estudante · Pro',edu_teacher:'Professor · Pro',edu_classroom_seat:'Turma · Pro',ultra:'Ultra',business:'Empresas'};
+    const edLabels={owner_full:'Owner Full',local_free:'Free',essential:'Essencial',pro:'Pro',edu_student:'Estudante · Pro',edu_teacher:'Professor · Pro',edu_classroom_seat:'Turma · Pro',edu_federal_institution:'Univ. Federal · Prime',ultra:'Ultra',business_free:'Empresas Free',business:'Empresas Prime',business_platinum:'Empresas Platinum',business_black:'Empresas Black'};
     const edHuman=edLabels[st.edition]||(st.edition||'Free');
-    $('planLabelChip').textContent=ok?('Ativo · '+edHuman):('Aguardando pasta · '+edHuman);
+    if(String(st.edition||'').startsWith('edu_')) setEduVisibility(true);
+    $('planLabelChip').textContent=ok?('Online · '+edHuman):('Offline · '+edHuman);
     $('verifiedTick').style.display=ok?'inline-flex':'none';
     $('kEdition').textContent=edHuman;
     $('kTools').textContent=(st.write_authorized?35:14)+' / 35';
@@ -1128,30 +1162,15 @@ async function refresh(){
     $('kRoots').textContent=String(st.roots_count||0);
     $('kPersist').textContent=st.rolling_daily_hours?('Persistência '+st.rolling_daily_hours+'h'):'Consentimento local';
     const au=st.auto_update||{};
-    const isAutoOn=(au.enabled!==false);
     const tsRef=au.last_applied_at||au.last_check_at||0;
     const tx=(typeof I18N_EXTRA!=='undefined' && I18N_EXTRA[currentLang])||null;
     const loc=tx?tx.loc:'pt-BR';
-    const fmtDate=tsRef?new Date(tsRef*1000).toLocaleString(loc):(tx?tx.now:'agora');
-    const fmtShort=tsRef?new Date(tsRef*1000).toLocaleString(loc,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'v__VERSION__';
-    $('kUpdate').textContent=isAutoOn?(tx?tx.autoOn:'Automático ON'):(tx?tx.autoOff:'Manual (OFF)');
-    $('kUpdateSub').textContent=au.available_version
-      ? ('v'+au.available_version+' · '+fmtShort)
-      : (au.last_applied_at ? ((tx?tx.updated:'Atualizado')+' · '+fmtShort) : (tsRef ? ((tx?tx.checked:'Verif.')+' · '+fmtShort) : 'v__VERSION__'));
-    $('btnToggleAuto').classList.toggle('on',isAutoOn);
-    $('btnToggleAuto').setAttribute('aria-checked',String(isAutoOn));
-    $('autoSwitchLabel').textContent=isAutoOn?'ON':'OFF';
-    const isToday=tsRef?(new Date(tsRef*1000).toDateString()===new Date().toDateString()):false;
-    $('autoWarnBanner').classList.toggle('hidden',isAutoOn);
-    $('footerAutoWarn').classList.toggle('hidden',isAutoOn);
-    if(!isAutoOn){
-      const warnMsg=(tx?tx.warnOff:'Religue a atualização automática para garantir que seja atualizado de forma automática e segura.')+' (v__VERSION__ · '+fmtDate+')';
-      $('autoWarnText').textContent=warnMsg;
-      $('footerAutoWarnText').textContent=warnMsg;
-    }
-    const updSummary=isAutoOn
-      ? ((isToday?(tx?tx.updatedToday:'✓ Atualizado hoje'):(tx?tx.lastUpdate:'Última atualização'))+': v__VERSION__ ('+fmtDate+')')
-      : ('v__VERSION__ · '+fmtDate+' · '+(tx?tx.autoOff:'Manual (OFF)'));
+    const fmtDate=tsRef?new Date(tsRef*1000).toLocaleDateString(loc,{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):(tx?tx.now:'agora');
+    const fmtShort=tsRef?new Date(tsRef*1000).toLocaleDateString(loc,{day:'2-digit',month:'2-digit'}):(tx?tx.now:'hoje');
+    $('kUpdate').textContent=tx?tx.autoOn:'Automático ON';
+    $('kUpdateSub').textContent=(tx?tx.lastUpdate:'Última atualização')+': '+fmtShort;
+    if($('autoSwitchLabel')) $('autoSwitchLabel').textContent='● '+(tx?tx.autoOn:'Ativo (Automático)');
+    const updSummary=(tx?tx.lastUpdate:'Última atualização')+': '+fmtDate;
     $('updateDateLine').textContent=updSummary;
     if($('settingsUpdateDate')) $('settingsUpdateDate').textContent=updSummary;
     if(au.staged_version && au.staged_version!=='__VERSION__'){
@@ -1338,12 +1357,12 @@ const I18N={
 };
 let currentLang='pt';
 const I18N_EXTRA={
-  pt:{loc:'pt-BR',now:'agora',autoOn:'Automático ON',autoOff:'Manual (OFF)',updated:'Atualizado',checked:'Verif.',updatedToday:'✓ Atualizado hoje',lastUpdate:'Última atualização',warnOff:'Religue a atualização automática para garantir que seja atualizado de forma automática e segura.',installNow:'Instalar atualização agora',authorized:'Autorizado',noFolder:'Nenhuma pasta autorizada ainda.',localConn:'Conector MCP Local',unlimited:'Ilimitado',sessionCalls:'Chamadas nesta sessão',chooseFolder:'Escolher pasta e autorizar',revoke:'Revogar acesso',checkNow:'Verificar agora',helpH3:'Central de Ajuda — Desktop Control Nexus',plansH3:'Planos Globais — Preço Justo para Adoção em Massa',eduH3:'Programa Nexus Education (Universidades Públicas & IFs)',donH3:'♥ Apoiar o Projeto Nexus IA by BeFree',supH3:'Relatar Erro ou Sugestão (Direto para Triagem Nexus)',updH3:'Novidades, Atalhos & Recuperação',fbH3:'Avaliar Aplicativo & Comentários',trialBtn:'Iniciar Teste Grátis (7 dias · sem cartão)',payBtn:'Ir para Pagamento →'},
-  en:{loc:'en-US',now:'now',autoOn:'Auto ON',autoOff:'Manual (OFF)',updated:'Updated',checked:'Checked',updatedToday:'✓ Updated today',lastUpdate:'Last update',warnOff:'Turn auto-update back ON to stay automatically and safely up to date.',installNow:'Install update now',authorized:'Authorized',noFolder:'No folder authorized yet.',localConn:'Local MCP Connector',unlimited:'Unlimited',sessionCalls:'Session calls',chooseFolder:'Choose folder & authorize',revoke:'Revoke access',checkNow:'Check now',helpH3:'Help Center — Desktop Control Nexus',plansH3:'Global Plans — Fair Pricing for Everyone',eduH3:'Nexus Education (Public Universities & Faculty)',donH3:'♥ Support Desktop Control Nexus',supH3:'Report Issue or Suggestion (Nexus Triage)',updH3:'Updates, Shortcuts & Recovery',fbH3:'Rate App & Feedback',trialBtn:'Start Free 7-Day Trial (No Card)',payBtn:'Proceed to Checkout →'},
-  es:{loc:'es-ES',now:'ahora',autoOn:'Automático ON',autoOff:'Manual (OFF)',updated:'Actualizado',checked:'Verif.',updatedToday:'✓ Actualizado hoy',lastUpdate:'Última actualización',warnOff:'Vuelve a activar la actualización automática para mantenerte protegido.',installNow:'Instalar actualización ahora',authorized:'Autorizado',noFolder:'Ninguna carpeta autorizada aún.',localConn:'Conector MCP Local',unlimited:'Ilimitado',sessionCalls:'Llamadas en esta sesión',chooseFolder:'Elegir carpeta y autorizar',revoke:'Revocar acceso',checkNow:'Verificar ahora',helpH3:'Centro de Ayuda — Desktop Control Nexus',plansH3:'Planes Globales — Precio Justo',eduH3:'Programa Nexus Education (Universidades Públicas)',donH3:'♥ Apoyar Desktop Control Nexus',supH3:'Reportar Error o Sugerencia',updH3:'Novedades, Accesos y Recuperación',fbH3:'Evaluar Aplicación y Comentarios',trialBtn:'Iniciar Prueba Gratis (7 días)',payBtn:'Ir al Pago →'},
-  fr:{loc:'fr-FR',now:'maintenant',autoOn:'Auto ACTIVÉ',autoOff:'Manuel (OFF)',updated:'Mis à jour',checked:'Vérifié',updatedToday:'✓ Mis à jour aujourd’hui',lastUpdate:'Dernière mise à jour',warnOff:'Réactivez la mise à jour automatique pour rester protégé.',installNow:'Installer la mise à jour',authorized:'Autorisé',noFolder:'Aucun dossier autorisé.',localConn:'Connecteur MCP Local',unlimited:'Illimité',sessionCalls:'Appels de session',chooseFolder:'Choisir un dossier et autoriser',revoke:'Révoquer l’accès',checkNow:'Vérifier maintenant',helpH3:'Centre d’Aide — Desktop Control Nexus',plansH3:'Offres Globales — Tarifs Justes',eduH3:'Programme Nexus Education (Universités Publiques)',donH3:'♥ Soutenir Desktop Control Nexus',supH3:'Signaler un Bug ou une Suggestion',updH3:'Nouveautés, Raccourcis & Restauration',fbH3:'Noter l’Application & Avis',trialBtn:'Essai Gratuit 7 Jours (Sans Carte)',payBtn:'Aller au Paiement →'},
-  de:{loc:'de-DE',now:'jetzt',autoOn:'Auto EIN',autoOff:'Manuell (AUS)',updated:'Aktualisiert',checked:'Geprüft',updatedToday:'✓ Heute aktualisiert',lastUpdate:'Letztes Update',warnOff:'Aktivieren Sie Auto-Update wieder für automatische Sicherheit.',installNow:'Update jetzt installieren',authorized:'Autorisiert',noFolder:'Noch kein Ordner autorisiert.',localConn:'Lokaler MCP-Konnektor',unlimited:'Unbegrenzt',sessionCalls:'Sitzungsaufrufe',chooseFolder:'Ordner wählen & autorisieren',revoke:'Zugriff widerrufen',checkNow:'Jetzt prüfen',helpH3:'Hilfecenter — Desktop Control Nexus',plansH3:'Globale Tarife — Faire Preise',eduH3:'Nexus Education (Universitäten & Dozenten)',donH3:'♥ Desktop Control Nexus unterstützen',supH3:'Fehler oder Vorschlag melden',updH3:'Updates, Verknüpfungen & Wiederherstellung',fbH3:'App bewerten & Feedback',trialBtn:'7 Tage kostenlos testen',payBtn:'Zur Kasse →'},
-  zh:{loc:'zh-CN',now:'刚刚',autoOn:'自动更新 开',autoOff:'手动模式 关',updated:'已更新',checked:'已检查',updatedToday:'✓ 今日已更新',lastUpdate:'上次更新',warnOff:'请重新开启自动更新以确保安全与最新功能。',installNow:'立即安装更新',authorized:'已授权',noFolder:'尚未授权文件夹。',localConn:'本地 MCP 连接器',unlimited:'无限制',sessionCalls:'本次会话调用',chooseFolder:'选择文件夹并授权',revoke:'撤销权限',checkNow:'立即检查',helpH3:'帮助中心 — Desktop Control Nexus',plansH3:'全球方案与公平定价',eduH3:'Nexus 教育计划（公立高校与教师免费）',donH3:'♥ 支持 Desktop Control Nexus',supH3:'反馈问题或建议',updH3:'更新、快捷方式与恢复',fbH3:'评价应用与反馈',trialBtn:'开始 7 天免费试用（免信用卡）',payBtn:'前往支付 →'}
+  pt:{loc:'pt-BR',now:'agora',autoOn:'Ativo (Automático)',autoOff:'Ativo (Automático)',updated:'Atualizado',checked:'Verif.',updatedToday:'Última atualização',lastUpdate:'Última atualização',installNow:'Instalar atualização agora',authorized:'Autorizado',noFolder:'Nenhuma pasta autorizada ainda.',localConn:'Conector MCP Local',unlimited:'Ilimitado',sessionCalls:'Chamadas nesta sessão',chooseFolder:'Autorizar área de trabalho',revoke:'Revogar acesso',checkNow:'Verificar agora',helpH3:'Central de Ajuda — Desktop Control Nexus',plansH3:'Planos — Preço Justo para Adoção em Massa',eduH3:'Programa Nexus Education (Global · BR, US, ES, FR)',donH3:'♥ Apoiar o Projeto Nexus IA by BeFree',supH3:'Relatar Erro ou Sugestão (Direto para Triagem Nexus)',updH3:'Novidades, Atalhos & Recuperação',fbH3:'Avaliar Aplicativo & Comentários',payBtn:'Ir para Pagamento →',hppPill:'⚡ OFERTA DE LANÇAMENTO · 7 DIAS PRO AUTOMÁTICOS NO CADASTRO',hppHeadline:'Turbine sua IA no Windows com <strong>ESSENCIAL</strong>, <strong>PRO</strong>, <strong>ULTRA</strong> ou <strong>EMPRESAS</strong>',hppSub:'35 ferramentas nativas, Modo Turbo UI Booster, cliques e preenchimento inteligente + <strong>atualizações automáticas seguras</strong>.',hppCta:'👑 Ver Planos →',plansSub:'Ao criar sua conta, o plano <strong>Free</strong> já inicia automaticamente com <strong>7 dias do Pro (30.000 ações)</strong> e depois segue gratuito permanente. Todas as cotas mostram o limite de <strong>ações executadas pela IA por mês</strong>, sem custos ocultos.',sgTitle:'Conta & Login (Modelo Desktop Commander)',sgSub:'Faça login simples com Google, GitHub ou seu e-mail para ativar o conector e iniciar automaticamente no plano Free (com 7 dias de Pro · 30.000 ações). Se usar e-mail institucional, o painel Educação & Equipe será liberado automaticamente.',loginG:'Entrar com Google',loginGH:'Entrar com GitHub',btnSaveLogin:'Entrar / Salvar',btnLogout:'Sair (Offline)',btnEduSet:'🎓 Verificar E-mail Institucional (Educação / Univ. Federal)',rollbackBtn:'Restaurar última versão anterior (máx. 1)',tourSteps:[['1/5 · Acesso Local','Autorize sua pasta de trabalho com proteção automática contra disco C:\\ inteiro e arquivos secretos (.env, chaves).'],['2/5 · Conectar às IAs (MCP)','Conecte em 1 clique com Antigravity, Codex, Copilot ou VS Code, ou copie o JSON MCP para Claude Desktop e Cursor.'],['3/5 · Educação & Instituições','Universidades Federais têm acesso institucional grátis (Empresas Prime) e professores de escolas públicas têm 50% OFF.'],['4/5 · Atualização Automática Segura','Atualizações sempre ativas e verificadas por SHA-256 em 2 camadas, com rollback seguro limitado à última versão anterior.'],['5/5 · Planos Transparentes','Plano Free já inicia com 7 dias de Pro (30.000 ações). Compare Pessoal e Empresas na aba Planos.']]},
+  en:{loc:'en-US',now:'now',autoOn:'Active (Auto)',autoOff:'Active (Auto)',updated:'Updated',checked:'Checked',updatedToday:'Last update',lastUpdate:'Last update',installNow:'Install update now',authorized:'Authorized',noFolder:'No folder authorized yet.',localConn:'Local MCP Connector',unlimited:'Unlimited',sessionCalls:'Session calls',chooseFolder:'Authorize workspace',revoke:'Revoke access',checkNow:'Check now',helpH3:'Help Center — Desktop Control Nexus',plansH3:'Plans — Fair Pricing for Mass Adoption',eduH3:'Nexus Education Program (Global · BR, US, ES, FR)',donH3:'♥ Support Desktop Control Nexus',supH3:'Report Issue or Suggestion (Nexus Triage)',updH3:'Updates, Shortcuts & Recovery',fbH3:'Rate App & Feedback',payBtn:'Proceed to Checkout →',hppPill:'⚡ LAUNCH OFFER · 7-DAY AUTO PRO INCLUDED ON SIGN-UP',hppHeadline:'Supercharge your AI on Windows with <strong>ESSENTIAL</strong>, <strong>PRO</strong>, <strong>ULTRA</strong> or <strong>BUSINESS</strong>',hppSub:'35 native tools, UI Booster Turbo Mode, precision clicks & batch forms + <strong>verified auto-updates</strong>.',hppCta:'👑 View Plans →',plansSub:'When you sign in, the <strong>Free</strong> plan starts automatically with <strong>7 days of Pro (30,000 actions)</strong> and then continues free forever. All quotas show monthly <strong>AI actions</strong>, with no hidden fees.',sgTitle:'Account & Sign-In (Desktop Commander Model)',sgSub:'Sign in easily with Google, GitHub, or email to activate the connector and start automatically on Free (with 7-day Pro · 30,000 actions). Institutional emails automatically unlock the Education & Teams tab.',loginG:'Sign in with Google',loginGH:'Sign in with GitHub',btnSaveLogin:'Sign In / Save',btnLogout:'Sign Out (Offline)',btnEduSet:'🎓 Verify Institutional Email (Education / Federal Univ.)',rollbackBtn:'Restore previous version (max 1)',tourSteps:[['1/5 · Local Access','Authorize your working folder with automatic protection against full C:\\ exposure and secret files (.env, keys).'],['2/5 · Connect AI Clients (MCP)','Connect in 1 click to Antigravity, Codex, Copilot, or VS Code, or copy the MCP JSON for Claude Desktop and Cursor.'],['3/5 · Education & Institutions','Federal Universities receive free institutional access (Business Prime) and public school teachers get 50% OFF.'],['4/5 · Verified Auto-Update','Automatic security updates stay permanently active with 2-layer SHA-256 verification and 1-version safe rollback.'],['5/5 · Transparent Plans','Free starts automatically with 7 days of Pro (30,000 actions). Compare Personal and Business in the Plans tab.']]},
+  es:{loc:'es-ES',now:'ahora',autoOn:'Activo (Automático)',autoOff:'Activo (Automático)',updated:'Actualizado',checked:'Verif.',updatedToday:'Última actualización',lastUpdate:'Última actualización',installNow:'Instalar actualización ahora',authorized:'Autorizado',noFolder:'Ninguna carpeta autorizada aún.',localConn:'Conector MCP Local',unlimited:'Ilimitado',sessionCalls:'Llamadas en esta sesión',chooseFolder:'Autorizar espacio de trabajo',revoke:'Revocar acceso',checkNow:'Verificar ahora',helpH3:'Centro de Ayuda — Desktop Control Nexus',plansH3:'Planes — Precio Justo para Adopción Masiva',eduH3:'Programa Nexus Education (Global · BR, US, ES, FR)',donH3:'♥ Apoyar Desktop Control Nexus',supH3:'Reportar Error o Sugerencia',updH3:'Novedades, Accesos y Recuperación',fbH3:'Evaluar Aplicación y Comentarios',payBtn:'Ir al Pago →',hppPill:'⚡ OFERTA DE LANZAMIENTO · 7 DÍAS PRO AUTOMÁTICOS AL REGISTRARTE',hppHeadline:'Potencia tu IA en Windows con <strong>ESENCIAL</strong>, <strong>PRO</strong>, <strong>ULTRA</strong> o <strong>EMPRESAS</strong>',hppSub:'35 herramientas nativas, Modo Turbo UI Booster, clics precisos y formularios en lote + <strong>actualizaciones automáticas seguras</strong>.',hppCta:'👑 Ver Planes →',plansSub:'Al iniciar sesión, el plan <strong>Free</strong> se activa automáticamente con <strong>7 días de Pro (30.000 acciones)</strong> y luego continúa gratis para siempre. Todas las cuotas muestran <strong>acciones de IA al mes</strong> sin costos ocultos.',sgTitle:'Cuenta e Inicio de Sesión (Modelo Desktop Commander)',sgSub:'Inicia sesión fácilmente con Google, GitHub o tu correo para activar el conector y empezar en Free (con 7 días Pro · 30.000 acciones). Los correos institucionales desbloquean Educación y Equipo automáticamente.',loginG:'Entrar con Google',loginGH:'Entrar con GitHub',btnSaveLogin:'Entrar / Guardar',btnLogout:'Salir (Offline)',btnEduSet:'🎓 Verificar Correo Institucional (Educación / Univ. Pública)',rollbackBtn:'Restaurar última versión anterior (máx. 1)',tourSteps:[['1/5 · Acceso Local','Autoriza tu carpeta de trabajo con protección automática contra disco C:\\ completo y archivos secretos (.env, claves).'],['2/5 · Conectar a tus IAs (MCP)','Conecta en 1 clic con Antigravity, Codex, Copilot o VS Code, o copia el JSON MCP para Claude Desktop y Cursor.'],['3/5 · Educación e Instituciones','Las Universidades Federales tienen acceso institucional gratis y los docentes de escuelas públicas reciben 50% OFF.'],['4/5 · Actualización Automática Segura','Actualizaciones siempre activas con verificación SHA-256 en 2 capas y restauración segura limitada a 1 versión anterior.'],['5/5 · Planes Transparentes','Free incluye 7 días automáticos de Pro (30.000 acciones). Compara Personal y Empresas en la pestaña Planes.']]},
+  fr:{loc:'fr-FR',now:'maintenant',autoOn:'Actif (Automatique)',autoOff:'Actif (Automatique)',updated:'Mis à jour',checked:'Vérifié',updatedToday:'Dernière mise à jour',lastUpdate:'Dernière mise à jour',installNow:'Installer la mise à jour',authorized:'Autorisé',noFolder:'Aucun dossier autorisé.',localConn:'Connecteur MCP Local',unlimited:'Illimité',sessionCalls:'Appels de session',chooseFolder:'Autoriser l’espace de travail',revoke:'Révoquer l’accès',checkNow:'Vérifier maintenant',helpH3:'Centre d’Aide — Desktop Control Nexus',plansH3:'Offres — Tarifs Justes pour Tous',eduH3:'Programme Nexus Education (Mondial · BR, US, ES, FR)',donH3:'♥ Soutenir Desktop Control Nexus',supH3:'Signaler un Bug ou une Suggestion',updH3:'Nouveautés, Raccourcis & Restauration',fbH3:'Noter l’Application & Avis',payBtn:'Aller au Paiement →',hppPill:'⚡ OFFRE DE LANCEMENT · 7 JOURS PRO AUTOMATIQUES À L’INSCRIPTION',hppHeadline:'Boostez votre IA sur Windows avec <strong>ESSENTIEL</strong>, <strong>PRO</strong>, <strong>ULTRA</strong> ou <strong>ENTREPRISES</strong>',hppSub:'35 outils natifs, Mode Turbo UI Booster, clics précis et formulaires en lot + <strong>mises à jour automatiques sécurisées</strong>.',hppCta:'👑 Voir les Offres →',plansSub:'Dès la connexion, l’offre <strong>Free</strong> démarre automatiquement avec <strong>7 jours de Pro (30 000 actions)</strong> puis reste gratuite à vie. Tous les quotas indiquent les <strong>actions IA par mois</strong> sans frais cachés.',sgTitle:'Compte & Connexion (Modèle Desktop Commander)',sgSub:'Connectez-vous simplement avec Google, GitHub ou votre e-mail pour activer le connecteur et démarrer sur Free (avec 7 jours Pro · 30 000 actions). Les e-mails institutionnels débloquent automatiquement Éducation & Équipe.',loginG:'Connexion avec Google',loginGH:'Connexion avec GitHub',btnSaveLogin:'Se connecter / Enregistrer',btnLogout:'Déconnexion (Hors ligne)',btnEduSet:'🎓 Vérifier un E-mail Institutionnel (Éducation / Université)',rollbackBtn:'Restaurer la version précédente (max 1)',tourSteps:[['1/5 · Accès Local','Autorisez votre dossier de travail avec protection automatique contre le disque C:\\ entier et les secrets (.env, clés).'],['2/5 · Connecter vos IAs (MCP)','Connectez en 1 clic à Antigravity, Codex, Copilot ou VS Code, ou copiez le JSON MCP pour Claude Desktop et Cursor.'],['3/5 · Éducation & Institutions','Les universités fédérales bénéficient d’un accès gratuit et les enseignants du public profitent de -50%.'],['4/5 · Mise à jour Automatique Sécurisée','Mises à jour toujours actives avec vérification SHA-256 en 2 couches et retour arrière limité à la dernière version.'],['5/5 · Offres Transparentes','Free inclut 7 jours automatiques de Pro (30 000 actions). Comparez Personnel et Entreprises dans l’onglet Offres.']]},
+  de:{loc:'de-DE',now:'jetzt',autoOn:'Aktiv (Auto)',autoOff:'Aktiv (Auto)',updated:'Aktualisiert',checked:'Geprüft',updatedToday:'Letztes Update',lastUpdate:'Letztes Update',installNow:'Update jetzt installieren',authorized:'Autorisiert',noFolder:'Noch kein Ordner autorisiert.',localConn:'Lokaler MCP-Konnektor',unlimited:'Unbegrenzt',sessionCalls:'Sitzungsaufrufe',chooseFolder:'Arbeitsbereich autorisieren',revoke:'Zugriff widerrufen',checkNow:'Jetzt prüfen',helpH3:'Hilfecenter — Desktop Control Nexus',plansH3:'Tarife — Faire Preise',eduH3:'Nexus Education (Universitäten & Dozenten)',donH3:'♥ Desktop Control Nexus unterstützen',supH3:'Fehler oder Vorschlag melden',updH3:'Updates, Verknüpfungen & Wiederherstellung',fbH3:'App bewerten & Feedback',payBtn:'Zur Kasse →',hppPill:'⚡ STARTANGEBOT · 7 TAGE PRO AUTOMATISCH BEI ANMELDUNG',hppHeadline:'Stärken Sie Ihre KI mit <strong>ESSENTIAL</strong>, <strong>PRO</strong>, <strong>ULTRA</strong> oder <strong>BUSINESS</strong>',hppSub:'35 native Tools, UI Booster Turbo Mode + <strong>sichere Auto-Updates</strong>.',hppCta:'👑 Tarife ansehen →'},
+  zh:{loc:'zh-CN',now:'刚刚',autoOn:'已启用（自动）',autoOff:'已启用（自动）',updated:'已更新',checked:'已检查',updatedToday:'上次更新',lastUpdate:'上次更新',installNow:'立即安装更新',authorized:'已授权',noFolder:'尚未授权文件夹。',localConn:'本地 MCP 连接器',unlimited:'无限制',sessionCalls:'本次会话调用',chooseFolder:'授权工作目录',revoke:'撤销权限',checkNow:'立即检查',helpH3:'帮助中心 — Desktop Control Nexus',plansH3:'方案与公平定价',eduH3:'Nexus 教育计划（高校与教师）',donH3:'♥ 支持 Desktop Control Nexus',supH3:'反馈问题或建议',updH3:'更新、快捷方式与恢复',fbH3:'评价应用与反馈',payBtn:'前往支付 →',hppPill:'⚡ 首发优惠 · 注册即自动享 7 天 Pro（30,000 次操作）',hppHeadline:'用 <strong>ESSENTIAL</strong>、<strong>PRO</strong>、<strong>ULTRA</strong> 或 <strong>BUSINESS</strong> 全面加速 Windows AI',hppSub:'35 个原生工具、UI Booster 极速模式 + <strong>安全自动更新</strong>。',hppCta:'👑 查看方案 →'}
 };
 function applyLang(code){
   currentLang=I18N[code]?code:'pt';
@@ -1365,8 +1384,22 @@ function applyLang(code){
   if($('btnChooseFolder')) $('btnChooseFolder').textContent=tx.chooseFolder;
   if($('btnRevoke')) $('btnRevoke').textContent=tx.revoke;
   if($('btnCheckUpdate')) $('btnCheckUpdate').textContent=tx.checkNow;
-  if($('btnStartTrial')) $('btnStartTrial').textContent=tx.trialBtn;
   if($('btnProceedCheckout')) $('btnProceedCheckout').textContent=tx.payBtn;
+  if($('hppPill') && tx.hppPill) $('hppPill').textContent=tx.hppPill;
+  if($('hppHeadline') && tx.hppHeadline) $('hppHeadline').innerHTML=tx.hppHeadline;
+  if($('hppSub') && tx.hppSub) $('hppSub').innerHTML=tx.hppSub;
+  if($('btnHomeOpenPlans') && tx.hppCta) $('btnHomeOpenPlans').textContent=tx.hppCta;
+  if($('plansSub') && tx.plansSub) $('plansSub').innerHTML=tx.plansSub;
+  if($('sgTitle') && tx.sgTitle) $('sgTitle').textContent=tx.sgTitle;
+  if($('sgSub') && tx.sgSub) $('sgSub').textContent=tx.sgSub;
+  if($('btnLoginGoogle') && tx.loginG) $('btnLoginGoogle').textContent=tx.loginG;
+  if($('btnLoginGithub') && tx.loginGH) $('btnLoginGithub').textContent=tx.loginGH;
+  if($('btnSgLogin') && tx.btnSaveLogin) $('btnSgLogin').textContent=tx.btnSaveLogin;
+  if($('btnSgLogout') && tx.btnLogout) $('btnSgLogout').textContent=tx.btnLogout;
+  if($('btnOpenEduFromSettings') && tx.btnEduSet) $('btnOpenEduFromSettings').textContent=tx.btnEduSet;
+  if($('btnRollback') && tx.rollbackBtn) $('btnRollback').textContent=tx.rollbackBtn;
+  market=detectAutoMarket(currentLang);
+  renderPlans();
   const mapH3={
     '#view-help h3':tx.helpH3,'#view-plans h3':tx.plansH3,'#view-education h3':tx.eduH3,
     '#view-donate h3':tx.donH3,'#view-support h3':tx.supH3,'#view-updates h3':tx.updH3,'#feedbackModal h3':tx.fbH3
@@ -1399,12 +1432,14 @@ function applyLang(code){
 }
 const _langSel=document.getElementById('langSel');
 if(_langSel){
-  const savedLang=(()=>{try{return localStorage.getItem('dcn_lang')||'pt';}catch{return 'pt';}})();
+  const browserLang=(navigator.language||'pt').slice(0,2).toLowerCase();
+  const autoLang=I18N[browserLang]?browserLang:'en';
+  const savedLang=(()=>{try{return localStorage.getItem('dcn_lang')||autoLang;}catch{return autoLang;}})();
   _langSel.value=I18N[savedLang]?savedLang:'pt';
   applyLang(_langSel.value);
   _langSel.addEventListener('change',()=>applyLang(_langSel.value));
 }
-document.querySelectorAll('[data-market]').forEach(b=>b.addEventListener('click',()=>{market=b.dataset.market;renderPlans()}));
+document.querySelectorAll('[data-plan-tab]').forEach(b=>b.addEventListener('click',()=>{planTab=b.dataset.planTab;renderPlans()}));
 document.querySelectorAll('[data-plan-cycle]').forEach(b=>b.addEventListener('click',()=>{planCycle=b.dataset.planCycle;renderPlans()}));
 $('toolFilter').addEventListener('input',()=>renderTools($('toolFilter').value));
 $('cmdSearch').addEventListener('input',()=>{showView('tools');$('toolFilter').value=$('cmdSearch').value;renderTools($('cmdSearch').value)});
@@ -1492,10 +1527,6 @@ $('btnInstallUpdate').addEventListener('click',async()=>{
     showSubtleUpdateTransition(r.applying_version);
   }catch(e){$('updateNote').className='note err';$('updateNote').textContent=e.message}
 });
-$('btnToggleAuto').addEventListener('click',async()=>{
-  const next=!(currentState?.status?.auto_update?.enabled!==false);
-  await api('toggle-auto',{enabled:next});refresh();
-});
 $('btnCreateShortcuts').addEventListener('click',async()=>{
   try{
     const r=await api('create-shortcuts',{start_menu:true,desktop:true});
@@ -1507,87 +1538,83 @@ $('btnShutdownApp').addEventListener('click',async()=>{
   if(!confirm('Encerrar o painel local agora?')) return;
   try{await api('shutdown',{confirmed:true});document.body.innerHTML='<div style="padding:40px;text-align:center;font-family:sans-serif"><h2>Painel Desktop Control Nexus encerrado.</h2><p>Você pode fechar esta aba.</p></div>'}catch{}
 });
+let selectedLoginProv='google';
 async function refreshSessionGuard(){
   try{
     const r=await api('session/status',{});
     const s=r.session||{};
-    const isOwner=(currentState?.status?.edition==='owner_full');
-    if($('accountLoginBanner')){
-      $('accountLoginBanner').classList.toggle('hidden', Boolean(s.authenticated) || isOwner);
-    }
+    if(s.edu_verified) setEduVisibility(true);
     if($('sgStatus')){
       if(s.authenticated){
         const mins=Math.ceil((s.idle_remaining_seconds||0)/60);
         $('sgStatus').className=s.online?'note ok':'note err';
         $('sgStatus').textContent=s.online
-          ? ('✓ Conta oficial ativa ('+s.provider.toUpperCase()+': '+s.account_handle+') · Auto-Offline em '+mins+' min de inatividade.')
-          : ('🔒 Sessão OFFLINE por inatividade ('+s.provider.toUpperCase()+': '+s.account_handle+'). Gere e confirme o código de verificação humana para reativar.');
+          ? ('✓ Online ('+s.provider.toUpperCase()+': '+s.account_handle+') · Auto-Offline: '+mins+' min.')
+          : ('🔒 Offline ('+s.provider.toUpperCase()+': '+s.account_handle+'). Clique em Entrar para reativar.');
       }else{
         $('sgStatus').className='note';
-        $('sgStatus').textContent='Nenhuma conta oficial vinculada ainda. Vincule GitHub, Google, OpenAI ou Microsoft acima para ativar proteção Auto-Offline.';
+        $('sgStatus').textContent='Faça login com Google, GitHub ou seu e-mail acima para conectar sua conta (plano Free + 7 dias Pro com 30.000 ações ativados automaticamente).';
       }
     }
   }catch{}
 }
+document.querySelectorAll('[data-quick-prov]').forEach(b=>b.addEventListener('click',async()=>{
+  selectedLoginProv=b.dataset.quickProv;
+  document.querySelectorAll('[data-quick-prov]').forEach(x=>x.classList.toggle('primary',x===b));
+  const h=($('sgHandle')?.value||'').trim();
+  if(h){
+    try{
+      const r=await api('session/login',{provider:selectedLoginProv,account_handle:h,account_email:h.includes('@')?h:'',idle_timeout_minutes:Number($('sgIdleMin')?.value||30)});
+      if(r.edu && r.edu.eligible) setEduVisibility(true);
+      refreshSessionGuard();
+    }catch(e){if($('sgStatus')){$('sgStatus').className='note err';$('sgStatus').textContent=e.message;}}
+  }else if($('sgHandle')){
+    $('sgHandle').focus();
+  }
+}));
 if($('btnSgLogin')) $('btnSgLogin').addEventListener('click',async()=>{
   try{
-    await api('session/login',{provider:$('sgProvider').value,account_handle:$('sgHandle').value,idle_timeout_minutes:Number($('sgIdleMin').value||30)});
+    const h=($('sgHandle')?.value||'').trim();
+    const prov=h.includes('@')&&selectedLoginProv==='google'?'google':(h.includes('@')?'email':selectedLoginProv);
+    const r=await api('session/login',{provider:prov,account_handle:h,account_email:h.includes('@')?h:'',idle_timeout_minutes:Number($('sgIdleMin')?.value||30)});
+    if(r.edu && r.edu.eligible) setEduVisibility(true);
     refreshSessionGuard();
   }catch(e){if($('sgStatus')){$('sgStatus').className='note err';$('sgStatus').textContent=e.message;}}
 });
 if($('btnSgLogout')) $('btnSgLogout').addEventListener('click',async()=>{
   try{await api('session/logout',{});refreshSessionGuard();}catch(e){if($('sgStatus')){$('sgStatus').className='note err';$('sgStatus').textContent=e.message;}}
 });
-if($('btnSgChallenge')) $('btnSgChallenge').addEventListener('click',async()=>{
-  try{
-    const r=await api('session/challenge',{reason:'unlock_session'});
-    if($('sgStatus')){$('sgStatus').className='note ok';$('sgStatus').textContent='Código de Verificação Humana (válido 5 min): '+r.challenge_code+' — digite ao lado para confirmar presença humana.';}
-  }catch(e){if($('sgStatus')){$('sgStatus').className='note err';$('sgStatus').textContent=e.message;}}
-});
-if($('btnSgVerify')) $('btnSgVerify').addEventListener('click',async()=>{
-  try{await api('session/verify',{code:$('sgCode').value});if($('sgCode'))$('sgCode').value='';refreshSessionGuard();}catch(e){if($('sgStatus')){$('sgStatus').className='note err';$('sgStatus').textContent=e.message;}}
-});
-if($('btnQuickActivate')) $('btnQuickActivate').addEventListener('click',async()=>{
-  try{
-    const h=($('quickHandle')?.value||'').trim();
-    const prov=$('quickProv')?.value||'google';
-    await api('session/login',{provider:prov,account_handle:h,idle_timeout_minutes:30});
-    if($('quickActNote')){$('quickActNote').className='note ok';$('quickActNote').textContent='✓ Conta Free ativada com proteção Auto-Offline (30 min)!';}
-    refreshSessionGuard();
-  }catch(e){
-    if($('quickActNote')){$('quickActNote').className='note err';$('quickActNote').textContent=e.message;}
-  }
-});
+if($('btnOpenEduFromSettings')) $('btnOpenEduFromSettings').addEventListener('click',()=>{setEduVisibility(true);showView('education');});
 refreshSessionGuard();
 
-const TOUR_STEPS=[
-  {view:'overview',title:'1/5 · Proteção de Pastas',body:'Escolha uma pasta de trabalho específica (ex.: Documentos ou D:\\Projetos). Por segurança, o Desktop Control Nexus bloqueia o disco C:\\ inteiro e arquivos secretos (.env, chaves).'},
-  {view:'overview',title:'2/5 · Conectar às suas IAs (MCP)',body:'Clique no botão da sua IA (Antigravity, Codex, Copilot ou VS Code) para registrar automaticamente, ou use "Copiar código de conexão (JSON MCP)" para colar em Claude Desktop, Cursor ou Windsurf.'},
-  {view:'education',title:'3/5 · Educação & Painel do Professor',body:'Estudantes e professores de universidades públicas com e-mail institucional têm Plano Pro 100% Grátis + 30% OFF no Ultra. Professores podem gerenciar turmas de até 30 alunos com status Online/Offline.'},
-  {view:'updates',title:'4/5 · Atualização em Camadas & Atalhos',body:'As atualizações são verificadas em múltiplas camadas com SHA-256 e rollback automático. Você também pode criar atalhos no Menu Iniciar e na Área de Trabalho com 1 clique.'},
-  {view:'plans',title:'5/5 · Planos & Avaliação Global ★',body:'Compare os 4 planos (Free, Pro, Ultra e Empresas) e clique em "★ Avaliar" no topo de qualquer tela para enviar sua nota e comentários sanitizados.'}
-];
+const TOUR_VIEWS=['overview','overview','education','updates','plans'];
 let tourIdx=0;
 function renderTour(){
-  const s=TOUR_STEPS[tourIdx];
-  showView(s.view);
-  $('tourTitle').textContent='🧭 Tour Guiado ('+s.title+')';
-  $('tourBody').textContent=s.body;
+  const tx=I18N_EXTRA[currentLang]||I18N_EXTRA.pt;
+  const steps=tx.tourSteps||I18N_EXTRA.pt.tourSteps;
+  const pair=steps[tourIdx]||steps[0];
+  const vw=TOUR_VIEWS[tourIdx]||'overview';
+  if(vw==='education') setEduVisibility(true);
+  showView(vw);
+  $('tourTitle').textContent='🧭 '+pair[0];
+  $('tourBody').textContent=pair[1];
   $('btnTourPrev').disabled=(tourIdx===0);
-  $('btnTourNext').textContent=(tourIdx===TOUR_STEPS.length-1)?'Concluir ✓':'Próximo →';
+  $('btnTourNext').textContent=(tourIdx===steps.length-1)?'✓':'→';
 }
 $('btnStartTour').addEventListener('click',()=>{tourIdx=0;renderTour();$('tourModal').classList.remove('hidden')});
 $('btnCloseTour').addEventListener('click',()=>$('tourModal').classList.add('hidden'));
 $('btnTourPrev').addEventListener('click',()=>{if(tourIdx>0){tourIdx--;renderTour()}});
-$('btnTourNext').addEventListener('click',()=>{if(tourIdx<TOUR_STEPS.length-1){tourIdx++;renderTour()}else{$('tourModal').classList.add('hidden')}});
+$('btnTourNext').addEventListener('click',()=>{const steps=(I18N_EXTRA[currentLang]||I18N_EXTRA.pt).tourSteps||I18N_EXTRA.pt.tourSteps;if(tourIdx<steps.length-1){tourIdx++;renderTour()}else{$('tourModal').classList.add('hidden')}});
 
 $('btnCloseCheckout').addEventListener('click',()=>$('checkoutModal').classList.add('hidden'));
 document.querySelectorAll('[data-chk-cycle]').forEach(b=>b.addEventListener('click',()=>{chkCycle=b.dataset.chkCycle;paintCheckout()}));
 $('btnStartTrial').addEventListener('click',async()=>{
   try{
-    const r=await api('plan/start-trial',{edition:chkPlan,market,cycle:chkCycle});
+    const corpEmail=($('chkCorpEmail')?.value||'').trim();
+    const corpCnpj=($('chkCorpCnpj')?.value||'').trim();
+    const r=await api('plan/start-trial',{edition:chkPlan,market,cycle:chkCycle,corporate_email:corpEmail,cnpj:corpCnpj});
     $('chkResult').className='note ok';
-    $('chkResult').textContent='✓ Teste grátis de 7 dias ativado para '+r.edition.toUpperCase()+'! Licença local assinada (HMAC '+r.signature_prefix+'…), válida até '+new Date(r.expires_at*1000).toLocaleDateString('pt-BR')+'.';
+    $('chkResult').textContent='✓ '+r.edition.toUpperCase()+' ativado ('+(r.trial?'7 dias':'Permanente')+')! Licença local assinada (HMAC '+r.signature_prefix+'…).';
   }catch(e){$('chkResult').className='note err';$('chkResult').textContent=e.message}
 });
 $('btnProceedCheckout').addEventListener('click',async()=>{
@@ -1681,14 +1708,20 @@ async function loadClassroom(){
 
 $('btnEduVerify').addEventListener('click',async()=>{
   try{
-    const role=$('eduRole').value, email=$('eduEmail').value.trim();
-    const r=await api('edu/verify',{email,role});
+    const email=$('eduEmail').value.trim();
+    const r=await api('edu/verify',{email});
     if(r.eligible){
       verifiedEduEmail=email;
-      const isT=role==='teacher';
-      $('eduBadgeWrap').innerHTML='<div class="verified-badge'+(isT?' teacher':'')+'">✓ '+(isT?'Professor Verificado · Plano Pro Grátis + Turmas':'Estudante Verificado · Plano Pro Grátis')+' ('+r.domain+')</div>';
+      setEduVisibility(true);
+      const isT=(r.detected_role==='teacher'||r.is_public_school_teacher);
+      const badgeTxt=r.is_federal_institution
+        ? ('✓ Instituição Federal Verificada · Empresas Prime Grátis ('+r.domain+')')
+        : (r.is_public_school_teacher
+            ? ('✓ Professor Rede Pública · Pro Grátis + 50% OFF ('+r.domain+')')
+            : ('✓ E-mail Institucional Verificado · Plano Pro Grátis ('+r.domain+')'));
+      $('eduBadgeWrap').innerHTML='<div class="verified-badge'+(isT||r.is_federal_institution?' teacher':'')+'">'+badgeTxt+'</div>';
       $('eduNote').className='note ok';
-      $('eduNote').textContent='Elegível! Plano Pro 100% gratuito por '+r.max_renewal_days+' dias + '+r.ultra_discount_pct+'% OFF no Ultra. Hash local: '+r.email_sha256.slice(0,16)+'…';
+      $('eduNote').textContent='Elegível ('+r.institution_category+')! Renovação a cada '+r.max_renewal_days+' dias · Hash local: '+r.email_sha256.slice(0,16)+'…';
     }else{
       $('eduBadgeWrap').innerHTML='';
       $('eduNote').className='note err';
@@ -2012,6 +2045,8 @@ def make_ui_server(
                     return self.emit(200, res)
                 if p == prefix + 'api/edu/verify':
                     return self.emit(200, verify_academic_email(str(d.get('email', ''))))
+                if p == prefix + 'api/corp/verify':
+                    return self.emit(200, verify_corporate_email(str(d.get('email', '')), str(d.get('cnpj', ''))))
                 if p == prefix + 'api/edu/classroom/save':
                     store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
                     meta = store.save_classroom_meta(
@@ -2045,38 +2080,52 @@ def make_ui_server(
                 if p == prefix + 'api/plan/start-trial':
                     import time as _t
                     from nexus_entitlement import sign_commercial_license
-                    ed = str(d.get('edition', 'pro')).strip().lower()
-                    if ed not in ('pro', 'ultra', 'business'):
-                        raise ValueError('Plano inválido para teste.')
+                    ed = str(d.get('edition', 'business')).strip().lower()
+                    if ed not in ('business_free', 'business', 'business_platinum', 'business_black'):
+                        raise ValueError('O teste grátis de 7 dias (30.000 ações do Pro) já é ativado automaticamente no plano Free ao criar conta. Planos Essencial, Pro e Ultra são contratação direta; empresas verificadas podem testar 7 dias com e-mail corporativo/CNPJ.')
+                    corp_email = str(d.get('corporate_email', '')).strip()
+                    corp_cnpj = str(d.get('cnpj', '')).strip()
+                    corp = verify_corporate_email(corp_email, corp_cnpj)
+                    if not corp.get('eligible'):
+                        raise ValueError(corp.get('reason') or 'Informe um e-mail corporativo válido.')
                     now_ts = int(_t.time())
-                    exp_ts = now_ts + 7 * 86400
+                    is_trial = ed != 'business_free'
+                    exp_ts = now_ts + (7 * 86400 if is_trial else 365 * 86400)
                     lic = sign_commercial_license(
                         {
-                            'account_id': f'trial-{platform.node() or "local"}',
+                            'account_id': f'corp-{corp["domain"]}',
                             'edition': ed,
                             'expires_at': exp_ts,
                             'issued_at': now_ts,
                             'market': str(d.get('market', 'BR')),
-                            'trial': True,
+                            'trial': is_trial,
                         },
                         token,
                     )
                     (app_dir / 'trial_license.json').write_text(json.dumps(lic, ensure_ascii=False, indent=2), encoding='utf8')
-                    return self.emit(200, {'ok': True, 'edition': ed, 'expires_at': exp_ts, 'signature_prefix': lic['signature_hmac_sha256'][:14]})
+                    return self.emit(200, {'ok': True, 'edition': ed, 'trial': is_trial, 'expires_at': exp_ts, 'signature_prefix': lic['signature_hmac_sha256'][:14]})
                 if p == prefix + 'api/session/status':
                     from nexus_session_guard import SessionGuard
                     return self.emit(200, {'ok': True, 'session': SessionGuard(app_dir).status()})
                 if p == prefix + 'api/session/login':
                     from nexus_session_guard import SessionGuard, report_anonymous_activation
                     prov = str(d.get('provider', 'github'))
+                    acct_handle = str(d.get('account_handle', ''))
+                    acct_email = str(d.get('account_email', '') or (acct_handle if '@' in acct_handle else ''))
                     st = SessionGuard(app_dir).login_account(
                         provider=prov,
-                        account_handle=str(d.get('account_handle', '')),
-                        account_email=str(d.get('account_email', '')),
+                        account_handle=acct_handle,
+                        account_email=acct_email,
                         idle_timeout_minutes=int(d.get('idle_timeout_minutes', 30)),
                     )
-                    report_anonymous_activation(app_dir, edition=str(NexusRemoteCore(active_policy()).tool_status().get('edition') or 'local_free'), version=VERSION, provider=prov, force=True)
-                    return self.emit(200, {'ok': True, 'session': SessionGuard(app_dir).status()})
+                    edu_res = None
+                    if acct_email and '@' in acct_email:
+                        try:
+                            edu_res = verify_academic_email(acct_email)
+                        except Exception:
+                            edu_res = None
+                    report_anonymous_activation(app_dir, edition=str(NexusRemoteCore(_active_policy()).tool_status().get('edition') or 'local_free'), version=VERSION, provider=prov, force=True)
+                    return self.emit(200, {'ok': True, 'session': SessionGuard(app_dir).status(), 'edu': edu_res})
                 if p == prefix + 'api/session/logout':
                     from nexus_session_guard import SessionGuard
                     SessionGuard(app_dir).logout()

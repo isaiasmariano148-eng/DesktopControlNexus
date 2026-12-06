@@ -2,6 +2,15 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.5.4] - 2026-12-05
+### Identidade Prateada, Novos Planos Empresas, Educação Global & Auto-Update Permanente
+- **Ícone & Borda Prateada:** Novo `nexus.ico` e cabeçalho com moldura metálica prateada envolvendo o emblema Nexus IA.
+- **Login Simplificado (Modelo Desktop Commander):** Removido o banner redundante de ativação; login direto com Google, GitHub ou e-mail em Configurações, iniciando automaticamente no **Free** com **7 dias de Pro (30.000 ações)** e proteção **Auto-Offline** (`30 min / 8h / 12h`).
+- **Novos Planos Pessoal & Empresas (Layout Anti-Quebra no Zoom):** Grade fixa em 4 colunas em 1 linha limpa no zoom 100%, moeda automática por região (sem seletor manual de país) e novos planos corporativos **Empresas Free** (30k ações, 20 ferramentas), **Empresas Prime** (`R$ 49,90`), **Empresas Platinum** (`R$ 69,90`) e **Empresas Black** (`R$ 99,90`). Removidos testes duplicados de 7 dias nos planos pagos pessoais.
+- **Nexus Education Global (BR, US, ES, FR):** Aba oculta para usuários comuns e desbloqueada automaticamente via e-mail institucional real (Universidades Federais = Empresas Prime Grátis; Professores de escolas públicas = 50% OFF; validação automática anti-fraude).
+- **Atualização Automática Segura Permanente & Selos de Segurança:** Removido toggle OFF (sempre ativa e verificada por SHA-256), rollback limitado à última versão anterior verificada e faixa de verificações de segurança no rodapé.
+- **Tradução Completa (PT-BR / EN / ES / FR):** Detecção automática de idioma e cobertura completa de banner, planos, checkout, login e tour guiado.
+
 ## [1.3.6] - 2026-12-02
 ### Tradução Dinâmica Completa (6 Idiomas)
 - **Zero textos em português sobrando nos outros idiomas:** indicadores dinâmicos (`Auto ON / Auto ACTIVÉ / Auto EIN / 自动更新 开`), alertas de atualização automática, botões de ação (`Choose folder`, `Check now`, `Start Free 7-Day Trial`) e cabeçalhos de todas as abas (`Help`, `Plans`, `Education`, `Support`, `Updates`, `Donate`, `Rate App`) agora acompanham instantaneamente o idioma selecionado em **PT / EN / ES / FR / DE / ZH**.

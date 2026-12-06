@@ -37,8 +37,12 @@ EDITION_TIERS = (
     'edu_student',
     'edu_teacher',
     'edu_classroom_seat',
+    'edu_federal_institution',
     'ultra',
+    'business_free',
     'business',
+    'business_platinum',
+    'business_black',
     'owner_full',
 )
 
@@ -48,8 +52,12 @@ LICENSED_EDITIONS = (
     'edu_student',
     'edu_teacher',
     'edu_classroom_seat',
+    'edu_federal_institution',
     'ultra',
+    'business_free',
     'business',
+    'business_platinum',
+    'business_black',
 )
 
 ELEVATED_EDITIONS = frozenset(('owner_full', *LICENSED_EDITIONS))
@@ -58,6 +66,9 @@ MAX_CLASSROOM_SEATS = 30
 MAX_ACTIVE_CLASSROOMS_PER_TEACHER = 3
 MAX_EDUCATION_TTL_DAYS = 180
 ULTRA_EDUCATION_DISCOUNT_PCT = 30
+PUBLIC_SCHOOL_TEACHER_DISCOUNT_PCT = 50
+AUTO_PRO_TRIAL_DAYS = 7
+AUTO_PRO_TRIAL_OPERATIONS = 30_000
 MAX_CLASSROOM_CHURN_24H = 5
 STUDENT_REJOIN_COOLDOWN_SECONDS = 86400
 MAX_STUDENT_REJOINS_PER_SEMESTER = 2
@@ -84,6 +95,37 @@ BRAZIL_PUBLIC_ACADEMIC_DOMAINS = frozenset((
     'udesc.br', 'uece.br', 'uema.br', 'uel.br', 'uem.br', 'uepg.br',
     'unioeste.br', 'unicentro.br', 'uepb.edu.br', 'upe.br', 'uefs.br',
     'uesb.br', 'uesc.br', 'uneb.br', 'fatec.sp.gov.br', 'ita.br', 'ime.eb.br',
+))
+
+BRAZIL_FEDERAL_HIGHER_ED_DOMAINS = frozenset((
+    'unb.br', 'ufrj.br', 'ufmg.br', 'ufrgs.br', 'ufsc.br', 'ufpr.br', 'ufpe.br',
+    'ufba.br', 'ufc.br', 'ufpa.br', 'ufg.br', 'ufes.br', 'ufpb.br', 'ufrn.br',
+    'ufal.br', 'ufs.br', 'ufpi.br', 'ufma.br', 'ufam.br', 'ufac.br', 'ufro.br',
+    'ufrr.br', 'ufmt.br', 'ufms.br', 'ufop.br', 'ufjf.br', 'ufv.br', 'ufla.br',
+    'ufu.br', 'ufscar.br', 'unifesp.br', 'uff.br', 'ufrrj.br', 'unirio.br',
+    'ufsj.br', 'ufvjm.br', 'unifei.edu.br', 'ufabc.edu.br', 'utfpr.edu.br',
+    'cefetmg.br', 'cefet-rj.br', 'ita.br', 'ime.eb.br',
+))
+
+PUBLIC_SCHOOL_TEACHER_DOMAINS = frozenset((
+    # Brazil state/municipal public education networks
+    'educacao.sp.gov.br', 'professor.educacao.sp.gov.br', 'educacao.mg.gov.br',
+    'educacao.rj.gov.br', 'educacao.ba.gov.br', 'educacao.pe.gov.br',
+    'educacao.ce.gov.br', 'escola.pr.gov.br', 'educar.rs.gov.br', 'edu.df.gov.br',
+    'sme.prefeitura.sp.gov.br', 'rioeduca.net',
+    # France Ministry of National Education
+    'education.gouv.fr',
+    # Spain regional public school networks
+    'educa.madrid.org', 'g.educaand.es', 'xtec.cat', 'edu.gva.es',
+    'educa.jcyl.es', 'edu.xunta.gal', 'educastur.org', 'educacion.navarra.es',
+))
+
+INTL_UNIVERSITY_DOMAINS = frozenset((
+    # France universities & grandes ecoles
+    'sorbonne-universite.fr', 'ens.fr', 'polytechnique.edu', 'sciencespo.fr',
+    'universite-paris-saclay.fr', 'u-paris.fr', 'univ-lyon1.fr', 'univ-amu.fr',
+    # Spain universities
+    'ucm.es', 'uam.es', 'upm.es', 'us.es', 'uv.es', 'ugr.es', 'unizar.es', 'ub.edu', 'upc.edu',
 ))
 
 FREE_TOOLS = frozenset((
@@ -136,6 +178,8 @@ COMMERCIAL_PLANS: dict[str, dict[str, Any]] = {
     'local_free': {
         'code': 'free',
         'monthly_operations': 15_000,
+        'includes_pro_trial_days': AUTO_PRO_TRIAL_DAYS,
+        'pro_trial_monthly_operations': AUTO_PRO_TRIAL_OPERATIONS,
         'card_required': False,
         'permanent_free': True,
         'write_enabled': False,
@@ -151,8 +195,8 @@ COMMERCIAL_PLANS: dict[str, dict[str, Any]] = {
         'code': 'essential',
         'monthly_operations': 60_000,
         'max_concurrent_sessions': 2,
-        'trial_days': 7,
-        'trial_card_required': False,
+        'trial_days': 0,
+        'trial_card_required': True,
         'downgrade_to_free': True,
         'write_enabled': True,
         'process_enabled': True,
@@ -167,8 +211,8 @@ COMMERCIAL_PLANS: dict[str, dict[str, Any]] = {
         'code': 'pro',
         'monthly_operations': 100_000,
         'max_concurrent_sessions': 4,
-        'trial_days': 7,
-        'trial_card_required': False,
+        'trial_days': 0,
+        'trial_card_required': True,
         'downgrade_to_free': True,
         'write_enabled': True,
         'process_enabled': True,
@@ -231,29 +275,63 @@ COMMERCIAL_PLANS: dict[str, dict[str, Any]] = {
             'EUR_ZONE': {'currency': 'EUR', 'month_minor': 0, 'year_minor': 0},
         },
     },
+    'edu_federal_institution': {
+        'code': 'edu_federal_institution',
+        'monthly_operations': 500_000,
+        'max_concurrent_sessions': 16,
+        'card_required': False,
+        'downgrade_to_free': True,
+        'write_enabled': True,
+        'process_enabled': True,
+        'multi_root': True,
+        'renewal_days': MAX_EDUCATION_TTL_DAYS,
+        'markets': {
+            'BR': {'currency': 'BRL', 'month_minor': 0, 'year_minor': 0},
+            'US': {'currency': 'USD', 'month_minor': 0, 'year_minor': 0},
+            'EUR_ZONE': {'currency': 'EUR', 'month_minor': 0, 'year_minor': 0},
+        },
+    },
     'ultra': {
         'code': 'ultra',
         'monthly_operations': 350_000,
         'max_concurrent_sessions': 12,
-        'trial_days': 7,
-        'trial_card_required': False,
+        'trial_days': 0,
+        'trial_card_required': True,
         'downgrade_to_free': True,
         'write_enabled': True,
         'process_enabled': True,
         'multi_root': True,
         'student_discount_pct': ULTRA_EDUCATION_DISCOUNT_PCT,
+        'public_school_discount_pct': PUBLIC_SCHOOL_TEACHER_DISCOUNT_PCT,
         'markets': {
             'BR': {'currency': 'BRL', 'month_minor': 2990, 'year_minor': 23900, 'edu_month_minor': 2090, 'edu_year_minor': 16730},
             'US': {'currency': 'USD', 'month_minor': 990, 'year_minor': 7900, 'edu_month_minor': 690, 'edu_year_minor': 5530},
             'EUR_ZONE': {'currency': 'EUR', 'month_minor': 950, 'year_minor': 7500, 'edu_month_minor': 665, 'edu_year_minor': 5250},
         },
     },
+    'business_free': {
+        'code': 'business_free',
+        'monthly_operations': 30_000,
+        'max_concurrent_sessions': 2,
+        'tools_included': 20,
+        'card_required': False,
+        'permanent_free': True,
+        'requires_corporate_verification': True,
+        'write_enabled': True,
+        'process_enabled': False,
+        'multi_root': True,
+        'markets': {
+            'BR': {'currency': 'BRL', 'month_minor': 0, 'year_minor': 0},
+            'US': {'currency': 'USD', 'month_minor': 0, 'year_minor': 0},
+            'EUR_ZONE': {'currency': 'EUR', 'month_minor': 0, 'year_minor': 0},
+        },
+    },
     'business': {
-        'code': 'business',
-        'monthly_operations': 600_000,
-        'max_concurrent_sessions': 24,
+        'code': 'business_prime',
+        'monthly_operations': 500_000,
+        'max_concurrent_sessions': 12,
         'trial_days': 7,
-        'trial_card_required': False,
+        'trial_requires_corporate_verification': True,
         'downgrade_to_free': True,
         'write_enabled': True,
         'process_enabled': True,
@@ -262,6 +340,38 @@ COMMERCIAL_PLANS: dict[str, dict[str, Any]] = {
             'BR': {'currency': 'BRL', 'month_minor': 4990, 'year_minor': 44900},
             'US': {'currency': 'USD', 'month_minor': 1690, 'year_minor': 14900},
             'EUR_ZONE': {'currency': 'EUR', 'month_minor': 1590, 'year_minor': 13900},
+        },
+    },
+    'business_platinum': {
+        'code': 'business_platinum',
+        'monthly_operations': 750_000,
+        'max_concurrent_sessions': 24,
+        'trial_days': 7,
+        'trial_requires_corporate_verification': True,
+        'downgrade_to_free': True,
+        'write_enabled': True,
+        'process_enabled': True,
+        'multi_root': True,
+        'markets': {
+            'BR': {'currency': 'BRL', 'month_minor': 6990, 'year_minor': 62900},
+            'US': {'currency': 'USD', 'month_minor': 2290, 'year_minor': 19900},
+            'EUR_ZONE': {'currency': 'EUR', 'month_minor': 2190, 'year_minor': 18900},
+        },
+    },
+    'business_black': {
+        'code': 'business_black',
+        'monthly_operations': 1_200_000,
+        'max_concurrent_sessions': 48,
+        'trial_days': 7,
+        'trial_requires_corporate_verification': True,
+        'downgrade_to_free': True,
+        'write_enabled': True,
+        'process_enabled': True,
+        'multi_root': True,
+        'markets': {
+            'BR': {'currency': 'BRL', 'month_minor': 9990, 'year_minor': 89900},
+            'US': {'currency': 'USD', 'month_minor': 3290, 'year_minor': 28900},
+            'EUR_ZONE': {'currency': 'EUR', 'month_minor': 2990, 'year_minor': 26900},
         },
     },
     'owner_full': {
@@ -425,13 +535,36 @@ def verify_academic_email(email: str) -> dict[str, Any]:
         }
 
     category: str | None = None
-    if domain in BRAZIL_PUBLIC_ACADEMIC_DOMAINS or any(domain.endswith('.' + d) for d in BRAZIL_PUBLIC_ACADEMIC_DOMAINS):
-        category = 'brazil_public_university'
-    elif domain.endswith('.edu.br'):
-        category = 'brazil_academic_edu_br'
+    is_federal = False
+    is_public_school = False
+    local_part = cleaned.split('@', 1)[0]
+
+    if domain in BRAZIL_FEDERAL_HIGHER_ED_DOMAINS or any(domain.endswith('.' + d) for d in BRAZIL_FEDERAL_HIGHER_ED_DOMAINS):
+        category = 'brazil_federal_institution'
+        is_federal = True
     elif re.fullmatch(r'(?:[a-z0-9-]+\.)?if[a-z]{2,8}\.edu\.br', domain) or re.fullmatch(r'(?:[a-z0-9-]+\.)?uf[a-z]{1,6}\.br', domain):
         category = 'brazil_federal_institution'
-    elif domain.endswith('.edu') or re.search(r'\.(?:ac|edu)\.[a-z]{2}$', domain):
+        is_federal = True
+    elif domain in BRAZIL_PUBLIC_ACADEMIC_DOMAINS or any(domain.endswith('.' + d) for d in BRAZIL_PUBLIC_ACADEMIC_DOMAINS):
+        category = 'brazil_public_university'
+    elif (
+        domain in PUBLIC_SCHOOL_TEACHER_DOMAINS
+        or any(domain.endswith('.' + d) for d in PUBLIC_SCHOOL_TEACHER_DOMAINS)
+        or re.fullmatch(r'(?:[a-z0-9-]+\.)?ac-[a-z-]+\.fr', domain)
+        or re.fullmatch(r'(?:[a-z0-9-]+\.)?(?:seduc|seed|sme|prof)\.[a-z]{2}\.gov\.br', domain)
+        or re.fullmatch(r'(?:[a-z0-9-]+\.)?k12\.[a-z]{2}\.us', domain)
+    ):
+        category = 'public_school_teacher'
+        is_public_school = True
+    elif domain.endswith('.edu.br'):
+        category = 'brazil_academic_edu_br'
+    elif (
+        domain in INTL_UNIVERSITY_DOMAINS
+        or any(domain.endswith('.' + d) for d in INTL_UNIVERSITY_DOMAINS)
+        or re.fullmatch(r'(?:[a-z0-9-]+\.)?(?:univ|etu)-[a-z0-9-]+\.fr', domain)
+        or domain.endswith('.edu')
+        or re.search(r'\.(?:ac|edu)\.[a-z]{2}$', domain)
+    ):
         category = 'international_academic'
 
     if not category:
@@ -443,14 +576,56 @@ def verify_academic_email(email: str) -> dict[str, Any]:
             'reason': 'Unrecognized academic domain; submit institutional enrollment proof for manual review',
         }
 
+    teacher_hint = (
+        is_public_school
+        or domain.startswith('prof.')
+        or domain.startswith('professor.')
+        or bool(re.match(r'^(?:prof|docente|faculty|teacher)[._-]', local_part))
+    )
+
     return {
         'eligible': True,
         'domain': domain,
         'institution_category': category,
         'email_sha256': digest,
         'pro_free_eligible': True,
+        'is_federal_institution': is_federal,
+        'federal_enterprise_free_eligible': is_federal,
+        'is_public_school_teacher': is_public_school,
+        'public_school_discount_pct': PUBLIC_SCHOOL_TEACHER_DISCOUNT_PCT if is_public_school else 0,
+        'detected_role': 'teacher' if teacher_hint else 'student_or_faculty',
         'ultra_discount_pct': ULTRA_EDUCATION_DISCOUNT_PCT,
         'max_renewal_days': MAX_EDUCATION_TTL_DAYS,
+    }
+
+
+def verify_corporate_email(email: str, cnpj: str = '') -> dict[str, Any]:
+    """Verify corporate email domain (+ optional 14-digit Brazilian CNPJ) for Empresas Free & 7-day corporate trial."""
+    if not isinstance(email, str):
+        raise EntitlementDenied('Corporate email must be a string')
+    cleaned = email.strip().lower()
+    if not cleaned or len(cleaned) > 254 or any(c.isspace() for c in cleaned):
+        raise EntitlementDenied('Invalid corporate email format')
+    if not re.fullmatch(r'[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,24}', cleaned):
+        raise EntitlementDenied('Invalid corporate email format')
+    _, domain = cleaned.rsplit('@', 1)
+    digest = hashlib.sha256(cleaned.encode('utf8')).hexdigest()
+    if domain in CONSUMER_EMAIL_DOMAINS:
+        return {
+            'eligible': False,
+            'domain': domain,
+            'email_sha256': digest,
+            'reason': 'Use a corporate email domain (consumer providers like Gmail/Outlook are not accepted for Empresas)',
+        }
+    clean_cnpj = re.sub(r'\D+', '', str(cnpj or ''))
+    cnpj_valid = len(clean_cnpj) == 14 and len(set(clean_cnpj)) > 1
+    return {
+        'eligible': True,
+        'domain': domain,
+        'email_sha256': digest,
+        'cnpj_verified': cnpj_valid,
+        'business_free_eligible': True,
+        'business_trial_days': 7,
     }
 
 
