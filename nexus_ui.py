@@ -332,6 +332,32 @@ header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg-el
 .plan-compare tr:hover td{background:rgba(212,175,55,.05)}
 .plan-compare .col-hi{background:rgba(234,197,104,.13)!important;color:#fffbeb}
 
+/* Luxury Gold Modular Add-ons Simulator */
+.mod-sim-box{margin-top:20px;padding:18px 18px 16px;border-radius:16px;border:1.4px solid rgba(212,175,55,.45);background:radial-gradient(ellipse at 50% 0%,rgba(212,175,55,.1),transparent 62%),linear-gradient(180deg,#141720 0%,#0b0d13 100%);box-shadow:inset 0 1px 0 rgba(255,240,190,.14),0 14px 34px rgba(0,0,0,.42);color:#f1f5f9}
+.mod-sim-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.mod-sim-title{margin:0;font-size:16px;font-weight:800;background:linear-gradient(180deg,#fff5cc 0%,#e5be5c 58%,#b8862b 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mod-sim-sub{margin:3px 0 0;font-size:12px;color:#94a3b8}
+.mod-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mod-card{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:13px 13px 12px;border-radius:14px;background:linear-gradient(180deg,#1a1d27,#101219);border:1.2px solid rgba(212,175,55,.28);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.mod-card:hover{transform:translateY(-2px);border-color:rgba(245,208,118,.7)}
+.mod-card.is-on{border-color:#f3cf6d;background:linear-gradient(180deg,#252014,#12110e);box-shadow:0 0 22px rgba(245,188,52,.22),inset 0 1px 0 rgba(255,244,196,.24)}
+.mod-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.mod-card-name{font-size:13px;font-weight:800;color:#f8fafc;line-height:1.28}
+.mod-card-price{font-size:12px;font-weight:800;color:#fde68a;white-space:nowrap}
+.mod-card-desc{font-size:11.2px;color:#9ca3af;line-height:1.35}
+.mod-ctrl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;padding-top:8px;border-top:1px solid rgba(212,175,55,.16)}
+.mod-step-wrap{display:inline-flex;align-items:center;gap:6px}
+.mod-step-btn{width:26px;height:26px;border-radius:50%;border:1px solid rgba(212,175,55,.55);background:rgba(15,18,28,.9);color:#fde68a;font-weight:900;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .15s}
+.mod-step-btn:hover{background:rgba(212,175,55,.22);border-color:#fef08a}
+.mod-step-val{min-width:22px;text-align:center;font-size:13px;font-weight:800;color:#fffbeb;font-variant-numeric:tabular-nums}
+.mod-toggle-btn{padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;cursor:pointer;border:1px solid rgba(212,175,55,.5);background:rgba(15,18,28,.9);color:#e2e8f0;transition:all .16s}
+.mod-toggle-btn.on{background:linear-gradient(180deg,#f6d365,#c8962e);color:#140f04;border-color:#fef08a}
+.mod-sim-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(8,10,16,.88);border:1px solid rgba(212,175,55,.35)}
+.mod-total-val{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff7d6,#e8c266,#b8872b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mod-summary-txt{font-size:11.5px;color:#cbd5e1;margin-top:2px}
+@media(max-width:980px){.mod-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.mod-grid{grid-template-columns:1fr}}
+
 @keyframes planEnter{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes crownFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1.5deg)}}
 @keyframes goldAuraPulse{0%,100%{box-shadow:inset 0 1px 0 rgba(255,244,196,.35),0 0 28px rgba(245,188,52,.24),0 18px 42px rgba(0,0,0,.55)}50%{box-shadow:inset 0 1px 0 rgba(255,244,196,.48),0 0 42px rgba(245,188,52,.42),0 18px 44px rgba(0,0,0,.58)}}
@@ -802,6 +828,25 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           </div>
           <div id="planCards" class="plans"></div>
           <div id="planCompareBox" class="plan-compare-wrap"></div>
+          <div id="modularAddonsBox" class="mod-sim-box">
+            <div class="mod-sim-head">
+              <div>
+                <h4 class="mod-sim-title">⚡ Complementos Modulares — Monte Sob Medida</h4>
+                <p class="mod-sim-sub">Combine apenas o que precisar (sem trocar de plano): adicione PCs extras, pacotes de ações da IA, Turbo avulso, Macros ou Auditoria.</p>
+              </div>
+              <button type="button" id="btnResetAddons" class="mod-toggle-btn">Limpar seleção</button>
+            </div>
+            <div id="modAddonsGrid" class="mod-grid"></div>
+            <div class="mod-sim-bar">
+              <div>
+                <div id="modTotalVal" class="mod-total-val">R$ 0,00 / mês</div>
+                <div id="modSummaryTxt" class="mod-summary-txt">Selecione um ou mais complementos acima para simular o valor exato.</div>
+              </div>
+              <div style="min-width:220px">
+                <button type="button" id="btnCheckoutAddons" class="plan-cta-pill is-gold">⚡ Contratar Complementos →</button>
+              </div>
+            </div>
+          </div>
           <div id="plansFooterNote" class="note" style="margin-top:14px;background:rgba(15,18,28,.7);border-color:rgba(212,175,55,.26);color:#cbd5e1">
             ✓ Atualizações automáticas seguras incluídas · Zero telemetria · 🎓 <strong>Universidades Federais</strong> têm acesso institucional grátis (Empresas Prime) e <strong>professores de escolas públicas</strong> têm <strong>50% OFF</strong> com e-mail institucional verificado.
           </div>
@@ -1371,8 +1416,87 @@ function renderPlans(){
   }
   document.querySelectorAll('[data-plan-tab]').forEach(b=>b.classList.toggle('active',b.dataset.planTab===planTab));
   document.querySelectorAll('[data-plan-cycle]').forEach(b=>b.classList.toggle('active',b.dataset.planCycle===planCycle));
+  renderModularAddons();
   startPlanCrownFx();
 }
+
+const MOD_ADDONS_CATALOG=[
+  {id:'extra_actions',type:'count',max:10,name:'Pacote +100k Ações da IA',desc:'Recarga avulsa cumulativa por 90 dias para picos de uso sem mudar de plano.',prices:{BR:7.90,US:2.50,EUR_ZONE:2.30},unit:'avulso'},
+  {id:'extra_pc',type:'count',max:20,name:'+1 PC na Malha (Device Mesh)',desc:'Adiciona mais um computador Windows encadeado com chave HMAC na mesma conta.',prices:{BR:6.90,US:1.90,EUR_ZONE:1.80},unit:'/mês'},
+  {id:'turbo_addon',type:'toggle',max:1,name:'Modo Turbo UI Booster Avulso',desc:'Libera o Warm UIA v2 (1,8 ms) para cliques e formulários em lote no Free ou Essencial.',prices:{BR:5.90,US:1.90,EUR_ZONE:1.80},unit:'/mês'},
+  {id:'macros_replay',type:'toggle',max:1,name:'Gravação & Replay de Fluxos',desc:'Grava 1 vez uma rotina validada e reexecuta com 1 clique consumindo 0 tokens de IA.',prices:{BR:9.90,US:2.90,EUR_ZONE:2.70},unit:'/mês'},
+  {id:'audit_vault',type:'toggle',max:1,name:'Cofre de Auditoria PDF/SHA-256',desc:'Relatório mensal assinado com retenção de 12 meses e alertas de anomalia.',prices:{BR:14.90,US:4.90,EUR_ZONE:4.50},unit:'/mês'},
+  {id:'extra_seat',type:'count',max:50,name:'+1 Assento Extra de Equipe',desc:'Expanda sua equipe ou laboratório sob medida sem precisar subir de categoria.',prices:{BR:12.90,US:3.90,EUR_ZONE:3.60},unit:'/mês'}
+];
+const modAddonState={extra_actions:0,extra_pc:0,turbo_addon:0,macros_replay:0,audit_vault:0,extra_seat:0};
+function fmtMoney(val,mkt){
+  const sym=(PLAN_DATA[mkt]||PLAN_DATA.BR).sym;
+  return sym+(mkt==='BR'?val.toFixed(2).replace('.',','):val.toFixed(2));
+}
+function renderModularAddons(){
+  const grid=$('modAddonsGrid');
+  if(!grid) return;
+  const mkt=market||'BR';
+  grid.replaceChildren(...MOD_ADDONS_CATALOG.map(a=>{
+    const qty=modAddonState[a.id]||0;
+    const unitPrice=a.prices[mkt]??a.prices.BR;
+    const card=document.createElement('div');
+    card.className='mod-card'+(qty>0?' is-on':'');
+    card.dataset.addonId=a.id;
+    const top=document.createElement('div');
+    top.innerHTML=`<div class="mod-card-top"><span class="mod-card-name">${a.name}</span><span class="mod-card-price">${fmtMoney(unitPrice,mkt)} ${a.unit}</span></div><div class="mod-card-desc">${a.desc}</div>`;
+    const ctrl=document.createElement('div');ctrl.className='mod-ctrl';
+    if(a.type==='count'){
+      const lbl=document.createElement('span');lbl.style.fontSize='11px';lbl.style.color='#cbd5e1';lbl.textContent='Quantidade';
+      const sw=document.createElement('div');sw.className='mod-step-wrap';
+      const bMin=document.createElement('button');bMin.type='button';bMin.className='mod-step-btn';bMin.textContent='−';bMin.dataset.addonDec=a.id;
+      const val=document.createElement('span');val.className='mod-step-val';val.textContent=String(qty);
+      const bMax=document.createElement('button');bMax.type='button';bMax.className='mod-step-btn';bMax.textContent='+';bMax.dataset.addonInc=a.id;
+      bMin.addEventListener('click',()=>{modAddonState[a.id]=Math.max(0,(modAddonState[a.id]||0)-1);renderModularAddons();});
+      bMax.addEventListener('click',()=>{modAddonState[a.id]=Math.min(a.max,(modAddonState[a.id]||0)+1);renderModularAddons();});
+      sw.append(bMin,val,bMax);
+      ctrl.append(lbl,sw);
+    }else{
+      const lbl=document.createElement('span');lbl.style.fontSize='11px';lbl.style.color='#cbd5e1';lbl.textContent=qty?'Incluído no pacote':'Opcional';
+      const bt=document.createElement('button');bt.type='button';bt.className='mod-toggle-btn'+(qty?' on':'');bt.textContent=qty?'✓ Ativado':'+ Adicionar';bt.dataset.addonToggle=a.id;
+      bt.addEventListener('click',()=>{modAddonState[a.id]=qty?0:1;renderModularAddons();});
+      ctrl.append(lbl,bt);
+    }
+    card.append(top,ctrl);
+    return card;
+  }));
+  let monthlySum=0, onceSum=0;
+  const picked=[];
+  for(const a of MOD_ADDONS_CATALOG){
+    const qty=modAddonState[a.id]||0;
+    if(!qty) continue;
+    const p=(a.prices[mkt]??a.prices.BR)*qty;
+    if(a.unit==='avulso') onceSum+=p; else monthlySum+=p;
+    picked.push(a.type==='count'?(qty+'× '+a.name):a.name);
+  }
+  const parts=[];
+  if(monthlySum>0) parts.push(fmtMoney(monthlySum,mkt)+'/mês');
+  if(onceSum>0) parts.push(fmtMoney(onceSum,mkt)+' avulso');
+  $('modTotalVal').textContent=parts.length?parts.join(' + '):(fmtMoney(0,mkt)+' / mês');
+  $('modSummaryTxt').textContent=picked.length?('Selecionados: '+picked.join(' · ')):'Selecione um ou mais complementos acima para simular o valor exato.';
+}
+if($('btnResetAddons')) $('btnResetAddons').addEventListener('click',()=>{
+  Object.keys(modAddonState).forEach(k=>modAddonState[k]=0);
+  renderModularAddons();
+});
+if($('btnCheckoutAddons')) $('btnCheckoutAddons').addEventListener('click',()=>{
+  const mkt=market||'BR';
+  const picked=MOD_ADDONS_CATALOG.filter(a=>(modAddonState[a.id]||0)>0);
+  if(!picked.length){
+    $('modSummaryTxt').textContent='Marque ao menos 1 complemento acima antes de continuar.';
+    return;
+  }
+  const summary=picked.map(a=>(a.type==='count'?(modAddonState[a.id]+'× '):'')+a.name).join(' + ');
+  openCheckout('pro');
+  $('chkTitle').textContent='Contratar Complementos Modulares';
+  $('chkSummary').textContent=summary;
+  $('chkPriceBox').textContent='Total selecionado: '+$('modTotalVal').textContent+' · Mercado: '+mkt+' · Ativação vinculada à sua conta.';
+});
 
 function highlightCompareCol(col){
   document.querySelectorAll('#planCompareBox .plan-compare tr').forEach(tr=>{
