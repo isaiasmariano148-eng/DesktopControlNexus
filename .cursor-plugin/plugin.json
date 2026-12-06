@@ -1,0 +1,15 @@
+{
+  "name": "desktop-control-nexus",
+  "displayName": "Desktop Control Nexus",
+  "version": "1.5.7",
+  "description": "Zero-telemetry Windows MCP server (35 tools) & Desktop Commander alternative: GUI automation, remote desktop (OAuth 2.1), SHA-256 surgical edits, UTF-8 PowerShell & winget.",
+  "author": "Isaias Mariano (Nexus IA by BeFree)",
+  "repository": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
+  "license": "MIT",
+  "mcpServers": {
+    "desktop-control-nexus": {
+      "command": "npx",
+      "args": ["-y", "desktop-control-nexus"]
+    }
+  }
+}

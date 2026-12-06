@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "desktop-control-nexus": {
+      "command": "npx",
+      "args": ["-y", "desktop-control-nexus"]
+    }
+  }
+}
