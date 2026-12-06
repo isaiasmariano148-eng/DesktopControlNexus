@@ -288,6 +288,14 @@
   },
   "other_markets": "Set prices based on local competitors and purchasing power; no currency symbol substitution. Annual plans prioritized to minimize fixed MoR transaction fees (5% + $0.50).",
   "previous_subscriptions": "Preserve terms; do not migrate automatically.",
+  "checkout_urls": {
+    "essential_BR_month": "https://buy.stripe.com/3cI28tfjZc8RaGbcwn9ws03",
+    "pro_BR_month": "https://buy.stripe.com/3cI3cx2xda0J9C71RJ9ws04",
+    "ultra_BR_month": "https://buy.stripe.com/28E5kFefV8WF8y367Z9ws05",
+    "business_BR_month": "https://buy.stripe.com/7sY9AV6Ntgp75lRfIz9ws06",
+    "business_platinum_BR_month": "https://buy.stripe.com/8x200lgo34Gp7tZ0NF9ws07",
+    "business_black_BR_month": "https://buy.stripe.com/8x24gB9ZF2yh9C73ZR9ws08"
+  },
   "pix": {
     "key": "08909025697",
     "key_type": "cpf",

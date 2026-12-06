@@ -20,7 +20,10 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
+
+from nexus_device_mesh import DeviceMeshStore
+from nexus_oauth import RealOAuthManager, load_oauth_config, save_oauth_config
 
 from nexus_diagnostics import (
     VALID_CATEGORIES,
@@ -256,50 +259,93 @@ header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg-el
 .tool-item b{display:block;font-size:13px;font-family:Consolas,monospace}
 .tool-item small{color:var(--muted);font-size:11px;display:block;margin-top:2px}
 
-.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
-.plan{position:relative;min-width:0;background:var(--bg-soft);border:1.5px solid var(--edge);border-radius:16px;padding:15px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;transition:transform .16s,box-shadow .16s,border-color .16s}
-.plan:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.28)}
-.plan.plan-free{border-top:4px solid #10b981}
-.plan.plan-essential{border-top:4px solid #38bdf8}
-.plan.plan-pro{border-color:#f59e0b;border-top:4px solid #f59e0b;box-shadow:0 0 0 1px rgba(245,158,11,.35),0 14px 32px rgba(245,158,11,.12);background:linear-gradient(180deg,color-mix(in srgb,#f59e0b 8%,var(--bg-soft)),var(--bg-soft))}
-.plan.plan-ultra{border-top:4px solid #a855f7}
-.plan.plan-business{border-top:4px solid #ec4899}
-.plan.plan-platinum{border-top:4px solid #94a3b8}
-.plan.plan-black{border-top:4px solid #f8fafc;border-color:#64748b;background:linear-gradient(180deg,color-mix(in srgb,#334155 24%,var(--bg-soft)),var(--bg-soft))}
-.plan-badge{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}
-.plan-badge.b-free{background:rgba(16,185,129,.16);color:#34d399;border:1px solid rgba(16,185,129,.4)}
-.plan-badge.b-essential{background:rgba(56,189,248,.16);color:#38bdf8;border:1px solid rgba(56,189,248,.4)}
-.plan-badge.b-pro{background:linear-gradient(90deg,#f59e0b,#eab308);color:#111827}
-.plan-badge.b-ultra{background:rgba(168,85,247,.18);color:#c084fc;border:1px solid rgba(168,85,247,.45)}
-.plan-badge.b-business{background:rgba(236,72,153,.16);color:#f472b6;border:1px solid rgba(236,72,153,.4)}
+/* Luxury Dynamic Plans UI (Gold + Animated Crowns + Live Particles) */
+#view-plans .card.plans-lux-shell{position:relative;overflow:visible;background:radial-gradient(ellipse at 50% 0%,rgba(212,175,55,.11),transparent 58%),linear-gradient(180deg,#0b0d14 0%,#08090f 100%);border:1px solid rgba(212,175,55,.28);box-shadow:0 24px 64px rgba(0,0,0,.55);padding:26px 22px 24px}
+[data-theme="daylight"] #view-plans .card.plans-lux-shell{background:radial-gradient(ellipse at 50% 0%,rgba(212,175,55,.16),transparent 60%),linear-gradient(180deg,#161923 0%,#0d1018 100%);color:#f8fafc}
+.plans-lux-head{text-align:center;margin-bottom:16px}
+.plans-lux-brand{display:inline-flex;align-items:center;justify-content:center;gap:11px;margin-bottom:6px}
+.plans-lux-brand img{width:34px;height:34px;border-radius:10px;padding:2px;background:linear-gradient(145deg,#252015,#0c0a07);border:1.5px solid rgba(234,197,104,.75);box-shadow:0 0 18px rgba(212,175,55,.35)}
+.plans-lux-brand span{font-size:24px;font-weight:800;letter-spacing:-.3px;background:linear-gradient(180deg,#fff4cc 0%,#e5be5c 52%,#b58328 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.plans-lux-head h3{margin:0;font-size:15px;font-weight:600;color:#cbd5e1;letter-spacing:.1px}
+.plans-lux-head .sub{max-width:780px;margin:6px auto 0;font-size:12px;color:#94a3b8}
+
+.plan-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:980px;margin:14px auto 34px;padding:6px 8px;border-radius:14px;background:rgba(15,18,28,.88);border:1px solid rgba(212,175,55,.3);box-shadow:inset 0 1px 0 rgba(255,235,170,.08),0 8px 24px rgba(0,0,0,.35)}
+.plan-toolbar .pill-group{background:transparent;border:0;padding:0;gap:4px}
+.plan-toolbar .pill-btn{border-radius:10px;padding:7px 14px;font-size:12px;font-weight:600;color:#cbd5e1;border:1px solid transparent;transition:all .2s ease}
+.plan-toolbar .pill-btn:hover{color:#fef08a;background:rgba(212,175,55,.08)}
+.plan-toolbar .pill-btn.active{background:linear-gradient(180deg,rgba(212,175,55,.22),rgba(161,118,28,.16));color:#fde68a;border:1px solid rgba(234,197,104,.62);box-shadow:0 0 14px rgba(212,175,55,.2)}
+
+.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:10px;align-items:stretch}
+.plan{--mx:50%;--my:20%;position:relative;min-width:0;background:radial-gradient(280px circle at var(--mx) var(--my),rgba(234,197,104,.13),transparent 70%),linear-gradient(180deg,#1a1d26 0%,#10121a 38%,#0b0d13 100%);border:1.5px solid rgba(212,175,55,.52);border-radius:18px;padding:18px 14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;color:#f1f5f9;box-shadow:inset 0 1px 0 rgba(255,240,190,.16),0 14px 34px rgba(0,0,0,.45);transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s ease,border-color .24s ease;animation:planEnter .38s ease backwards}
+.plan::after{content:'';position:absolute;inset:4px;border-radius:14px;border:1px solid rgba(212,175,55,.16);pointer-events:none}
+.plan:hover,.plan.is-synced{transform:translateY(-6px);border-color:rgba(248,215,120,.92);box-shadow:inset 0 1px 0 rgba(255,244,204,.28),0 20px 44px rgba(0,0,0,.58),0 0 26px rgba(212,175,55,.22)}
+.plan.plan-pro,.plan.featured{border-width:2px;border-color:#f3cf6d;background:radial-gradient(300px circle at var(--mx) var(--my),rgba(250,204,21,.2),transparent 68%),linear-gradient(180deg,#2a2315 0%,#15130f 42%,#0c0c11 100%);box-shadow:inset 0 1px 0 rgba(255,244,196,.35),0 0 34px rgba(245,188,52,.28),0 18px 42px rgba(0,0,0,.55);animation:planEnter .38s ease backwards,goldAuraPulse 3.6s ease-in-out infinite}
+.plan.plan-ultra,.plan.plan-black{border-width:1.8px;border-color:rgba(110,231,130,.72);background:radial-gradient(300px circle at var(--mx) var(--my),rgba(74,222,128,.16),transparent 68%),linear-gradient(180deg,#15241b 0%,#101514 42%,#0a0d0e 100%);box-shadow:inset 0 1px 0 rgba(187,247,208,.24),0 0 30px rgba(74,222,128,.22),0 18px 42px rgba(0,0,0,.55);animation:planEnter .38s ease backwards,emeraldAuraPulse 3.4s ease-in-out infinite}
+.plan.plan-ultra:hover,.plan.plan-black:hover{border-color:#86efac;box-shadow:inset 0 1px 0 rgba(220,252,231,.35),0 0 40px rgba(74,222,128,.36),0 22px 48px rgba(0,0,0,.6)}
+
+/* Animated Floating 3D Crowns + Live Canvas Particles */
+.plan-crown-stage{position:absolute;top:-42px;left:50%;transform:translateX(-50%);width:150px;height:66px;pointer-events:none;z-index:8;display:flex;align-items:center;justify-content:center}
+.plan-crown-canvas{position:absolute;inset:-14px -18px -6px -18px;width:calc(100% + 36px);height:calc(100% + 20px);pointer-events:none}
+.plan-crown-svg{position:relative;z-index:2;width:62px;height:46px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.65));animation:crownFloat 2.8s ease-in-out infinite}
+.plan-crown-stage.is-gold .plan-crown-svg{filter:drop-shadow(0 0 14px rgba(250,204,21,.75)) drop-shadow(0 6px 10px rgba(0,0,0,.7))}
+.plan-crown-stage.is-emerald .plan-crown-svg{filter:drop-shadow(0 0 16px rgba(74,222,128,.85)) drop-shadow(0 6px 10px rgba(0,0,0,.7));animation:crownFloat 2.5s ease-in-out infinite}
+
+.plan-head-box{text-align:center;padding:8px 6px 10px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.01));border-bottom:1px solid rgba(212,175,55,.18)}
+.plan-name{display:block;font-size:20px;font-weight:800;letter-spacing:-.2px;color:#f8fafc;margin-top:2px}
+.plan-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.45px;text-transform:uppercase;margin-bottom:4px}
+.plan-badge.b-free{background:rgba(16,185,129,.16);color:#6ee7b7;border:1px solid rgba(52,211,153,.4)}
+.plan-badge.b-essential{background:rgba(56,189,248,.14);color:#7dd3fc;border:1px solid rgba(56,189,248,.4)}
+.plan-badge.b-pro{background:linear-gradient(90deg,#f6d365,#d4a026);color:#141006}
+.plan-badge.b-ultra{background:rgba(74,222,128,.16);color:#86efac;border:1px solid rgba(74,222,128,.5)}
+.plan-badge.b-business{background:linear-gradient(90deg,#f6d365,#d4a026);color:#141006}
 .plan-badge.b-platinum{background:rgba(148,163,184,.18);color:#e2e8f0;border:1px solid rgba(148,163,184,.45)}
-.plan-badge.b-black{background:linear-gradient(90deg,#1e293b,#0f172a);color:#f8fafc;border:1px solid #94a3b8}
-.plan-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 6px;padding:10px 14px;border-radius:12px;background:var(--bg-soft);border:1px solid var(--edge)}
+.plan-badge.b-black{background:rgba(74,222,128,.16);color:#86efac;border:1px solid rgba(74,222,128,.5)}
+
+.plan .price-row{display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap;margin:4px 0 2px}
+.plan .price{font-size:28px;font-weight:900;letter-spacing:-.6px;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff7d6 0%,#e8c266 55%,#b8872b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;animation:pricePop .28s ease}
+.plan-strike{font-size:12px;color:#94a3b8;text-decoration:line-through;font-weight:600}
+.plan .subprice{font-size:11px;color:#9ca3af;line-height:1.35;text-align:center;margin-bottom:6px}
+.plan-quota-pill{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px 12px;border-radius:999px;background:rgba(8,10,16,.86);border:1px solid rgba(212,175,55,.4);font-size:11px;font-weight:700;color:#fde68a;box-shadow:inset 0 1px 0 rgba(255,235,170,.12)}
+
+.plan-cols-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 2px;flex:1}
+.plan-sec{border-top:0;padding-top:2px;margin-top:0}
+.plan-sec-lbl{font-size:9.5px;font-weight:800;letter-spacing:.55px;text-transform:uppercase;color:#d6b978;margin-bottom:6px;line-height:1.25}
+.plan-check-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:7px;font-size:11.2px;color:#e2e8f0}
+.plan-check-list li{display:flex;align-items:flex-start;gap:6px;line-height:1.34}
+.plan-check-list li::before{content:'✓';display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin-top:1px;border-radius:50%;font-size:9px;font-weight:900;background:linear-gradient(180deg,#f6d365,#b8862b);color:#120e05;flex-shrink:0}
+.plan.plan-ultra .plan-check-list li::before,.plan.plan-black .plan-check-list li::before{background:linear-gradient(180deg,#a7f3d0,#22c55e);color:#052e16}
+
+.plan-cta-wrap{display:flex;flex-direction:column;gap:7px;margin-top:auto;padding-top:10px}
+.plan-cta-pill{position:relative;overflow:hidden;width:100%;padding:10px 14px;border-radius:999px;font-size:12.5px;font-weight:800;letter-spacing:.15px;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;background:linear-gradient(180deg,#1e2028,#11131a);color:#f3dfaa;border:1.4px solid rgba(212,175,55,.68);box-shadow:inset 0 1px 0 rgba(255,240,190,.16)}
+.plan-cta-pill:hover{transform:translateY(-1px);border-color:#fde047;color:#fffbeb;box-shadow:0 6px 18px rgba(212,175,55,.28)}
+.plan-cta-pill.is-gold{background:linear-gradient(180deg,#f9df84 0%,#dca73b 52%,#b9821f 100%);color:#140f04;border:1.4px solid #fef08a;box-shadow:0 6px 22px rgba(234,179,8,.42),inset 0 1px 0 rgba(255,255,255,.55)}
+.plan-cta-pill.is-gold::after{content:'';position:absolute;top:0;left:-120%;width:65%;height:100%;background:linear-gradient(110deg,transparent,rgba(255,255,255,.52),transparent);animation:goldSheen 3.2s ease-in-out infinite}
+.plan-cta-pill.is-gold:hover{transform:translateY(-2px) scale(1.015);box-shadow:0 10px 28px rgba(245,190,40,.58)}
+.plan-cta-pill.is-edu{font-size:11px;padding:7px 12px;opacity:.92}
+
+.plan-compare-wrap{margin-top:20px;border:1.3px solid rgba(212,175,55,.42);border-radius:14px;overflow-x:auto;background:linear-gradient(180deg,#12141c,#0b0d13);box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.plan-compare{width:100%;border-collapse:collapse;font-size:12px;color:#e2e8f0}
+.plan-compare th,.plan-compare td{padding:10px 14px;border-bottom:1px solid rgba(212,175,55,.2);border-right:1px solid rgba(212,175,55,.14);text-align:left;transition:background .18s ease}
+.plan-compare th:last-child,.plan-compare td:last-child{border-right:0}
+.plan-compare th{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.45px;color:#e7cb82;background:rgba(212,175,55,.08)}
+.plan-compare tr:last-child td{border-bottom:none}
+.plan-compare tr:hover td{background:rgba(212,175,55,.05)}
+.plan-compare .col-hi{background:rgba(234,197,104,.13)!important;color:#fffbeb}
+
+@keyframes planEnter{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes crownFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1.5deg)}}
+@keyframes goldAuraPulse{0%,100%{box-shadow:inset 0 1px 0 rgba(255,244,196,.35),0 0 28px rgba(245,188,52,.24),0 18px 42px rgba(0,0,0,.55)}50%{box-shadow:inset 0 1px 0 rgba(255,244,196,.48),0 0 42px rgba(245,188,52,.42),0 18px 44px rgba(0,0,0,.58)}}
+@keyframes emeraldAuraPulse{0%,100%{box-shadow:inset 0 1px 0 rgba(187,247,208,.24),0 0 26px rgba(74,222,128,.2),0 18px 42px rgba(0,0,0,.55)}50%{box-shadow:inset 0 1px 0 rgba(187,247,208,.38),0 0 40px rgba(74,222,128,.38),0 18px 44px rgba(0,0,0,.58)}}
+@keyframes goldSheen{0%,60%{left:-120%}100%{left:140%}}
+@keyframes pricePop{from{opacity:.55;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@media(max-width:1120px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:46px}}
+@media(max-width:640px){.plans{grid-template-columns:1fr!important;row-gap:46px}.plan-cols-2{grid-template-columns:1fr}}
+
+.reconnect-toast{position:fixed;bottom:18px;right:18px;z-index:9999;background:var(--bg-elev);border:1.5px solid #38bdf8;color:var(--ink);padding:11px 16px;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.45);font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px}
 .security-strip{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:22px;margin-bottom:10px}
 .sec-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:11px;font-weight:600;background:var(--bg-elev);border:1px solid var(--edge);color:var(--muted)}
 .sec-badge strong{color:var(--green)}
 .brand-icon-silver{width:40px;height:40px;object-fit:contain;border-radius:12px;padding:3px;background:linear-gradient(145deg,#1e2026,#0e0f12);border:1.8px solid #cbd5e1;box-shadow:0 0 0 1px rgba(241,245,249,.28),0 0 12px rgba(203,213,225,.35)}
-.plan .price-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px}
-.plan .price{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
-.plan.plan-pro .price{color:#fbbf24}
-.plan.plan-essential .price{color:#38bdf8}
-.plan.plan-ultra .price{color:#c084fc}
-.plan.plan-business .price{color:#f472b6}
-.plan.plan-free .price{color:#34d399}
-[data-theme="daylight"] .plan.plan-pro .price{color:#b45309}
-[data-theme="daylight"] .plan.plan-essential .price{color:#0284c7}
-[data-theme="daylight"] .plan.plan-ultra .price{color:#7e22ce}
-[data-theme="daylight"] .plan.plan-business .price{color:#be185d}
-[data-theme="daylight"] .plan.plan-free .price{color:#059669}
-.plan-strike{font-size:12px;color:var(--muted);text-decoration:line-through;font-weight:600}
-.plan .subprice{font-size:12px;color:var(--muted);line-height:1.4}
-.plan-check-list{list-style:none;padding:0;margin:6px 0 4px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text)}
-.plan-check-list li{display:flex;align-items:flex-start;gap:7px;line-height:1.38}
-.plan-check-list li::before{content:'✓';font-weight:900;color:#10b981;flex-shrink:0}
-.plan.plan-pro .plan-check-list li::before{color:#f59e0b}
-.plan.plan-ultra .plan-check-list li::before{color:#c084fc}
-.plan.plan-business .plan-check-list li::before{color:#f472b6}
-.plan-quota-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;background:var(--bg);border:1px solid var(--edge);font-size:11px;font-weight:700;color:var(--text)}
 .home-plan-promo{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:13px 18px;margin-bottom:14px;border-radius:14px;border:1px solid rgba(250,204,21,.45);background:linear-gradient(120deg,rgba(15,23,42,.95),rgba(30,41,59,.92) 55%,rgba(88,28,135,.55));box-shadow:0 8px 24px rgba(0,0,0,.22)}
 [data-theme="daylight"] .home-plan-promo{background:linear-gradient(120deg,#1e293b,#312e81 65%,#581c87);color:#f8fafc}
 .hpp-left{display:flex;flex-direction:column;gap:3px;min-width:240px;flex:1}
@@ -511,18 +557,47 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           </div>
 
           <div class="card">
-            <h3>Dispositivos Conectados</h3>
-            <p class="sub">Máquinas autorizadas localmente para acesso pelas suas IAs. Planos <strong>Empresas</strong> suportam auditoria multi-dispositivo.</p>
+            <h3>Dispositivos Conectados &amp; Encadeamento</h3>
+            <p class="sub">Conecte e encadeie outros computadores sem usar terminal: gere um código de 1 clique, baixe o conector automático ou descubra PCs no mesmo Wi-Fi/LAN.</p>
             <div class="dev-row">
               <div>
-                <div><span class="presence-dot on"></span><strong id="devHostname">Este Computador</strong></div>
+                <div><span class="presence-dot on"></span><strong id="devHostname">Este Computador</strong> <span class="badge free" style="margin-left:4px">Principal</span></div>
                 <div id="devOs" style="font-size:11px;color:var(--muted)">Windows · Conector MCP Local</div>
               </div>
               <span class="verified-badge teacher" style="margin:0">Online</span>
             </div>
-            <div class="row" style="margin-top:10px">
-              <button class="btn" data-jump="help">Como conectar outro dispositivo</button>
+            <div id="meshDeviceList" style="margin-top:8px"></div>
+            <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+              <button id="btnOpenPairWizard" class="btn primary" type="button">+ Conectar / Encadear Outro PC</button>
+              <button id="btnDiscoverLan" class="btn" type="button">🔍 Procurar na Rede Wi-Fi/LAN</button>
             </div>
+            <div id="meshPairPanel" class="note hidden" style="margin-top:10px;padding:12px;border:1px solid rgba(56,189,248,.38);border-radius:10px">
+              <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+                <strong>🔗 Assistente 1-Clique: Conectar &amp; Encadear Dispositivo</strong>
+                <button id="btnClosePairPanel" class="btn" type="button" style="padding:3px 8px">✕</button>
+              </div>
+              <div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap">
+                <button id="btnGenPairCode" class="btn primary" type="button">1. Gerar Código Seguro (5 min)</button>
+                <button id="btnDownloadPairBat" class="btn hidden" type="button">⬇ Baixar Conector 1-Clique (.bat)</button>
+                <button id="btnCopyPairCode" class="btn hidden" type="button">📋 Copiar Código</button>
+              </div>
+              <div id="pairCodeOut" style="font-size:12px;margin-bottom:10px;color:var(--muted)">Clique em <strong>Gerar Código Seguro</strong> neste PC. No segundo computador, dê duplo clique no conector baixado ou digite o código abaixo.</div>
+              <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:6px">
+                <div style="font-size:12px;font-weight:600;margin-bottom:6px">Ou encadeie um dispositivo agora com o código gerado:</div>
+                <div class="row" style="gap:6px;flex-wrap:wrap">
+                  <input id="pairCodeInput" class="field" placeholder="Código (ex: NX-4829-K7PQ)" style="margin:0;flex:1;min-width:140px;text-transform:uppercase" />
+                  <input id="pairDevName" class="field" placeholder="Nome do 2º PC (ex: Notebook Escritório)" style="margin:0;flex:1;min-width:160px" />
+                  <select id="pairTransport" class="sel" aria-label="Tipo de conexão">
+                    <option value="lan_direct">Mesma Rede (Wi-Fi / LAN)</option>
+                    <option value="tailscale_mesh">Rede Remota (Tailscale / Mesh)</option>
+                    <option value="relay_tunnel">Túnel Seguro (Remoto)</option>
+                  </select>
+                  <button id="btnPairNow" class="btn primary" type="button">Encadear Agora</button>
+                </div>
+              </div>
+              <div id="meshPairStatus" style="margin-top:8px;font-size:12px"></div>
+            </div>
+            <div id="meshLanResults" class="note hidden" style="margin-top:8px"></div>
           </div>
 
           <div class="card">
@@ -553,8 +628,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <!-- VIEW: TOOLS -->
       <section id="view-tools" class="view hidden">
         <div class="card">
-          <h3>Catálogo Completo de Ferramentas MCP (24)</h3>
-          <p class="sub">14 ferramentas gratuitas permanentes (leitura, busca regex, documentos, diagnóstico) + 10 ferramentas Pro/Owner (edição cirúrgica SHA-256, escrita atômica, processos gerenciados).</p>
+          <h3>Catálogo Completo de Ferramentas MCP (35)</h3>
+          <p class="sub">14 ferramentas gratuitas permanentes (leitura, busca regex acelerada por ripgrep, documentos, diagnóstico) + 21 ferramentas Pro/Owner (edição cirúrgica SHA-256, tela, mouse/teclado, janelas, apps, escrita atômica e processos gerenciados).</p>
           <input id="toolFilter" class="field" placeholder="Buscar ferramenta por nome ou descrição...">
           <div id="toolList" class="tool-list"></div>
         </div>
@@ -622,8 +697,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
               <p class="sub">O Desktop Control Nexus conecta suas IAs ao seu computador Windows com <strong>zero telemetria</strong>, edição cirúrgica SHA-256 e proteção contra danos ao sistema (bloqueando disco C:\ inteiro e arquivos secretos).</p>
             </div>
             <div class="help-card">
-              <strong>2. Como Conectar em cada IA</strong>
-              <p class="sub">Use os botões no Painel Principal para <strong>Antigravity, Codex, Copilot e VS Code</strong>. Para <strong>Claude Desktop</strong> instale o pacote <code>.mcpb</code>; para <strong>Cursor, Windsurf ou Gemini</strong>, clique em <em>JSON MCP</em> e cole na configuração MCP.</p>
+              <strong>2. Como Conectar em cada IA &amp; Outro PC</strong>
+              <p class="sub">Para IAs neste PC, clique direto nos botões do Painel Principal (<strong>Antigravity, Codex, Copilot, VS Code</strong>). Para <strong>conectar e encadear outro computador</strong>, clique em <em>+ Conectar / Encadear Outro PC</em> no card <strong>Dispositivos Conectados</strong> — basta gerar o código de 5 min ou baixar o conector 1-clique, sem usar terminal.</p>
             </div>
             <div class="help-card">
               <strong>3. Dispositivos &amp; Atualizações</strong>
@@ -705,23 +780,29 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 
       <!-- VIEW: PLANS -->
       <section id="view-plans" class="view hidden">
-        <div class="card">
-          <div>
+        <div class="card plans-lux-shell">
+          <div class="plans-lux-head">
+            <div class="plans-lux-brand">
+              <img src="nexus.png" alt="Desktop Control Nexus">
+              <span>Desktop Control Nexus</span>
+            </div>
             <h3>Planos — Preço Justo para Adoção em Massa</h3>
             <p class="sub" id="plansSub">Ao criar sua conta, o plano <strong>Free</strong> já inicia automaticamente com <strong>7 dias do Pro (30.000 ações)</strong> e depois segue gratuito permanente. Todas as cotas mostram o limite de <strong>ações executadas pela IA por mês</strong>, sem custos ocultos.</p>
           </div>
           <div class="plan-toolbar">
             <div class="pill-group" role="group" aria-label="Categoria de planos">
               <button class="pill-btn active" id="btnTabPersonal" data-plan-tab="personal">👤 Pessoal (4 Planos)</button>
-              <button class="pill-btn" id="btnTabBusiness" data-plan-tab="business">🏢 Empresas &amp; Instituições (4 Planos)</button>
+              <button class="pill-btn" id="btnTabBusiness" data-plan-tab="business">🏢 Empresas (4 Planos)</button>
+              <button class="pill-btn" id="btnTabEdu" data-plan-tab="education">🎓 Educação &amp; Universidades</button>
             </div>
-            <div class="pill-group" role="group" aria-label="Ciclo de cobrança" style="border-color:var(--accent)">
+            <div class="pill-group" role="group" aria-label="Ciclo de cobrança">
               <button class="pill-btn active" id="btnCycleMonth" data-plan-cycle="month">Mensal</button>
               <button class="pill-btn" id="btnCycleYear" data-plan-cycle="year">Anual (até 33% OFF)</button>
             </div>
           </div>
           <div id="planCards" class="plans"></div>
-          <div id="plansFooterNote" class="note" style="margin-top:14px">
+          <div id="planCompareBox" class="plan-compare-wrap"></div>
+          <div id="plansFooterNote" class="note" style="margin-top:14px;background:rgba(15,18,28,.7);border-color:rgba(212,175,55,.26);color:#cbd5e1">
             ✓ Atualizações automáticas seguras incluídas · Zero telemetria · 🎓 <strong>Universidades Federais</strong> têm acesso institucional grátis (Empresas Prime) e <strong>professores de escolas públicas</strong> têm <strong>50% OFF</strong> com e-mail institucional verificado.
           </div>
         </div>
@@ -781,24 +862,35 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           </div>
 
           <div class="card" style="grid-column:1/-1">
-            <h3 style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/></svg> <span class="set-h3-txt" id="sgTitle">Conta &amp; Login (Modelo Desktop Commander)</span></h3>
-            <p class="sub" id="sgSub">Faça login simples com Google, GitHub ou seu e-mail para ativar o conector e iniciar automaticamente no plano Free (com 7 dias de Pro · 30.000 ações). Se usar e-mail institucional, o painel Educação &amp; Equipe será liberado automaticamente.</p>
+            <h3 style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/></svg> <span class="set-h3-txt" id="sgTitle">Conta &amp; Login (OAuth Real · GitHub &amp; Google)</span></h3>
+            <p class="sub" id="sgSub">Autenticação real no navegador oficial (GitHub OAuth / Device Flow e Google OAuth PKCE RFC 8252) com retorno verificado ao aplicativo — nunca simulamos login. Você também pode usar modo local com e-mail (claramente sinalizado) ou e-mail institucional para liberar Educação &amp; Equipe.</p>
             <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
-              <button id="btnLoginGoogle" class="btn" type="button" data-quick-prov="google">Entrar com Google</button>
-              <button id="btnLoginGithub" class="btn" type="button" data-quick-prov="github">Entrar com GitHub</button>
-              <input id="sgHandle" class="field" placeholder="Seu e-mail (pessoal, institucional ou corporativo)" style="margin:0;flex:1;min-width:220px" />
+              <button id="btnLoginGithub" class="btn primary" type="button" data-oauth-prov="github">🔐 Entrar com GitHub (Real)</button>
+              <button id="btnLoginGoogle" class="btn" type="button" data-oauth-prov="google">🔐 Entrar com Google (Real)</button>
+              <input id="sgHandle" class="field" placeholder="Ou e-mail local / institucional (ex: voce@empresa.com)" style="margin:0;flex:1;min-width:220px" />
               <select id="sgIdleMin" class="sel" aria-label="Tempo até Auto-Offline">
                 <option value="30" selected>Auto-Offline: 30 min</option>
                 <option value="480">Auto-Offline: 8 horas</option>
                 <option value="720">Auto-Offline: 12 horas</option>
               </select>
-              <button id="btnSgLogin" class="btn primary" type="button">Entrar / Salvar</button>
+              <button id="btnSgLogin" class="btn" type="button" title="Salva identificação apenas localmente (não substitui login OAuth)">Entrar (Modo Local)</button>
               <button id="btnSgLogout" class="btn danger" type="button">Sair (Offline)</button>
+            </div>
+            <div id="oauthFlowBox" class="note hidden" style="margin-bottom:10px;padding:12px;border:1px solid rgba(56,189,248,.45);border-radius:10px"></div>
+            <div id="oauthConfigBox" class="note hidden" style="margin-bottom:10px;padding:12px;border:1px solid rgba(250,204,21,.45);border-radius:10px">
+              <strong>⚙️ Configurar OAuth Real (Client IDs públicos · zero segredos)</strong>
+              <p class="sub" style="margin:4px 0 8px">Para abrir a tela oficial de autorização do GitHub ou Google diretamente deste computador, salve o Client ID público (RFC 8252 / Device Flow — não usa client_secret):</p>
+              <div class="row" style="gap:8px;flex-wrap:wrap">
+                <input id="cfgGithubCid" class="field" placeholder="GitHub OAuth Client ID (ex: Ov23li...)" style="margin:0;flex:1;min-width:200px" />
+                <input id="cfgGoogleCid" class="field" placeholder="Google OAuth Desktop Client ID (...apps.googleusercontent.com)" style="margin:0;flex:1;min-width:240px" />
+                <button id="btnSaveOauthCfg" class="btn primary" type="button">Salvar Client IDs</button>
+              </div>
             </div>
             <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
               <button id="btnOpenEduFromSettings" class="btn" type="button" data-jump="education">🎓 Verificar E-mail Institucional (Educação / Univ. Federal)</button>
+              <button id="btnToggleOauthCfg" class="btn" type="button">⚙️ Configurar Client IDs OAuth</button>
             </div>
-            <div id="sgStatus" class="note" style="margin-top:0">Faça login acima para conectar sua conta e manter o status Online com Auto-Offline automático.</div>
+            <div id="sgStatus" class="note" style="margin-top:0">Clique em "Entrar com GitHub (Real)" ou "Entrar com Google (Real)" para autenticar no navegador oficial.</div>
           </div>
         </div>
       </section>
@@ -911,14 +1003,57 @@ function setEduVisibility(show){
   if($('navEduSide')) $('navEduSide').classList.toggle('hidden',!eduUnlocked);
 }
 
+let _reconnecting=false;
+function startAutoReconnect(){
+  if(_reconnecting) return;
+  _reconnecting=true;
+  let toast=document.getElementById('dcnReconnectToast');
+  if(!toast){
+    toast=document.createElement('div');
+    toast.id='dcnReconnectToast';
+    toast.className='reconnect-toast';
+    toast.textContent='🔄 Reconectando automaticamente ao Desktop Control Nexus… (não feche esta aba)';
+    document.body.appendChild(toast);
+  }
+  const started=Date.now();
+  const iv=setInterval(async()=>{
+    try{
+      const hr=await fetch('./api/health',{cache:'no-store'});
+      if(hr.ok){
+        clearInterval(iv);
+        toast.textContent='✅ Reconectado! Atualizando painel…';
+        setTimeout(()=>window.location.reload(),350);
+        return;
+      }
+    }catch{}
+    if(Date.now()-started>35000){
+      clearInterval(iv);
+      _reconnecting=false;
+      toast.textContent='⚠️ Painel local pausado. Reabra o atalho Desktop Control Nexus — esta aba reconectará automaticamente.';
+    }
+  },700);
+}
+
 async function api(path,body){
-  const r=await fetch('./api/'+path,{
-    method:body===undefined?'GET':'POST',
-    headers:{'X-Nexus-Session':TOKEN,...(body===undefined?{}:{'Content-Type':'application/json'})},
-    body:body===undefined?undefined:JSON.stringify(body),
-    cache:'no-store'
-  });
-  const j=await r.json();
+  let r;
+  try{
+    r=await fetch('./api/'+path,{
+      method:body===undefined?'GET':'POST',
+      headers:{'X-Nexus-Session':TOKEN,...(body===undefined?{}:{'Content-Type':'application/json'})},
+      body:body===undefined?undefined:JSON.stringify(body),
+      cache:'no-store'
+    });
+  }catch(netErr){
+    startAutoReconnect();
+    throw Error('Reconectando automaticamente ao painel local… aguarde 2 segundos.');
+  }
+  let j={};
+  try{j=await r.json();}catch{j={error:'Resposta inválida do servidor local ('+r.status+')'};}
+  if(r.status===403 && String(j.error||'').includes('Local session')){
+    // Server restarted on the same fixed port with a fresh session token -> seamless reload
+    window.location.reload();
+    throw Error('Atualizando sessão local…');
+  }
   if(!r.ok) throw Error(j.error||'Operação recusada');
   return j;
 }
@@ -938,7 +1073,7 @@ function showView(v){
   document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
   const promo=$('homePlanPromoBanner');
   if(promo) promo.classList.toggle('hidden',v==='plans');
-  if(v==='plans') renderPlans();
+  if(v==='plans'){ renderPlans(); }else{ stopPlanCrownFx(); }
   try{window.scrollTo({top:0,behavior:'smooth'})}catch{}
 }
 
@@ -1094,6 +1229,72 @@ function openCheckout(planId){
   $('checkoutModal').classList.remove('hidden');
 }
 
+let _planFxRaf=0;
+function stopPlanCrownFx(){ if(_planFxRaf){ cancelAnimationFrame(_planFxRaf); _planFxRaf=0; } }
+function startPlanCrownFx(){
+  stopPlanCrownFx();
+  const stages=Array.from(document.querySelectorAll('.plan-crown-canvas')).map(cv=>{
+    const kind=cv.dataset.fx||'gold';
+    const ctx=cv.getContext('2d');
+    const W=cv.width, H=cv.height;
+    const pts=Array.from({length:kind==='emerald'?26:22},()=>({
+      x:W*0.2+Math.random()*W*0.6,
+      y:kind==='emerald'?(H*0.85-Math.random()*H*0.3):(H*0.2+Math.random()*H*0.6),
+      vx:(Math.random()-0.5)*(kind==='emerald'?0.55:1.15),
+      vy:kind==='emerald'?(-0.65-Math.random()*1.15):(-0.35-Math.random()*0.85),
+      r:kind==='emerald'?(2.2+Math.random()*3.8):(1.1+Math.random()*2.1),
+      life:Math.random()
+    }));
+    return {cv,ctx,W,H,kind,pts};
+  });
+  if(!stages.length) return;
+  function tick(){
+    for(const st of stages){
+      const {ctx,W,H,kind,pts}=st;
+      ctx.clearRect(0,0,W,H);
+      for(const p of pts){
+        p.x+=p.vx; p.y+=p.vy; p.life-=kind==='emerald'?0.022:0.026;
+        if(p.life<=0 || p.y<2){
+          p.x=W*0.22+Math.random()*W*0.56;
+          p.y=kind==='emerald'?(H*0.88):(H*0.42+Math.random()*H*0.35);
+          p.vx=(Math.random()-0.5)*(kind==='emerald'?0.65:1.3);
+          p.vy=kind==='emerald'?(-0.7-Math.random()*1.2):(-0.35-Math.random()*0.95);
+          p.life=0.85+Math.random()*0.35;
+        }
+        const a=Math.max(0,Math.min(1,p.life));
+        if(kind==='emerald'){
+          const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*2.4);
+          g.addColorStop(0,`rgba(220,252,231,${(a*0.92).toFixed(2)})`);
+          g.addColorStop(0.45,`rgba(74,222,128,${(a*0.72).toFixed(2)})`);
+          g.addColorStop(1,'rgba(16,185,129,0)');
+          ctx.fillStyle=g;
+          ctx.beginPath();ctx.arc(p.x,p.y,p.r*2.4,0,Math.PI*2);ctx.fill();
+        }else{
+          ctx.fillStyle=`rgba(254,240,138,${(a*0.95).toFixed(2)})`;
+          ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+          if(p.r>2.1){
+            ctx.strokeStyle=`rgba(253,224,71,${(a*0.75).toFixed(2)})`;
+            ctx.lineWidth=1;
+            ctx.beginPath();ctx.moveTo(p.x-4,p.y);ctx.lineTo(p.x+4,p.y);ctx.moveTo(p.x,p.y-4);ctx.lineTo(p.x,p.y+4);ctx.stroke();
+          }
+        }
+      }
+    }
+    _planFxRaf=requestAnimationFrame(tick);
+  }
+  _planFxRaf=requestAnimationFrame(tick);
+}
+
+function makeCrownHtml(kind){
+  if(kind==='gold'){
+    return `<div class="plan-crown-stage is-gold" aria-hidden="true"><canvas class="plan-crown-canvas" data-fx="gold" width="186" height="86"></canvas><svg class="plan-crown-svg" viewBox="0 0 72 52"><defs><linearGradient id="cgGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff8d6"/><stop offset="45%" stop-color="#f5c953"/><stop offset="100%" stop-color="#a67218"/></linearGradient></defs><path d="M10 42 L6 16 L24 27 L36 7 L48 27 L66 16 L62 42 Z" fill="url(#cgGold)" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/><rect x="10" y="40" width="52" height="7" rx="3.2" fill="url(#cgGold)" stroke="#fef08a" stroke-width="1.2"/><circle cx="36" cy="27" r="3.4" fill="#fffbeb"/><circle cx="20" cy="31" r="2.2" fill="#fde047"/><circle cx="52" cy="31" r="2.2" fill="#fde047"/><circle cx="36" cy="6" r="2.6" fill="#fffbeb"/><circle cx="6" cy="15" r="2.2" fill="#fde047"/><circle cx="66" cy="15" r="2.2" fill="#fde047"/></svg></div>`;
+  }
+  if(kind==='emerald'){
+    return `<div class="plan-crown-stage is-emerald" aria-hidden="true"><canvas class="plan-crown-canvas" data-fx="emerald" width="186" height="86"></canvas><svg class="plan-crown-svg" viewBox="0 0 72 52"><defs><linearGradient id="cgEm" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ecfccb"/><stop offset="45%" stop-color="#86efac"/><stop offset="100%" stop-color="#16a34a"/></linearGradient></defs><path d="M10 42 L6 16 L24 27 L36 7 L48 27 L66 16 L62 42 Z" fill="url(#cgEm)" stroke="#dcfce7" stroke-width="1.6" stroke-linejoin="round"/><rect x="10" y="40" width="52" height="7" rx="3.2" fill="url(#cgEm)" stroke="#dcfce7" stroke-width="1.2"/><circle cx="36" cy="27" r="3.4" fill="#f0fdf4"/><circle cx="20" cy="31" r="2.2" fill="#bbf7d0"/><circle cx="52" cy="31" r="2.2" fill="#bbf7d0"/><circle cx="36" cy="6" r="2.6" fill="#f0fdf4"/><circle cx="6" cy="15" r="2.2" fill="#bbf7d0"/><circle cx="66" cy="15" r="2.2" fill="#bbf7d0"/></svg></div>`;
+  }
+  return '';
+}
+
 function renderPlans(){
   market=detectAutoMarket(currentLang);
   const m=PLAN_DATA[market]||PLAN_DATA.BR;
@@ -1105,43 +1306,80 @@ function renderPlans(){
   if($('btnCycleYear')) $('btnCycleYear').textContent=c.cycleY;
 
   const personalItems=[
-    {id:'free',cls:'plan-free',badge:c.freeBadge,badgeCls:'b-free',name:c.freeName,price:m.sym+'0',strike:'',sub:c.freeSub,quota:c.freeQ,bullets:c.freeB,feat:false,cta:c.freeCta,eduBtn:false},
-    {id:'essential',cls:'plan-essential',badge:c.essBadge,badgeCls:'b-essential',name:c.essName,price:isYear?(m.sym+m.essY+c.yr):(m.sym+m.essM+c.mo),strike:isYear?'':(m.sym+m.essOld),sub:isYear?(c.eq+m.essEq):(c.or+m.sym+m.essY+c.yr+' ('+m.essEq+')'),quota:c.essQ,bullets:c.essB,feat:false,cta:c.essCta,eduBtn:false},
-    {id:'pro',cls:'plan-pro',badge:c.proBadge,badgeCls:'b-pro',name:c.proName,price:isYear?(m.sym+m.proY+c.yr):(m.sym+m.proM+c.mo),strike:isYear?'':(m.sym+m.proOld),sub:isYear?(c.eq+m.proEq+' · '+c.proEdu):(c.or+m.sym+m.proY+c.yr+' · '+c.proEdu),quota:c.proQ,bullets:c.proB,feat:true,cta:c.proCta,eduBtn:true},
-    {id:'ultra',cls:'plan-ultra',badge:c.ultBadge,badgeCls:'b-ultra',name:c.ultName,price:isYear?(m.sym+m.ultY+c.yr):(m.sym+m.ultM+c.mo),strike:isYear?'':(m.sym+m.ultOld),sub:isYear?(c.eq+m.ultEq+' · '+c.ultEdu):(c.ultEdu+' ('+m.sym+m.ultEdu+c.mo+')'),quota:c.ultQ,bullets:c.ultB,feat:false,cta:c.ultCta,eduBtn:false}
+    {id:'free',cls:'plan-free',crown:'',badge:c.freeBadge,badgeCls:'b-free',name:c.freeName,price:m.sym+'0',strike:'',sub:c.freeSub,quota:c.freeQ,bullets:c.freeB,feat:false,cta:c.freeCta,eduBtn:false},
+    {id:'essential',cls:'plan-essential',crown:'',badge:c.essBadge,badgeCls:'b-essential',name:c.essName,price:isYear?(m.sym+m.essY+c.yr):(m.sym+m.essM+c.mo),strike:isYear?'':(m.sym+m.essOld),sub:isYear?(c.eq+m.essEq):(c.or+m.sym+m.essY+c.yr+' ('+m.essEq+')'),quota:c.essQ,bullets:c.essB,feat:false,cta:c.essCta,eduBtn:false},
+    {id:'pro',cls:'plan-pro',crown:'gold',badge:c.proBadge,badgeCls:'b-pro',name:c.proName,price:isYear?(m.sym+m.proY+c.yr):(m.sym+m.proM+c.mo),strike:isYear?'':(m.sym+m.proOld),sub:isYear?(c.eq+m.proEq+' · '+c.proEdu):(c.or+m.sym+m.proY+c.yr+' · '+c.proEdu),quota:c.proQ,bullets:c.proB,feat:true,cta:c.proCta,eduBtn:true},
+    {id:'ultra',cls:'plan-ultra',crown:'emerald',badge:c.ultBadge,badgeCls:'b-ultra',name:c.ultName,price:isYear?(m.sym+m.ultY+c.yr):(m.sym+m.ultM+c.mo),strike:isYear?'':(m.sym+m.ultOld),sub:isYear?(c.eq+m.ultEq+' · '+c.ultEdu):(c.ultEdu+' ('+m.sym+m.ultEdu+c.mo+')'),quota:c.ultQ,bullets:c.ultB,feat:false,cta:c.ultCta,eduBtn:false}
   ];
   const businessItems=[
-    {id:'business_free',cls:'plan-free',badge:c.bfBadge,badgeCls:'b-free',name:c.bfName,price:m.sym+'0',strike:'',sub:c.bfSub,quota:c.bfQ,bullets:c.bfB,feat:false,cta:c.bfCta,eduBtn:false},
-    {id:'business',cls:'plan-business',badge:c.bpBadge,badgeCls:'b-business',name:c.bpName,price:isYear?(m.sym+m.bizY+c.yr):(m.sym+m.bizM+c.mo),strike:isYear?'':(m.sym+m.bizOld),sub:isYear?(c.eq+m.bizEq):c.bpSub,quota:c.bpQ,bullets:c.bpB,feat:true,cta:c.bpCta,eduBtn:false},
-    {id:'business_platinum',cls:'plan-platinum',badge:c.bplBadge,badgeCls:'b-platinum',name:c.bplName,price:isYear?(m.sym+m.platY+c.yr):(m.sym+m.platM+c.mo),strike:isYear?'':(m.sym+m.platOld),sub:isYear?(c.eq+m.platEq):c.bplSub,quota:c.bplQ,bullets:c.bplB,feat:false,cta:c.bplCta,eduBtn:false},
-    {id:'business_black',cls:'plan-black',badge:c.bbBadge,badgeCls:'b-black',name:c.bbName,price:isYear?(m.sym+m.blkY+c.yr):(m.sym+m.blkM+c.mo),strike:isYear?'':(m.sym+m.blkOld),sub:isYear?(c.eq+m.blkEq):c.bbSub,quota:c.bbQ,bullets:c.bbB,feat:false,cta:c.bbCta,eduBtn:false}
+    {id:'business_free',cls:'plan-free',crown:'',badge:c.bfBadge,badgeCls:'b-free',name:c.bfName,price:m.sym+'0',strike:'',sub:c.bfSub,quota:c.bfQ,bullets:c.bfB,feat:false,cta:c.bfCta,eduBtn:false},
+    {id:'business',cls:'plan-business',crown:'gold',badge:c.bpBadge,badgeCls:'b-business',name:c.bpName,price:isYear?(m.sym+m.bizY+c.yr):(m.sym+m.bizM+c.mo),strike:isYear?'':(m.sym+m.bizOld),sub:isYear?(c.eq+m.bizEq):c.bpSub,quota:c.bpQ,bullets:c.bpB,feat:true,cta:c.bpCta,eduBtn:false},
+    {id:'business_platinum',cls:'plan-platinum',crown:'',badge:c.bplBadge,badgeCls:'b-platinum',name:c.bplName,price:isYear?(m.sym+m.platY+c.yr):(m.sym+m.platM+c.mo),strike:isYear?'':(m.sym+m.platOld),sub:isYear?(c.eq+m.platEq):c.bplSub,quota:c.bplQ,bullets:c.bplB,feat:false,cta:c.bplCta,eduBtn:false},
+    {id:'business_black',cls:'plan-black',crown:'emerald',badge:c.bbBadge,badgeCls:'b-black',name:c.bbName,price:isYear?(m.sym+m.blkY+c.yr):(m.sym+m.blkM+c.mo),strike:isYear?'':(m.sym+m.blkOld),sub:isYear?(c.eq+m.blkEq):c.bbSub,quota:c.bbQ,bullets:c.bbB,feat:false,cta:c.bbCta,eduBtn:false}
   ];
-  const items=(planTab==='business')?businessItems:personalItems;
-  $('planCards').replaceChildren(...items.map(p=>{
+  const educationItems=[
+    {id:'edu_student',cls:'plan-free',crown:'',badge:'🎓 ESTUDANTES · 100% GRÁTIS',badgeCls:'b-free',name:'Estudante (Pro Grátis)',price:m.sym+'0',strike:m.sym+m.proM+c.mo,sub:'E-mail institucional (.edu, .edu.br, @universidade) · + 30% OFF no Ultra',quota:'⚡ 100.000 ações/mês (Plano Pro)',bullets:['Todas as 35 ferramentas MCP + Modo Turbo UI Booster','30% OFF garantido caso queira fazer upgrade para Ultra','Até 4 sessões paralelas + múltiplas pastas','Renovação automática anual com validação local zero-telemetria'],feat:false,cta:'🎓 Verificar E-mail de Estudante',eduAction:true},
+    {id:'edu_teacher',cls:'plan-pro',crown:'gold',badge:'🎓 PROFESSORES · REDE PÚBLICA',badgeCls:'b-pro',name:'Professor & Turmas',price:m.sym+'0',strike:m.sym+m.proM+c.mo,sub:'Pro 100% Grátis + Painel de Turmas (até 3×30 alunos) + 50% OFF em upgrades',quota:'⚡ 100.000 ações/mês + 30 assentos/turma',bullets:['Criação de até 3 turmas com pasta compartilhada e presença Online','Convite HMAC seguro para alunos + revogação em 1 clique','50% OFF vitalício em planos superiores para rede pública','Compatível com BR (.gov.br/.edu.br), FR (ac-*), ES (educa.*) e EUA (.edu)'],feat:true,cta:'🎓 Verificar E-mail Docente',eduAction:true},
+    {id:'edu_federal',cls:'plan-black',crown:'emerald',badge:'🏛️ UNIVERSIDADES FEDERAIS & IFs',badgeCls:'b-black',name:'Institucional (Empresas Prime)',price:m.sym+'0',strike:m.sym+m.bizM+c.mo,sub:'Acesso institucional gratuito para laboratórios, pesquisa e extensão',quota:'⚡ Até 500.000 ações/mês por assento',bullets:['Tudo do Empresas Prime + gestão centralizada de laboratórios','Auditoria multi-dispositivo SHA-256 + encadeamento de PCs','Política institucional de pastas permitidas com zero telemetria','Suporte dedicado para projetos acadêmicos e pesquisa (SINAPAD / IFs)'],feat:false,cta:'🏛️ Validar Instituição Federal',eduAction:true}
+  ];
+  const items=(planTab==='business')?businessItems:((planTab==='education')?educationItems:personalItems);
+  $('planCards').style.gridTemplateColumns=(planTab==='education')?'repeat(3,minmax(0,1fr))':'repeat(4,minmax(0,1fr))';
+  $('planCards').replaceChildren(...items.map((p,colIdx)=>{
     const card=document.createElement('div');
     card.className='plan '+p.cls+(p.feat?' featured':'');
+    card.style.animationDelay=(colIdx*55)+'ms';
+    card.dataset.colIdx=String(colIdx+1);
+    card.addEventListener('mousemove',ev=>{
+      const r=card.getBoundingClientRect();
+      card.style.setProperty('--mx',((ev.clientX-r.left)/r.width*100).toFixed(1)+'%');
+      card.style.setProperty('--my',((ev.clientY-r.top)/r.height*100).toFixed(1)+'%');
+    });
+    card.addEventListener('mouseenter',()=>highlightCompareCol(colIdx+1));
+    card.addEventListener('mouseleave',()=>highlightCompareCol(-1));
     const top=document.createElement('div');
-    top.style.display='flex';top.style.flexDirection='column';top.style.gap='7px';
-    const ulHtml=p.bullets.map(b=>`<li>${b}</li>`).join('');
+    top.style.display='flex';top.style.flexDirection='column';top.style.gap='10px';top.style.flex='1';
+    const b1=(p.bullets||[]).slice(0,2).map(b=>`<li>${b}</li>`).join('');
+    const b2=(p.bullets||[]).slice(2).map(b=>`<li>${b}</li>`).join('');
     const strikeHtml=p.strike?`<span class="plan-strike">${p.strike}</span>`:'';
-    top.innerHTML=`<span class="plan-badge ${p.badgeCls}">${p.badge}</span><strong style="font-size:16px">${p.name}</strong><div class="price-row"><div class="price" style="font-size:21px">${p.price}</div>${strikeHtml}</div><div class="subprice">${p.sub}</div><div class="plan-quota-pill">${p.quota}</div><ul class="plan-check-list">${ulHtml}</ul>`;
-    const act=document.createElement('div');act.className='row';act.style.marginTop='10px';act.style.gap='6px';act.style.flexWrap='wrap';
-    const btn=document.createElement('button');btn.type='button';btn.className='btn'+(p.feat?' primary':'');btn.style.width='100%';btn.textContent=p.cta;
+    top.innerHTML=`${makeCrownHtml(p.crown)}<div class="plan-head-box"><span class="plan-badge ${p.badgeCls}">${p.badge}</span><strong class="plan-name">${p.name}</strong><div class="price-row"><div class="price">${p.price}</div>${strikeHtml}</div><div class="subprice">${p.sub}</div><div class="plan-quota-pill">${p.quota}</div></div><div class="plan-cols-2"><div class="plan-sec"><div class="plan-sec-lbl">Ferramentas &amp; Recursos</div><ul class="plan-check-list">${b1}</ul></div><div class="plan-sec"><div class="plan-sec-lbl">Capacidade &amp; Segurança</div><ul class="plan-check-list">${b2}</ul></div></div>`;
+    const act=document.createElement('div');act.className='plan-cta-wrap';
+    const btn=document.createElement('button');btn.type='button';btn.className='plan-cta-pill'+(p.feat?' is-gold':'');btn.textContent=p.cta;
     btn.dataset.selectPlan=p.id;
     btn.addEventListener('click',()=>{
-      if(p.id==='free'){showView('overview');}else{openCheckout(p.id);}
+      if(p.eduAction){setEduVisibility(true);showView('education');}
+      else if(p.id==='free'){showView('overview');}
+      else{openCheckout(p.id);}
     });
     act.append(btn);
     if(p.eduBtn){
-      const eb=document.createElement('button');eb.type='button';eb.className='btn';eb.style.width='100%';eb.textContent=c.proEduBtn;
+      const eb=document.createElement('button');eb.type='button';eb.className='plan-cta-pill is-edu';eb.textContent=c.proEduBtn;
       eb.addEventListener('click',()=>{setEduVisibility(true);showView('education');});
       act.append(eb);
     }
     card.append(top,act);
     return card;
   }));
+  const cmpBox=$('planCompareBox');
+  if(cmpBox){
+    if(planTab==='personal'){
+      cmpBox.innerHTML=`<table class="plan-compare"><thead><tr><th>Divisão / Recurso</th><th>Free</th><th>Essencial</th><th>Pro 👑</th><th>Ultra 👑</th></tr></thead><tbody><tr><td><strong>Ferramentas MCP</strong></td><td>14 (35 nos 7d)</td><td>25</td><td>35 (Completo)</td><td>35 (Prioridade)</td></tr><tr><td><strong>Ações da IA / mês</strong></td><td>15.000 (30k 7d)</td><td>60.000</td><td>100.000</td><td>350.000</td></tr><tr><td><strong>Sessões Paralelas</strong></td><td>1</td><td>2</td><td>4</td><td>12</td></tr><tr><td><strong>Modo Turbo + GUI</strong></td><td>7 dias grátis</td><td>Escrita + Terminal</td><td>✓ Completo</td><td>✓ Prioridade Máx.</td></tr><tr><td><strong>Encadear Dispositivos</strong></td><td>Local + LAN</td><td>Local + LAN</td><td>Multi-PC</td><td>Ilimitado</td></tr></tbody></table>`;
+    }else if(planTab==='business'){
+      cmpBox.innerHTML=`<table class="plan-compare"><thead><tr><th>Divisão / Recurso</th><th>Empresas Free</th><th>Prime 👑</th><th>Platinum</th><th>Black 👑</th></tr></thead><tbody><tr><td><strong>Ferramentas MCP</strong></td><td>20</td><td>35 + Equipe</td><td>35 + Equipe</td><td>35 + Dedicado</td></tr><tr><td><strong>Ações da IA / mês</strong></td><td>30.000</td><td>500.000</td><td>750.000</td><td>1.200.000</td></tr><tr><td><strong>Sessões Paralelas</strong></td><td>2</td><td>12</td><td>24</td><td>48</td></tr><tr><td><strong>Auditoria Multi-PC</strong></td><td>Local</td><td>SHA-256 Equipe</td><td>Avançada</td><td>Corporativa Total</td></tr><tr><td><strong>Validação CNPJ / Domínio</strong></td><td>✓ Obrigatório</td><td>✓ 7d Teste</td><td>✓ 7d Teste</td><td>✓ SLA Dedicado</td></tr></tbody></table>`;
+    }else{
+      cmpBox.innerHTML=`<table class="plan-compare"><thead><tr><th>Benefício Educacional</th><th>Estudantes</th><th>Professores 👑</th><th>Universidades Federais 👑</th></tr></thead><tbody><tr><td><strong>Plano Liberado</strong></td><td>Pro (100% Grátis)</td><td>Pro + Painel Turmas (Grátis)</td><td>Empresas Prime (100% Grátis)</td></tr><tr><td><strong>Desconto em Upgrades</strong></td><td>30% OFF no Ultra</td><td>50% OFF vitalício</td><td>Institucional Grátis</td></tr><tr><td><strong>Validação</strong></td><td>E-mail .edu / .edu.br</td><td>E-mail institucional docente</td><td>Domínio federal / IF</td></tr></tbody></table>`;
+    }
+  }
   document.querySelectorAll('[data-plan-tab]').forEach(b=>b.classList.toggle('active',b.dataset.planTab===planTab));
   document.querySelectorAll('[data-plan-cycle]').forEach(b=>b.classList.toggle('active',b.dataset.planCycle===planCycle));
+  startPlanCrownFx();
+}
+
+function highlightCompareCol(col){
+  document.querySelectorAll('#planCompareBox .plan-compare tr').forEach(tr=>{
+    Array.from(tr.children).forEach((cell,i)=>{
+      cell.classList.toggle('col-hi', col>0 && i===col);
+    });
+  });
 }
 
 async function refresh(){
@@ -1271,8 +1509,8 @@ if(_btnDon){
 // Multi-language UI switcher (PT-BR / EN / ES / FR / DE / ZH — complete UI coverage)
 const I18N={
   pt:{
-    kicker:'ZERO TELEMETRIA · WINDOWS NATIVO · MCP',h2:'Controle preciso para suas IAs, no seu ritmo.',p:'24 ferramentas MCP com edição cirúrgica SHA-256, PowerShell UTF-8 seguro, atualizações automáticas verificadas e relato sanitizado direto para o Nexus.',search:'Filtrar ferramentas MCP ou ações rápidas (ex: edit_block, process, search, report)...',
-    nav:{overview:'Painel',tools:'24 Ferramentas',education:'Educação & Equipe',updates:'Novidades',settings:'⚙️ Configurações',help:'Central de Ajuda',support:'Relatar Erro / Suporte',plans:'Planos'},
+    kicker:'ZERO TELEMETRIA · WINDOWS NATIVO · MCP',h2:'Controle preciso para suas IAs, no seu ritmo.',p:'35 ferramentas MCP com edição cirúrgica SHA-256, PowerShell UTF-8 seguro, atualizações automáticas verificadas e relato sanitizado direto para o Nexus.',search:'Filtrar ferramentas MCP ou ações rápidas (ex: edit_block, process, search, report)...',
+    nav:{overview:'Painel',tools:'35 Ferramentas',education:'Educação & Equipe',updates:'Novidades',settings:'⚙️ Configurações',help:'Central de Ajuda',support:'Relatar Erro / Suporte',plans:'Planos'},
     topDonate:'♥ Apoiar',rate:'★ Avaliar',tour:'🧭 Iniciar Tour Guiado',
     sec:{local:'Controle Local',support:'Suporte & Planos',prefs:'Preferências',usage:'Uso mensal',upgrade:'Ver planos & upgrade'},
     kpi:['Edição Ativa','Ferramentas MCP','Pastas Autorizadas','Auto-Update'],
@@ -1285,8 +1523,8 @@ const I18N={
     ovH3:['Autorização de Pasta & Escopos','Onde você utiliza (IAs & Clientes MCP)','Dispositivos Conectados','Atualização Automática Segura','Qualidade & Relato Rápido']
   },
   en:{
-    kicker:'ZERO TELEMETRY · NATIVE WINDOWS · MCP',h2:'Precision desktop control for your AIs, at your pace.',p:'24 native MCP tools with SHA-256 surgical file edits, safe UTF-8 PowerShell, verified auto-updates, and privacy-sanitized issue reporting.',search:'Filter MCP tools or quick actions (e.g. edit_block, process, search, report)...',
-    nav:{overview:'Dashboard',tools:'24 Tools',education:'Education & Team',updates:'Updates',settings:'⚙️ Settings',help:'Help Center',support:'Report Issue / Support',plans:'Plans'},
+    kicker:'ZERO TELEMETRY · NATIVE WINDOWS · MCP',h2:'Precision desktop control for your AIs, at your pace.',p:'35 native MCP tools with SHA-256 surgical file edits, safe UTF-8 PowerShell, verified auto-updates, and privacy-sanitized issue reporting.',search:'Filter MCP tools or quick actions (e.g. edit_block, process, search, report)...',
+    nav:{overview:'Dashboard',tools:'35 Tools',education:'Education & Team',updates:'Updates',settings:'⚙️ Settings',help:'Help Center',support:'Report Issue / Support',plans:'Plans'},
     topDonate:'♥ Support',rate:'★ Rate',tour:'🧭 Start Guided Tour',
     sec:{local:'Local Control',support:'Support & Plans',prefs:'Preferences',usage:'Monthly usage',upgrade:'View plans & upgrade'},
     kpi:['Active Edition','MCP Tools','Authorized Folders','Auto-Update'],
@@ -1299,8 +1537,8 @@ const I18N={
     ovH3:['Folder Authorization & Scopes','Where You Use It (AI Clients)','Connected Devices','Verified Auto-Update','Quality & Quick Report']
   },
   es:{
-    kicker:'CERO TELEMETRÍA · WINDOWS NATIVO · MCP',h2:'Control preciso para tus IAs, a tu ritmo.',p:'24 herramientas MCP con edición quirúrgica SHA-256, PowerShell UTF-8 seguro, actualizaciones automáticas verificadas y soporte sanitizado.',search:'Filtrar herramientas MCP o acciones rápidas (ej: edit_block, process, search)...',
-    nav:{overview:'Panel',tools:'24 Herramientas',education:'Educación y Equipo',updates:'Novedades',settings:'⚙️ Ajustes',help:'Centro de Ayuda',support:'Reportar Error / Soporte',plans:'Planes'},
+    kicker:'CERO TELEMETRÍA · WINDOWS NATIVO · MCP',h2:'Control preciso para tus IAs, a tu ritmo.',p:'35 herramientas MCP con edición quirúrgica SHA-256, PowerShell UTF-8 seguro, actualizaciones automáticas verificadas y soporte sanitizado.',search:'Filtrar herramientas MCP o acciones rápidas (ej: edit_block, process, search)...',
+    nav:{overview:'Panel',tools:'35 Herramientas',education:'Educación y Equipo',updates:'Novedades',settings:'⚙️ Ajustes',help:'Centro de Ayuda',support:'Reportar Error / Soporte',plans:'Planes'},
     topDonate:'♥ Apoyar',rate:'★ Evaluar',tour:'🧭 Iniciar Tour Guiado',
     sec:{local:'Control Local',support:'Soporte y Planes',prefs:'Preferencias',usage:'Uso mensual',upgrade:'Ver planes y mejorar'},
     kpi:['Edición Activa','Herramientas MCP','Carpetas Autorizadas','Auto-Update'],
@@ -1487,13 +1725,13 @@ function showSubtleUpdateTransition(ver){
   const ov=$('updateOverlay');
   if(!ov) return;
   $('updOvTitle').textContent='Atualizando para v'+ver+'…';
-  $('updOvSub').textContent='Validação SHA-256 concluída. A nova versão será aberta suavemente em instantes.';
+  $('updOvSub').textContent='Validação SHA-256 concluída. Esta mesma aba reconectará automaticamente na nova versão.';
   ov.classList.remove('hidden');
   setTimeout(()=>{
-    $('updOvTitle').textContent='✓ Atualizado para v'+ver+'!';
-    $('updOvSub').textContent='A nova versão já foi aberta. Esta aba anterior pode ser fechada.';
-    try{window.close()}catch{}
-  },2400);
+    $('updOvTitle').textContent='🔄 Reconectando na v'+ver+'…';
+    $('updOvSub').textContent='Aguardando reinício local — não feche esta aba.';
+    startAutoReconnect();
+  },1800);
 }
 async function runCheck(isAutoBg=false){
   if(!isAutoBg) $('updateNote').textContent='Verificando releases oficiais em 2 camadas com SHA-256…';
@@ -1538,7 +1776,102 @@ $('btnShutdownApp').addEventListener('click',async()=>{
   if(!confirm('Encerrar o painel local agora?')) return;
   try{await api('shutdown',{confirmed:true});document.body.innerHTML='<div style="padding:40px;text-align:center;font-family:sans-serif"><h2>Painel Desktop Control Nexus encerrado.</h2><p>Você pode fechar esta aba.</p></div>'}catch{}
 });
-let selectedLoginProv='google';
+let _oauthPollTimer=null;
+let _lastPairInvite=null;
+
+async function refreshMeshDevices(){
+  try{
+    const r=await api('mesh/overview');
+    const box=$('meshDeviceList');
+    if(!box) return;
+    const devs=r.devices||[];
+    if(!devs.length){
+      box.innerHTML='<div style="font-size:12px;color:var(--muted);padding:4px 2px">Nenhum computador secundário encadeado ainda. Clique em <strong>+ Conectar / Encadear Outro PC</strong> abaixo.</div>';
+      return;
+    }
+    box.replaceChildren(...devs.map(dev=>{
+      const row=document.createElement('div');row.className='dev-row';row.style.marginTop='6px';
+      const left=document.createElement('div');
+      const dot=document.createElement('span');dot.className='presence-dot'+(dev.status==='online'?' on':'');
+      const title=document.createElement('strong');title.textContent=dev.name;
+      const meta=document.createElement('div');meta.style.cssText='font-size:11px;color:var(--muted)';
+      meta.textContent=(dev.os||'Windows')+' · '+dev.transport+' · Encadeado (HMAC '+String(dev.hmac_fingerprint||'').slice(0,8)+'…)';
+      const line1=document.createElement('div');line1.append(dot,title);
+      left.append(line1,meta);
+      const btn=document.createElement('button');btn.className='btn danger';btn.type='button';btn.textContent='Desconectar';
+      btn.addEventListener('click',async()=>{
+        if(!confirm('Desconectar e revogar o dispositivo "'+dev.name+'"?')) return;
+        try{await api('mesh/revoke',{device_id:dev.device_id});refreshMeshDevices();}
+        catch(e){alert(e.message);}
+      });
+      row.append(left,btn);
+      return row;
+    }));
+  }catch{}
+}
+
+on('btnOpenPairWizard','click',()=>{
+  const p=$('meshPairPanel'); if(p) p.classList.toggle('hidden');
+});
+on('btnClosePairPanel','click',()=>{
+  const p=$('meshPairPanel'); if(p) p.classList.add('hidden');
+});
+on('btnGenPairCode','click',async()=>{
+  try{
+    const r=await api('mesh/create-invite',{role:'chained_node',scopes:['read','exec']});
+    _lastPairInvite=r;
+    if($('pairCodeOut')){
+      $('pairCodeOut').innerHTML='✅ <strong>Código Seguro gerado (válido por 5 min):</strong> <code style="font-size:15px;padding:2px 8px;border-radius:6px;background:rgba(56,189,248,.16);color:#38bdf8">'+r.code+'</code> · IP LAN: <code>'+r.lan_ip+'</code><br/><span style="font-size:11px">No 2º computador: baixe e dê duplo clique no <strong>Conector 1-Clique (.bat)</strong> ou digite o código acima no app.</span>';
+    }
+    if($('btnDownloadPairBat')) $('btnDownloadPairBat').classList.remove('hidden');
+    if($('btnCopyPairCode')) $('btnCopyPairCode').classList.remove('hidden');
+    if($('pairCodeInput')) $('pairCodeInput').value=r.code;
+  }catch(e){
+    if($('meshPairStatus')){$('meshPairStatus').className='note err';$('meshPairStatus').textContent=e.message;}
+  }
+});
+on('btnCopyPairCode','click',async()=>{
+  if(!_lastPairInvite) return;
+  try{await navigator.clipboard.writeText(_lastPairInvite.code); $('btnCopyPairCode').textContent='✓ Código Copiado';}catch{}
+});
+on('btnDownloadPairBat','click',()=>{
+  if(!_lastPairInvite || !_lastPairInvite.one_click_bat) return;
+  const blob=new Blob([_lastPairInvite.one_click_bat],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='Conectar_DesktopControlNexus_'+_lastPairInvite.code+'.bat';
+  document.body.appendChild(a);a.click();a.remove();
+});
+on('btnPairNow','click',async()=>{
+  try{
+    const code=($('pairCodeInput')?.value||'').trim().toUpperCase();
+    const name=($('pairDevName')?.value||'').trim();
+    const tr=($('pairTransport')?.value||'lan_direct');
+    const r=await api('mesh/pair',{code,device_name:name,transport:tr});
+    if($('meshPairStatus')){$('meshPairStatus').className='note ok';$('meshPairStatus').textContent='✓ Dispositivo "'+r.device.name+'" encadeado com sucesso (HMAC '+r.device.hmac_fingerprint.slice(0,10)+'…).';}
+    if($('pairDevName')) $('pairDevName').value='';
+    refreshMeshDevices();
+  }catch(e){
+    if($('meshPairStatus')){$('meshPairStatus').className='note err';$('meshPairStatus').textContent=e.message;}
+  }
+});
+on('btnDiscoverLan','click',async()=>{
+  const box=$('meshLanResults');
+  if(box){box.classList.remove('hidden');box.className='note';box.textContent='🔍 Procurando outros computadores com Desktop Control Nexus na mesma rede Wi-Fi/LAN…';}
+  try{
+    const r=await api('mesh/discover-lan',{});
+    const peers=r.peers||[];
+    if(!peers.length){
+      if(box){box.className='note';box.textContent='Nenhum outro PC com Desktop Control Nexus aberto foi detectado neste Wi-Fi agora. Abra o app no outro PC ou clique em "+ Conectar / Encadear Outro PC" para gerar um código 1-clique.';}
+      return;
+    }
+    if(box){
+      box.className='note ok';
+      box.innerHTML='<strong>PCs encontrados na sua rede:</strong> '+peers.map(p=>'<code>'+p.hostname+' ('+p.lan_ip+')</code>').join(' · ');
+    }
+  }catch(e){if(box){box.className='note err';box.textContent=e.message;}}
+});
+
 async function refreshSessionGuard(){
   try{
     const r=await api('session/status',{});
@@ -1547,45 +1880,121 @@ async function refreshSessionGuard(){
     if($('sgStatus')){
       if(s.authenticated){
         const mins=Math.ceil((s.idle_remaining_seconds||0)/60);
+        const badge=s.verified_oauth ? '✓ OAuth Real Verificado' : '⚠ Modo Local (sem OAuth)';
         $('sgStatus').className=s.online?'note ok':'note err';
         $('sgStatus').textContent=s.online
-          ? ('✓ Online ('+s.provider.toUpperCase()+': '+s.account_handle+') · Auto-Offline: '+mins+' min.')
-          : ('🔒 Offline ('+s.provider.toUpperCase()+': '+s.account_handle+'). Clique em Entrar para reativar.');
+          ? (badge+' ('+String(s.provider||'').toUpperCase()+': '+s.account_handle+') · Auto-Offline: '+mins+' min.')
+          : ('🔒 Offline ('+String(s.provider||'').toUpperCase()+': '+s.account_handle+'). Clique em Entrar para reativar.');
       }else{
         $('sgStatus').className='note';
-        $('sgStatus').textContent='Faça login com Google, GitHub ou seu e-mail acima para conectar sua conta (plano Free + 7 dias Pro com 30.000 ações ativados automaticamente).';
+        $('sgStatus').textContent='Clique em "Entrar com GitHub (Real)" ou "Entrar com Google (Real)" para abrir o login oficial no navegador.';
       }
     }
   }catch{}
 }
-document.querySelectorAll('[data-quick-prov]').forEach(b=>b.addEventListener('click',async()=>{
-  selectedLoginProv=b.dataset.quickProv;
-  document.querySelectorAll('[data-quick-prov]').forEach(x=>x.classList.toggle('primary',x===b));
-  const h=($('sgHandle')?.value||'').trim();
-  if(h){
-    try{
-      const r=await api('session/login',{provider:selectedLoginProv,account_handle:h,account_email:h.includes('@')?h:'',idle_timeout_minutes:Number($('sgIdleMin')?.value||30)});
-      if(r.edu && r.edu.eligible) setEduVisibility(true);
-      refreshSessionGuard();
-    }catch(e){if($('sgStatus')){$('sgStatus').className='note err';$('sgStatus').textContent=e.message;}}
-  }else if($('sgHandle')){
-    $('sgHandle').focus();
+
+function stopOauthPoll(){ if(_oauthPollTimer){clearInterval(_oauthPollTimer);_oauthPollTimer=null;} }
+
+async function startRealOAuth(provider){
+  stopOauthPoll();
+  const box=$('oauthFlowBox');
+  if(box){box.classList.remove('hidden');box.className='note';box.textContent='Iniciando autenticação real com '+provider.toUpperCase()+'…';}
+  try{
+    const r=await api('oauth/start',{provider,idle_timeout_minutes:Number($('sgIdleMin')?.value||30)});
+    if(r.needs_oauth_setup){
+      if(box){
+        box.className='note err';
+        box.innerHTML='<strong>⚠️ '+r.error+'</strong><div class="row" style="margin-top:8px;gap:8px"><a class="btn primary" href="'+r.setup_url+'" target="_blank" rel="noopener" style="text-decoration:none">Abrir painel oficial '+provider.toUpperCase()+' →</a></div>';
+      }
+      if($('oauthConfigBox')) $('oauthConfigBox').classList.remove('hidden');
+      return;
+    }
+    if(r.mode==='device_flow'){
+      window.open(r.verification_uri,'_blank','noopener');
+      if(box){
+        box.className='note ok';
+        box.innerHTML='<strong>🔐 GitHub aberto no navegador!</strong><br/>Digite o código oficial abaixo em <a href="'+r.verification_uri+'" target="_blank" rel="noopener">'+r.verification_uri+'</a>:<br/><div class="row" style="margin:8px 0;gap:8px;align-items:center"><code style="font-size:18px;padding:4px 12px;border-radius:8px;background:rgba(56,189,248,.18);color:#38bdf8">'+r.user_code+'</code><button type="button" class="btn primary" id="btnCopyGhDevCode">Copiar Código</button></div><span style="font-size:12px">Aguardando sua confirmação real no GitHub…</span>';
+        const cp=$('btnCopyGhDevCode');
+        if(cp) cp.addEventListener('click',()=>{navigator.clipboard?.writeText(r.user_code);cp.textContent='Copiado ✓';});
+      }
+      const intervalMs=Math.max(4000,(Number(r.interval)||5)*1000);
+      _oauthPollTimer=setInterval(async()=>{
+        try{
+          const pr=await api('oauth/poll',{flow_id:r.flow_id,idle_timeout_minutes:Number($('sgIdleMin')?.value||30)});
+          if(pr.status==='authorized'){
+            stopOauthPoll();
+            if(box){box.className='note ok';box.textContent='✅ Conta GitHub verificada e conectada: '+(pr.user?.handle||'OK')+'!';}
+            refreshSessionGuard();
+          }else if(!pr.ok){
+            stopOauthPoll();
+            if(box){box.className='note err';box.textContent=pr.error||'Autorização cancelada.';}
+          }
+        }catch(pe){stopOauthPoll();if(box){box.className='note err';box.textContent=pe.message;}}
+      },intervalMs);
+      return;
+    }
+    if(r.mode==='loopback_pkce'){
+      window.open(r.authorize_url,'_blank','noopener');
+      if(box){
+        box.className='note ok';
+        box.innerHTML='<strong>🔐 Página oficial do '+provider.toUpperCase()+' aberta no navegador!</strong><br/>Conclua o acesso lá — assim que você autorizar, o navegador retornará automaticamente para este aplicativo.<div class="row" style="margin-top:8px"><a class="btn" href="'+r.authorize_url+'" target="_blank" rel="noopener" style="text-decoration:none">Reabrir tela de login →</a></div>';
+      }
+      _oauthPollTimer=setInterval(async()=>{
+        try{
+          const st=await api('session/status',{});
+          if(st.session && st.session.authenticated && st.session.verified_oauth){
+            stopOauthPoll();
+            if(box){box.className='note ok';box.textContent='✅ Login real confirmado via '+provider.toUpperCase()+': '+st.session.account_handle;}
+            refreshSessionGuard();
+          }
+        }catch{}
+      },2500);
+      return;
+    }
+    if(r.mode==='gh_cli_verified_confirm'){
+      window.open(r.profile_url,'_blank','noopener');
+      if(box){
+        box.className='note ok';
+        box.innerHTML='<strong>🔐 '+r.message+'</strong><div class="row" style="margin-top:8px;gap:8px"><button type="button" class="btn primary" id="btnConfirmGhCli">✓ Confirmar conta '+r.user.handle+'</button><a class="btn" href="'+r.profile_url+'" target="_blank" rel="noopener" style="text-decoration:none">Ver perfil no GitHub →</a></div>';
+        const cf=$('btnConfirmGhCli');
+        if(cf) cf.addEventListener('click',async()=>{
+          try{
+            const cr=await api('oauth/confirm-gh',{state:r.state,idle_timeout_minutes:Number($('sgIdleMin')?.value||30)});
+            box.className='note ok';
+            box.textContent='✅ Conta GitHub real vinculada e verificada: '+cr.user.handle;
+            refreshSessionGuard();
+          }catch(ce){box.className='note err';box.textContent=ce.message;}
+        });
+      }
+    }
+  }catch(e){
+    if(box){box.className='note err';box.textContent=e.message;}
   }
-}));
+}
+
+document.querySelectorAll('[data-oauth-prov]').forEach(b=>b.addEventListener('click',()=>startRealOAuth(b.dataset.oauthProv)));
+on('btnToggleOauthCfg','click',()=>{if($('oauthConfigBox')) $('oauthConfigBox').classList.toggle('hidden');});
+on('btnSaveOauthCfg','click',async()=>{
+  try{
+    await api('oauth/config',{github_client_id:$('cfgGithubCid')?.value||'',google_client_id:$('cfgGoogleCid')?.value||''});
+    if($('oauthFlowBox')){$('oauthFlowBox').classList.remove('hidden');$('oauthFlowBox').className='note ok';$('oauthFlowBox').textContent='✓ Client IDs salvos localmente! Agora clique em "Entrar com GitHub (Real)" ou "Entrar com Google (Real)".';}
+  }catch(e){if($('sgStatus')){$('sgStatus').className='note err';$('sgStatus').textContent=e.message;}}
+});
 if($('btnSgLogin')) $('btnSgLogin').addEventListener('click',async()=>{
   try{
     const h=($('sgHandle')?.value||'').trim();
-    const prov=h.includes('@')&&selectedLoginProv==='google'?'google':(h.includes('@')?'email':selectedLoginProv);
-    const r=await api('session/login',{provider:prov,account_handle:h,account_email:h.includes('@')?h:'',idle_timeout_minutes:Number($('sgIdleMin')?.value||30)});
+    const r=await api('session/login',{provider:'email',account_handle:h,account_email:h.includes('@')?h:'',idle_timeout_minutes:Number($('sgIdleMin')?.value||30)});
     if(r.edu && r.edu.eligible) setEduVisibility(true);
     refreshSessionGuard();
   }catch(e){if($('sgStatus')){$('sgStatus').className='note err';$('sgStatus').textContent=e.message;}}
 });
 if($('btnSgLogout')) $('btnSgLogout').addEventListener('click',async()=>{
+  stopOauthPoll();
   try{await api('session/logout',{});refreshSessionGuard();}catch(e){if($('sgStatus')){$('sgStatus').className='note err';$('sgStatus').textContent=e.message;}}
 });
 if($('btnOpenEduFromSettings')) $('btnOpenEduFromSettings').addEventListener('click',()=>{setEduVisibility(true);showView('education');});
 refreshSessionGuard();
+refreshMeshDevices();
 
 const TOUR_VIEWS=['overview','overview','education','updates','plans'];
 let tourIdx=0;
@@ -1844,6 +2253,13 @@ refresh().then(()=>{
 """
 
 
+FIXED_UI_PORT = 47820
+
+
+class _ReusableThreadingHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+
+
 def make_ui_server(
     *,
     policy_getter,
@@ -1853,10 +2269,12 @@ def make_ui_server(
     register_fn,
     rollback_fn,
     assets_dir: Path,
+    port: int = 0,
+    stable_root: bool = False,
 ):
     token = secrets.token_urlsafe(32)
     nonce = secrets.token_urlsafe(24)
-    prefix = '/' + token + '/'
+    prefix = '/' if stable_root else ('/' + token + '/')
     page_bytes = (
         HTML_TEMPLATE
         .replace('__TOKEN__', token)
@@ -1864,6 +2282,8 @@ def make_ui_server(
         .replace('__VERSION__', VERSION)
         .encode('utf8')
     )
+
+    oauth_mgr = RealOAuthManager(policy_getter().parent)
 
     def _active_policy() -> Path:
         op = owner_policy_getter()
@@ -1911,6 +2331,8 @@ def make_ui_server(
                 return self.emit(200, page_bytes, 'text/html; charset=utf-8')
             if p == prefix + 'nexus.png':
                 return self.emit(200, (assets_dir / 'nexus.png').read_bytes(), 'image/png')
+            if p == prefix + 'api/health':
+                return self.emit(200, {'ok': True, 'version': VERSION, 'port': self.server.server_port})
             if p == prefix + 'api/status' and self.auth_ok():
                 core = NexusRemoteCore(_active_policy())
                 tools = [
@@ -1930,6 +2352,31 @@ def make_ui_server(
                         },
                     },
                 )
+            if p == prefix + 'api/mesh/overview' and self.auth_ok():
+                return self.emit(200, DeviceMeshStore(policy_getter().parent).overview())
+            if p == prefix + 'oauth/callback':
+                qs = parse_qs(urlsplit(self.path).query)
+                code = (qs.get('code') or [''])[0]
+                state = (qs.get('state') or [''])[0]
+                err = (qs.get('error') or [''])[0]
+                if err:
+                    html_err = f'<html><body style="font-family:sans-serif;background:#0f1115;color:#f8fafc;padding:40px;text-align:center"><h2>Autenticação cancelada ({err})</h2><p>Você pode fechar esta aba e voltar ao Desktop Control Nexus.</p></body></html>'
+                    return self.emit(400, html_err.encode('utf8'), 'text/html; charset=utf-8')
+                try:
+                    user = oauth_mgr.complete_loopback_callback(code, state)
+                    from nexus_session_guard import SessionGuard
+                    SessionGuard(policy_getter().parent).login_account(
+                        provider=user['provider'],
+                        account_handle=user['handle'],
+                        account_email=user.get('email', ''),
+                        verified_oauth=True,
+                        verification_method=user.get('verification_method', 'oauth_pkce_rfc8252'),
+                    )
+                    html_ok = f'<html><body style="font-family:sans-serif;background:#0f1115;color:#f8fafc;padding:40px;text-align:center"><h2>✅ Login Real Confirmado!</h2><p>Conta verificada: <strong>{user["handle"]}</strong> ({user["provider"].upper()}).</p><p>Volte para a aba do Desktop Control Nexus — ela atualizará automaticamente.</p></body></html>'
+                    return self.emit(200, html_ok.encode('utf8'), 'text/html; charset=utf-8')
+                except Exception as exc:
+                    html_fail = f'<html><body style="font-family:sans-serif;background:#0f1115;color:#fca5a5;padding:40px;text-align:center"><h2>Falha na verificação OAuth</h2><p>{exc}</p></body></html>'
+                    return self.emit(400, html_fail.encode('utf8'), 'text/html; charset=utf-8')
             return self.emit(404, {'error': 'Not found'})
 
         def do_POST(self):
@@ -2109,7 +2556,9 @@ def make_ui_server(
                     return self.emit(200, {'ok': True, 'session': SessionGuard(app_dir).status()})
                 if p == prefix + 'api/session/login':
                     from nexus_session_guard import SessionGuard, report_anonymous_activation
-                    prov = str(d.get('provider', 'github'))
+                    prov = str(d.get('provider', 'email'))
+                    if prov in ('github', 'google'):
+                        raise ValueError('Use o botão de OAuth Real para autenticar com GitHub ou Google (nunca simulamos login).')
                     acct_handle = str(d.get('account_handle', ''))
                     acct_email = str(d.get('account_email', '') or (acct_handle if '@' in acct_handle else ''))
                     st = SessionGuard(app_dir).login_account(
@@ -2117,6 +2566,8 @@ def make_ui_server(
                         account_handle=acct_handle,
                         account_email=acct_email,
                         idle_timeout_minutes=int(d.get('idle_timeout_minutes', 30)),
+                        verified_oauth=False,
+                        verification_method='local_email_mode',
                     )
                     edu_res = None
                     if acct_email and '@' in acct_email:
@@ -2126,6 +2577,79 @@ def make_ui_server(
                             edu_res = None
                     report_anonymous_activation(app_dir, edition=str(NexusRemoteCore(_active_policy()).tool_status().get('edition') or 'local_free'), version=VERSION, provider=prov, force=True)
                     return self.emit(200, {'ok': True, 'session': SessionGuard(app_dir).status(), 'edu': edu_res})
+                if p == prefix + 'api/oauth/capabilities':
+                    return self.emit(200, {'ok': True, 'capabilities': oauth_mgr.capabilities()})
+                if p == prefix + 'api/oauth/config':
+                    cfg = save_oauth_config(
+                        app_dir,
+                        github_client_id=d.get('github_client_id'),
+                        google_client_id=d.get('google_client_id'),
+                    )
+                    return self.emit(200, {'ok': True, 'configured': {'github': bool(cfg['github_client_id']), 'google': bool(cfg['google_client_id'])}})
+                if p == prefix + 'api/oauth/start':
+                    prov = str(d.get('provider', 'github')).strip().lower()
+                    cb_url = f'{origin}{prefix}oauth/callback'
+                    if prov == 'github':
+                        return self.emit(200, oauth_mgr.start_github_flow(cb_url, prefer_device_flow=bool(d.get('prefer_device_flow', True))))
+                    if prov == 'google':
+                        return self.emit(200, oauth_mgr.start_google_flow(cb_url))
+                    raise ValueError('Provedor OAuth suportado: github ou google.')
+                if p == prefix + 'api/oauth/poll':
+                    pr = oauth_mgr.poll_github_device_flow(str(d.get('flow_id', '')))
+                    if pr.get('status') == 'authorized' and isinstance(pr.get('user'), dict):
+                        from nexus_session_guard import SessionGuard
+                        u = pr['user']
+                        SessionGuard(app_dir).login_account(
+                            provider=u['provider'],
+                            account_handle=u['handle'],
+                            account_email=u.get('email', ''),
+                            idle_timeout_minutes=int(d.get('idle_timeout_minutes', 30)),
+                            verified_oauth=True,
+                            verification_method=u.get('verification_method', 'github_device_flow'),
+                        )
+                    return self.emit(200, pr)
+                if p == prefix + 'api/oauth/confirm-gh':
+                    cr = oauth_mgr.confirm_gh_cli_state(str(d.get('state', '')))
+                    u = cr['user']
+                    from nexus_session_guard import SessionGuard
+                    SessionGuard(app_dir).login_account(
+                        provider='github',
+                        account_handle=u['handle'],
+                        account_email=u.get('email', ''),
+                        idle_timeout_minutes=int(d.get('idle_timeout_minutes', 30)),
+                        verified_oauth=True,
+                        verification_method=u.get('verification_method', 'github_cli_api_verified'),
+                    )
+                    return self.emit(200, {'ok': True, 'user': u, 'session': SessionGuard(app_dir).status()})
+                if p == prefix + 'api/mesh/create-invite':
+                    mesh = DeviceMeshStore(app_dir)
+                    return self.emit(
+                        200,
+                        mesh.create_pairing_invite(
+                            role=str(d.get('role', 'chained_node')),
+                            parent_device_id=d.get('parent_device_id'),
+                            scopes=d.get('scopes') if isinstance(d.get('scopes'), list) else ['read', 'exec'],
+                            ui_port=self.server.server_port,
+                        ),
+                    )
+                if p == prefix + 'api/mesh/pair':
+                    mesh = DeviceMeshStore(app_dir)
+                    return self.emit(
+                        200,
+                        mesh.pair_device_with_code(
+                            code=str(d.get('code', '')),
+                            device_name=str(d.get('device_name', '')),
+                            device_os=str(d.get('device_os', 'Windows')),
+                            lan_ip=str(d.get('lan_ip', '')),
+                            transport=str(d.get('transport', 'lan_direct')),
+                        ),
+                    )
+                if p == prefix + 'api/mesh/revoke':
+                    mesh = DeviceMeshStore(app_dir)
+                    return self.emit(200, mesh.revoke_device(str(d.get('device_id', ''))))
+                if p == prefix + 'api/mesh/discover-lan':
+                    mesh = DeviceMeshStore(app_dir)
+                    return self.emit(200, {'ok': True, 'peers': mesh.discover_lan_peers()})
                 if p == prefix + 'api/session/logout':
                     from nexus_session_guard import SessionGuard
                     SessionGuard(app_dir).logout()
@@ -2176,13 +2700,45 @@ def make_ui_server(
             except Exception as exc:
                 return self.emit(400, {'error': str(exc)})
 
-    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    bind_port = int(port or 0)
+    server = None
+    if bind_port > 0:
+        for candidate in range(bind_port, bind_port + 10):
+            try:
+                server = _ReusableThreadingHTTPServer(('127.0.0.1', candidate), Handler)
+                break
+            except OSError:
+                continue
+    if server is None:
+        server = _ReusableThreadingHTTPServer(('127.0.0.1', 0), Handler)
     server.daemon_threads = True
     return server, f'http://127.0.0.1:{server.server_port}{prefix}', token
 
 
+def _is_fixed_ui_alive(port: int = FIXED_UI_PORT) -> bool:
+    try:
+        import urllib.request as _ur
+        with _ur.urlopen(f'http://127.0.0.1:{port}/api/health', timeout=0.6) as r:
+            if r.status == 200:
+                data = json.loads(r.read().decode('utf8'))
+                return bool(data.get('ok')) and str(data.get('version') or '') == VERSION
+    except Exception:
+        return False
+    return False
+
+
 def launch_dashboard(**kwargs) -> None:
-    server, url, _ = make_ui_server(**kwargs)
+    if _is_fixed_ui_alive(FIXED_UI_PORT):
+        url = f'http://127.0.0.1:{FIXED_UI_PORT}/'
+        try:
+            if os.name == 'nt':
+                os.startfile(url)  # type: ignore[attr-defined]
+            else:
+                webbrowser.open(url)
+        except Exception:
+            pass
+        return
+    server, url, _ = make_ui_server(port=FIXED_UI_PORT, stable_root=True, **kwargs)
     # Auto-register active Free (or Paid/Edu) account immediately on GUI launch (zero PII)
     try:
         from nexus_session_guard import report_anonymous_activation
