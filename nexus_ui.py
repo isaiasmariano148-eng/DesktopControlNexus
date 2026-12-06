@@ -137,6 +137,123 @@ def _generate_pix_charge(amount: float, txid_suffix: str = '') -> dict[str, Any]
         'payload': payload,
         'qr_svg': qr_svg,
     }
+
+
+def _make_qr_svg(payload: str) -> str:
+    try:
+        import segno  # type: ignore
+        return segno.make(payload, error='M').svg_inline(scale=4, border=2, dark='#0f172a', light='#ffffff')
+    except Exception:
+        return ''
+
+
+def _generate_international_charge(
+    *,
+    market: str,
+    payment_method: str,
+    amount: float,
+    currency: str,
+    order_ref: str,
+    item_label: str,
+) -> dict[str, Any]:
+    """Builds verified lowest-fee local/international payment rails (SEPA EPC QR, Wise USD ACH/WiseTag, PayPal Cards)."""
+    from urllib.parse import urlencode
+
+    pdata = _load_pricing_data()
+    intl = pdata.get('international_payments') or {}
+    holder = str(intl.get('account_holder') or 'ISAIAS MARIANO').strip()
+    wise = intl.get('wise') or {}
+    sepa = wise.get('eur_sepa') or {}
+    usd = wise.get('usd_local') or {}
+    pp = intl.get('paypal') or {}
+    wise_url = str(wise.get('pay_url') or 'https://wise.com/pay/me/isaiasm204').strip()
+    wisetag = str(wise.get('wisetag') or '@isaiasm204').strip()
+    pp_email = str(pp.get('email') or 'isaiasmariano_1@hotmail.com').strip()
+
+    amt = round(float(amount), 2)
+    cur = currency.upper()
+    pm = payment_method.lower()
+
+    paypal_url = 'https://www.paypal.com/cgi-bin/webscr?' + urlencode({
+        'cmd': '_xclick',
+        'business': pp_email,
+        'item_name': f'Desktop Control Nexus {item_label} ({order_ref})',
+        'amount': f'{amt:.2f}',
+        'currency_code': cur,
+        'no_shipping': '1',
+    })
+
+    if pm in ('sepa', 'sepa_qr') and cur == 'EUR':
+        iban = str(sepa.get('iban') or 'BE09905003176957').replace(' ', '').upper()
+        bic = str(sepa.get('bic') or 'TRWIBEB1XXX').strip().upper()
+        # Official European Payments Council (EPC069-12) SEPA Credit Transfer QR payload
+        epc_payload = '\n'.join([
+            'BCD',
+            '002',
+            '1',
+            'SCT',
+            bic,
+            holder[:70],
+            iban,
+            f'EUR{amt:.2f}',
+            '',
+            '',
+            f'{order_ref} Desktop Control Nexus'[:140],
+        ])
+        return {
+            'ok': True,
+            'rail': 'sepa_epc_qr',
+            'title': f'SEPA Instant / EPC QR · EUR {amt:.2f} (0% fee)',
+            'holder': holder,
+            'iban': iban,
+            'bic': bic,
+            'wisetag': wisetag,
+            'wise_url': wise_url,
+            'paypal_url': paypal_url,
+            'amount': amt,
+            'currency': 'EUR',
+            'copy_payload': iban,
+            'epc_payload': epc_payload,
+            'qr_svg': _make_qr_svg(epc_payload),
+            'fee_note': str(sepa.get('fee_note') or 'EUR 0.00 SEPA Instant/Standard'),
+        }
+
+    if pm in ('wise', 'wise_ach', 'ach'):
+        return {
+            'ok': True,
+            'rail': 'wise_global',
+            'title': f'Wise Pay ({wisetag}) / USD ACH · {cur} {amt:.2f} (0% receive fee)',
+            'holder': holder,
+            'wisetag': wisetag,
+            'wise_url': wise_url,
+            'paypal_url': paypal_url,
+            'bank_name': str(usd.get('bank_name') or 'Wise / Column Bank'),
+            'routing_number': str(usd.get('routing_number') or '084009519'),
+            'account_number': str(usd.get('account_number') or '818921675844572'),
+            'swift_bic': str(usd.get('swift_bic') or 'TRWIUS35XXX'),
+            'iban': str(sepa.get('iban') or 'BE09905003176957'),
+            'amount': amt,
+            'currency': cur,
+            'copy_payload': wise_url,
+            'qr_svg': _make_qr_svg(wise_url),
+            'fee_note': str(usd.get('fee_note') or 'USD 0.00 domestic ACH receive'),
+        }
+
+    # PayPal / International Credit & Debit Cards (Visa, Mastercard, Amex in 200+ countries)
+    return {
+        'ok': True,
+        'rail': 'paypal_card',
+        'title': f'International Card / PayPal · {cur} {amt:.2f}',
+        'holder': holder,
+        'paypal_email': pp_email,
+        'paypal_url': paypal_url,
+        'wise_url': wise_url,
+        'amount': amt,
+        'currency': cur,
+        'copy_payload': paypal_url,
+        'qr_svg': _make_qr_svg(paypal_url),
+        'fee_note': str(pp.get('fee_note') or 'Visa, Mastercard, Amex & PayPal global'),
+    }
 VALID_LAYOUTS = ('bento', 'studio', 'compact', 'command')
 
 HTML_TEMPLATE = r"""<!doctype html>
@@ -1266,8 +1383,34 @@ function paintCheckout(){
   if($('btnProceedCheckout')) $('btnProceedCheckout').classList.toggle('hidden',chkPlan==='business_free');
   $('chkPriceBox').textContent=c.chkSel+' ('+(chkCycle==='year'?c.chkAnnual:c.chkMonthly)+'): '+(chkCycle==='year'?info.year:info.month);
 }
+function syncCheckoutPaymentMethods(){
+  const sel=$('chkPayMethod');
+  if(!sel) return;
+  const opts=(market==='BR')
+    ? [
+        {v:'pix',t:'⚡ Pix Direto (0% taxa · Instantâneo · Brasil)'},
+        {v:'paypal_card',t:'💳 Cartão de Crédito / PayPal (Visa, Master, Amex)'},
+        {v:'wise',t:'🌍 Wise (@isaiasm204 · Transferência Internacional)'}
+      ]
+    : (market==='EUR_ZONE')
+      ? [
+          {v:'sepa',t:'🇪🇺 SEPA Instant / EPC QR + IBAN Wise (0% fee · Europe)'},
+          {v:'wise',t:'⚡ Wise Pay Link (@isaiasm204 · QR + Instant)'},
+          {v:'paypal_card',t:'💳 Credit / Debit Card or PayPal (Visa, Mastercard, Amex)'}
+        ]
+      : [
+          {v:'wise',t:'⚡ Wise (@isaiasm204) / US Local ACH (0% receive fee)'},
+          {v:'paypal_card',t:'💳 International Card / PayPal (Visa, Mastercard, Amex)'}
+        ];
+  const cur=sel.value;
+  sel.replaceChildren(...opts.map(o=>{
+    const el=document.createElement('option');el.value=o.v;el.textContent=o.t;return el;
+  }));
+  if(opts.some(o=>o.v===cur)) sel.value=cur;
+}
 function openCheckout(planId){
   chkPlan=planId;chkCycle=planCycle||'month';
+  syncCheckoutPaymentMethods();
   $('chkResult').className='note';
   $('chkResult').textContent=getPlanCopy().chkDowngrade;
   paintCheckout();
@@ -2168,6 +2311,27 @@ $('btnProceedCheckout').addEventListener('click',async()=>{
         '</div></div></div>';
       const cp=$('btnCopyPlanPix');
       if(cp) cp.addEventListener('click',()=>{ navigator.clipboard?.writeText(px.payload); cp.textContent='Pix Copiado ✓'; });
+    }else if(r.intl && r.intl.ok){
+      const it=r.intl;
+      let bankHtml='';
+      if(it.rail==='sepa_epc_qr'){
+        bankHtml='<div style="font-size:11.5px;margin:5px 0">IBAN: <code>'+it.iban+'</code> · BIC: <code>'+it.bic+'</code> · Holder: <strong>'+it.holder+'</strong><br/>Ref: <code>'+r.order_ref+'</code> · <em>'+it.fee_note+'</em></div>';
+      }else if(it.rail==='wise_global'){
+        bankHtml='<div style="font-size:11.5px;margin:5px 0">WiseTag: <code>'+it.wisetag+'</code> · Holder: <strong>'+it.holder+'</strong><br/>US ACH Routing: <code>'+it.routing_number+'</code> · Account: <code>'+it.account_number+'</code> · SWIFT: <code>'+it.swift_bic+'</code><br/>Ref: <code>'+r.order_ref+'</code> · <em>'+it.fee_note+'</em></div>';
+      }else{
+        bankHtml='<div style="font-size:11.5px;margin:5px 0">PayPal: <code>'+it.paypal_email+'</code> · Holder: <strong>'+it.holder+'</strong><br/><em>'+it.fee_note+'</em></div>';
+      }
+      $('chkResult').innerHTML='<div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">'+
+        (it.qr_svg?('<div style="background:#fff;padding:6px;border-radius:10px;line-height:0;flex-shrink:0;max-width:148px">'+it.qr_svg+'</div>'):'')+
+        '<div style="flex:1;min-width:210px"><strong>'+it.title+'</strong>'+bankHtml+
+        '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">'+
+        (it.rail==='paypal_card'
+          ? ('<a class="btn primary" href="'+it.paypal_url+'" target="_blank" rel="noopener" style="text-decoration:none">💳 Pay with Card / PayPal →</a>')
+          : ('<a class="btn primary" href="'+it.wise_url+'" target="_blank" rel="noopener" style="text-decoration:none">⚡ Pay via Wise ('+it.wisetag+') →</a><a class="btn" href="'+it.paypal_url+'" target="_blank" rel="noopener" style="text-decoration:none">💳 Pay with Card / PayPal →</a>'))+
+        '<button type="button" class="btn" id="btnCopyIntlPay">Copy Details</button>'+
+        '</div></div></div>';
+      const ci=$('btnCopyIntlPay');
+      if(ci) ci.addEventListener('click',()=>{ navigator.clipboard?.writeText(it.copy_payload); ci.textContent='Copied ✓'; });
     }else if(r.checkout_url){
       $('chkResult').innerHTML='Checkout seguro pronto (Pedido #'+r.order_ref+'): <a href="'+r.checkout_url+'" target="_blank" rel="noopener">Abrir página de pagamento →</a>';
     }else{
@@ -2801,25 +2965,41 @@ def make_ui_server(
                     checkout_url = (pdata.get('checkout_urls') or {}).get(f'{ed}_{mkt}_{cyc}')
                     order_ref = f'NX-{ed[:3].upper()}-{secrets.token_hex(4).upper()}'
                     pix_charge = None
+                    intl_charge = None
+                    plan_obj = pdata.get(ed) or {}
+                    mkt_obj = next((m for m in (plan_obj.get('markets') or []) if m.get('market') == mkt), None)
+                    if not mkt_obj:
+                        mkt_obj = next((m for m in (plan_obj.get('markets') or []) if m.get('market') == 'US'), None)
+                    minor = (mkt_obj or {}).get('year' if cyc == 'year' else 'month')
+                    cur = str((mkt_obj or {}).get('currency') or ('BRL' if mkt == 'BR' else ('EUR' if mkt == 'EUR_ZONE' else 'USD')))
+                    amt_val = round(float(minor) / 100.0, 2) if minor else (14.90 if cur == 'BRL' else 4.90)
                     if pm == 'pix' and mkt == 'BR':
-                        plan_obj = pdata.get(ed) or {}
-                        br_mkt = next((m for m in (plan_obj.get('markets') or []) if m.get('market') == 'BR'), None)
-                        minor = (br_mkt or {}).get('year' if cyc == 'year' else 'month')
-                        if minor:
-                            pix_charge = _generate_pix_charge(float(minor) / 100.0, txid_suffix=order_ref.replace('-', ''))
+                        pix_charge = _generate_pix_charge(amt_val, txid_suffix=order_ref.replace('-', ''))
+                    else:
+                        eff_pm = pm
+                        if mkt == 'EUR_ZONE' and eff_pm in ('pix', 'boleto', 'card'):
+                            eff_pm = 'sepa' if eff_pm != 'card' else 'paypal_card'
+                        elif mkt == 'US' and eff_pm in ('pix', 'boleto'):
+                            eff_pm = 'wise'
+                        elif eff_pm == 'card':
+                            eff_pm = 'paypal_card'
+                        intl_charge = _generate_international_charge(
+                            market=mkt,
+                            payment_method=eff_pm,
+                            amount=amt_val,
+                            currency=cur,
+                            order_ref=order_ref,
+                            item_label=f'{ed.upper()} ({cyc})',
+                        )
                     if pix_charge and pix_charge.get('ok'):
                         msg = f'Pix Direto pronto para Pedido #{order_ref} [{ed.upper()} · R$ {pix_charge["amount_brl"]}].'
+                    elif intl_charge and intl_charge.get('ok'):
+                        msg = f'{intl_charge["title"]} ready for Order #{order_ref}.'
                     elif checkout_url:
-                        msg = (
-                            f'Pedido #{order_ref} pronto [{ed.upper()} · {mkt} · {cyc} · {pm.upper()}]. '
-                            f'Conclua no checkout independente (Pix / Stripe / Mercado Pago) ou ative o Teste Grátis de 7 dias agora.'
-                        )
+                        msg = f'Pedido #{order_ref} pronto [{ed.upper()} · {mkt} · {cyc} · {pm.upper()}].'
                     else:
-                        msg = (
-                            f'Pedido #{order_ref} preparado [{ed.upper()} · {mkt} · {cyc} · {pm.upper()}]. '
-                            f'Use Pix Direto (BR) ou ative o Teste Grátis de 7 dias agora enquanto o link Stripe/Mercado Pago é configurado em pricing.json.'
-                        )
-                    return self.emit(200, {'ok': True, 'order_ref': order_ref, 'checkout_url': checkout_url, 'pix': pix_charge, 'independent_checkout': True, 'message': msg})
+                        msg = f'Pedido #{order_ref} preparado [{ed.upper()} · {mkt} · {cyc} · {pm.upper()}].'
+                    return self.emit(200, {'ok': True, 'order_ref': order_ref, 'checkout_url': checkout_url, 'pix': pix_charge, 'intl': intl_charge, 'independent_checkout': True, 'message': msg})
                 return self.emit(404, {'error': 'Not found'})
             except Exception as exc:
                 return self.emit(400, {'error': str(exc)})

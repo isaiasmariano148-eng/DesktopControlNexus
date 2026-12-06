@@ -302,5 +302,29 @@
     "merchant_name": "ISAIAS MARIANO",
     "merchant_city": "BRASIL",
     "txid_prefix": "NEXUS"
+  },
+  "international_payments": {
+    "account_holder": "ISAIAS MARIANO",
+    "wise": {
+      "wisetag": "@isaiasm204",
+      "pay_url": "https://wise.com/pay/me/isaiasm204",
+      "eur_sepa": {
+        "iban": "BE09905003176957",
+        "bic": "TRWIBEB1XXX",
+        "fee_note": "EUR 0.00 SEPA Instant / Standard"
+      },
+      "usd_local": {
+        "bank_name": "Wise / Column Bank",
+        "routing_number": "084009519",
+        "account_number": "818921675844572",
+        "swift_bic": "TRWIUS35XXX",
+        "fee_note": "USD 0.00 domestic ACH receive"
+      }
+    },
+    "paypal": {
+      "email": "isaiasmariano_1@hotmail.com",
+      "supports_international_cards": true,
+      "fee_note": "International Credit/Debit Cards (Visa, Mastercard, Amex) in 200+ countries"
+    }
   }
 }
