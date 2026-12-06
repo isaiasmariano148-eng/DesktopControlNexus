@@ -1421,7 +1421,7 @@ function renderPlans(){
 }
 
 const MOD_ADDONS_CATALOG=[
-  {id:'extra_actions',type:'count',max:10,name:'Pacote +100k Ações da IA',desc:'Recarga avulsa cumulativa por 90 dias para picos de uso sem mudar de plano.',prices:{BR:7.90,US:2.50,EUR_ZONE:2.30},unit:'avulso'},
+  {id:'extra_actions',type:'count',max:10,name:'Pacote +100k Ações da IA',desc:'Válido por 30 dias (compra avulsa para o mês ou recorrente mensal para somar todo ciclo).',prices:{BR:7.90,US:2.50,EUR_ZONE:2.30},unit:'/30d'},
   {id:'extra_pc',type:'count',max:20,name:'+1 PC na Malha (Device Mesh)',desc:'Adiciona mais um computador Windows encadeado com chave HMAC na mesma conta.',prices:{BR:6.90,US:1.90,EUR_ZONE:1.80},unit:'/mês'},
   {id:'turbo_addon',type:'toggle',max:1,name:'Modo Turbo UI Booster Avulso',desc:'Libera o Warm UIA v2 (1,8 ms) para cliques e formulários em lote no Free ou Essencial.',prices:{BR:5.90,US:1.90,EUR_ZONE:1.80},unit:'/mês'},
   {id:'macros_replay',type:'toggle',max:1,name:'Gravação & Replay de Fluxos',desc:'Grava 1 vez uma rotina validada e reexecuta com 1 clique consumindo 0 tokens de IA.',prices:{BR:9.90,US:2.90,EUR_ZONE:2.70},unit:'/mês'},
