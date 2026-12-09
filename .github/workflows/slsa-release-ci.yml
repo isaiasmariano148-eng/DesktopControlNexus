@@ -1,0 +1,82 @@
+name: CI Tests & SLSA Level 3 Provenance
+
+on:
+  push:
+    branches: ['main']
+    tags: ['v*']
+  pull_request:
+    branches: ['main']
+
+permissions:
+  contents: read
+
+jobs:
+  test-windows:
+    name: Unit Tests (Windows Python 3.13)
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: '3.13'
+
+      - name: Install runtime test dependencies
+        run: python -m pip install --upgrade pip segno
+
+      - name: Run full verified unit test suite
+        run: >
+          python -m unittest
+          test_updater_and_diagnostics.py
+          test_session_guard_and_apps_v141.py
+          test_v154_redesign.py
+          test_oauth_and_device_mesh_v154.py
+          test_gui_and_connection_v14.py
+          test_license_sync_v155.py
+          test_classroom_mode_and_antivpn_v1510.py
+
+  build-and-attest:
+    name: Build & SLSA Level 3 Provenance Attestation
+    needs: test-windows
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: '3.13'
+
+      - name: Install build dependencies
+        run: python -m pip install --upgrade pip pyinstaller segno
+
+      - name: Build DesktopControlNexus.exe
+        run: pyinstaller --noconfirm --clean DesktopControlNexus.spec
+
+      - name: Self-check built binary
+        run: .\dist\DesktopControlNexus.exe --self-check
+
+      - name: Generate SLSA Level 3 Build Provenance Attestation
+        uses: actions/attest-build-provenance@7668571c08d952277af7129541a10052317130df # v1.3.3
+        with:
+          subject-path: 'dist/DesktopControlNexus.exe'
+
+      - name: Upload attested artifact
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf888 # v4.4.0
+        with:
+          name: DesktopControlNexus-attested-win-x64
+          path: dist/DesktopControlNexus.exe
