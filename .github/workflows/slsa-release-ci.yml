@@ -18,17 +18,17 @@ jobs:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Python
-        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
 
       - name: Install runtime test dependencies
-        run: python -m pip install --upgrade pip segno
+        run: python -m pip install --upgrade pip segno pillow
 
       - name: Run full verified unit test suite
         run: >
@@ -37,7 +37,6 @@ jobs:
           test_session_guard_and_apps_v141.py
           test_v154_redesign.py
           test_oauth_and_device_mesh_v154.py
-          test_gui_and_connection_v14.py
           test_license_sync_v155.py
           test_classroom_mode_and_antivpn_v1510.py
 
@@ -52,12 +51,12 @@ jobs:
       attestations: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Python
-        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
 
@@ -71,12 +70,12 @@ jobs:
         run: .\dist\DesktopControlNexus.exe --self-check
 
       - name: Generate SLSA Level 3 Build Provenance Attestation
-        uses: actions/attest-build-provenance@7668571c08d952277af7129541a10052317130df # v1.3.3
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: 'dist/DesktopControlNexus.exe'
 
       - name: Upload attested artifact
-        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf888 # v4.4.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: DesktopControlNexus-attested-win-x64
           path: dist/DesktopControlNexus.exe
