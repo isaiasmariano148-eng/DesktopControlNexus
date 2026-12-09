@@ -1099,7 +1099,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
         <span class="sec-badge">✅ <strong>SHA-256</strong> · Binário Verificado</span>
         <span class="sec-badge">🔐 <strong>Cofre .env</strong> · Segredos Bloqueados</span>
         <span class="sec-badge">📋 <strong>Auditoria Local</strong> · Auto-Update Ativo</span>
-          <a class="sec-badge" href="https://scorecard.dev/viewer/?uri=github.com/isaiasmariano148-eng/DesktopControlNexus" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border-color:rgba(52,211,153,.5)" title="Verificar nota oficial ao vivo na Linux Foundation OpenSSF Scorecard">🏅 <strong>OpenSSF Scorecard</strong> · CodeQL + Fuzzing + SLSA L3 ↗</a>
+          <a class="sec-badge" href="https://scorecard.dev/viewer/?uri=github.com/isaiasmariano148-eng/DesktopControlNexus" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border-color:rgba(52,211,153,.5)" title="Verificar nota oficial ao vivo na Linux Foundation OpenSSF Scorecard">🏅 <strong>OpenSSF 7.4/10</strong> · CodeQL + Fuzzing + SLSA L3 ↗</a>
+          <a class="sec-badge" href="https://www.bestpractices.dev/en/projects/17861" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border-color:rgba(52,211,153,.5)" title="Selo oficial Linux Foundation OpenSSF Best Practices Passing #17861 (67/67)">✅ <strong>Best Practices Passing</strong> · #17861 ↗</a>
       </div>
       <footer id="appFooter">Desktop Control Nexus v__VERSION__ · Nexus IA by BeFree · Desenvolvido por Isaías Mariano · Interface 100% local (127.0.0.1) · Zero telemetria</footer>
     </main>
