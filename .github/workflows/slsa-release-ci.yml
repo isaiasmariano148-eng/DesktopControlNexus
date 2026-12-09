@@ -59,10 +59,12 @@ jobs:
         run: python -m pip install --upgrade pip pyinstaller segno
 
       - name: Build DesktopControlNexus.exe
-        run: pyinstaller --noconfirm --clean DesktopControlNexus.spec
+        shell: cmd
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name DesktopControlNexus --icon nexus.ico --add-data "pricing.json;." --add-data "nexus.png;." --add-data "nexus.ico;." --add-data "LICENSE;." --add-data "PRIVACY.md;." --add-data "TERMS.md;." --hidden-import nexus_gui_control --hidden-import nexus_session_guard --hidden-import nexus_oauth --hidden-import nexus_device_mesh --hidden-import segno desktop_control.py
 
       - name: Self-check built binary
-        run: .\dist\DesktopControlNexus.exe --self-check
+        shell: cmd
+        run: python -c "import subprocess, sys; r = subprocess.run([r'dist\DesktopControlNexus.exe', '--self-check'], capture_output=True, text=True, timeout=45); print(r.stdout.strip()); sys.exit(0 if (r.returncode == 0 and 'SELF_CHECK_OK' in r.stdout) else 1)"
 
       - name: Generate SLSA Level 3 Build Provenance Attestation
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
