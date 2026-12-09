@@ -28,16 +28,10 @@ jobs:
           python-version: '3.13'
 
       - name: Run full verified unit test suite (pure Python stdlib, zero unpinned deps)
+        shell: cmd
         env:
           NEXUS_DISABLE_ACTIVATION_PING: '1'
-        run: >
-          python -m unittest
-          test_updater_and_diagnostics.py
-          test_session_guard_and_apps_v141.py
-          test_v154_redesign.py
-          test_oauth_and_device_mesh_v154.py
-          test_license_sync_v155.py
-          test_classroom_mode_and_antivpn_v1510.py
+        run: python -m unittest test_updater_and_diagnostics.py test_session_guard_and_apps_v141.py test_v154_redesign.py test_oauth_and_device_mesh_v154.py test_license_sync_v155.py test_classroom_mode_and_antivpn_v1510.py
 
   build-and-attest:
     name: Build & SLSA Level 3 Provenance Attestation
