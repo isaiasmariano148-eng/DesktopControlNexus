@@ -12,8 +12,8 @@ permissions:
 
 jobs:
   test-windows:
-    name: Unit Tests (Python 3.13)
-    runs-on: ubuntu-latest
+    name: Unit Tests (Windows Python 3.13)
+    runs-on: windows-latest
     permissions:
       contents: read
     steps:
@@ -28,9 +28,12 @@ jobs:
           python-version: '3.13'
 
       - name: Run full verified unit test suite (pure Python stdlib, zero unpinned deps)
+        shell: cmd
         env:
           NEXUS_DISABLE_ACTIVATION_PING: '1'
-        run: python -m unittest test_session_guard_and_apps_v141.py test_v154_redesign.py test_oauth_and_device_mesh_v154.py test_license_sync_v155.py test_classroom_mode_and_antivpn_v1510.py -v
+          TEMP: ${{ github.workspace }}\.ci_tmp
+          TMP: ${{ github.workspace }}\.ci_tmp
+        run: mkdir .ci_tmp 2>nul & python -m unittest test_session_guard_and_apps_v141.py test_v154_redesign.py test_oauth_and_device_mesh_v154.py test_license_sync_v155.py test_classroom_mode_and_antivpn_v1510.py -v
 
   build-and-attest:
     name: Build & SLSA Level 3 Provenance Attestation
