@@ -3,6 +3,7 @@
 > [Read in English](README.md)
 
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/isaiasmariano148-eng/DesktopControlNexus/badge)](https://scorecard.dev/viewer/?uri=github.com/isaiasmariano148-eng/DesktopControlNexus)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17861/badge)](https://www.bestpractices.dev/projects/17861)
 [![CodeQL SAST](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/codeql.yml/badge.svg)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/codeql.yml)
 [![ClusterFuzzLite Fuzzing](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/cflite_pr.yml/badge.svg)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/cflite_pr.yml)
 [![CI & SLSA Level 3](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/slsa-release-ci.yml/badge.svg)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/slsa-release-ci.yml)
