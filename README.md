@@ -20,6 +20,13 @@
   <img src="https://img.shields.io/badge/Tools-35_Native_Windows-059669?style=for-the-badge" alt="35 MCP Tools">
 </p>
 
+<p align="center">
+  <a href="https://scorecard.dev/viewer/?uri=github.com/isaiasmariano148-eng/DesktopControlNexus"><img src="https://api.securityscorecards.dev/projects/github.com/isaiasmariano148-eng/DesktopControlNexus/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/codeql.yml"><img src="https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/codeql.yml/badge.svg" alt="CodeQL SAST"></a>
+  <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/cflite_pr.yml"><img src="https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/cflite_pr.yml/badge.svg" alt="ClusterFuzzLite Fuzzing"></a>
+  <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/slsa-release-ci.yml"><img src="https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/slsa-release-ci.yml/badge.svg" alt="CI & SLSA Level 3"></a>
+</p>
+
 ---
 
 ## MCP Server Source Implementation (Included in This Repository)

@@ -1,6 +1,11 @@
-# Desktop Control Nexus v1.5.4 (Português — BR)
+# Desktop Control Nexus v1.5.10 (Português — BR)
 
 > [Read in English](README.md)
+
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/isaiasmariano148-eng/DesktopControlNexus/badge)](https://scorecard.dev/viewer/?uri=github.com/isaiasmariano148-eng/DesktopControlNexus)
+[![CodeQL SAST](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/codeql.yml/badge.svg)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/codeql.yml)
+[![ClusterFuzzLite Fuzzing](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/cflite_pr.yml/badge.svg)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/cflite_pr.yml)
+[![CI & SLSA Level 3](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/slsa-release-ci.yml/badge.svg)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/slsa-release-ci.yml)
 
 **Alternativa nativa para Windows ao Desktop Commander MCP** — **35 ferramentas MCP** (Tela, Mouse, Teclado, Janelas Win32, Apps `winget`, Edição cirúrgica `SHA-256` e PowerShell UTF-8), **Remote Desktop MCP (HTTPS + OAuth 2.1)**, **zero telemetria** e **atualização automática segura permanente**.
 
