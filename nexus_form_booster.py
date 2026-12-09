@@ -535,3 +535,70 @@ def run_form_booster_session(
         "human_instructions": human_instructions,
         "receipt_sha256": receipt_sha256,
     }
+
+
+def detect_page_human_gates(page: Any) -> list[str]:
+    """Detect CAPTCHA / Turnstile / checkout gates on a live Playwright Page (never bypasses)."""
+    gates: list[str] = []
+    captcha_selectors = (
+        "iframe[src*='recaptcha']",
+        "iframe[src*='hcaptcha']",
+        "iframe[src*='turnstile']",
+        ".g-recaptcha",
+        ".h-captcha",
+        "[data-captcha]",
+        "#captcha",
+    )
+    for sel in captcha_selectors:
+        try:
+            if page.locator(sel).count() > 0:
+                gates.append(f"captcha:{sel}")
+                break
+        except Exception:
+            pass
+    return gates
+
+
+def build_playwright_dom_filler(page: Any, *, timeout_ms: int = 3500) -> Callable[[FormStep], dict[str, Any]]:
+    """Build a high-precision DOM/Accessibility-first Playwright filler callback.
+
+    Resolves inputs semantically by selector_hint -> [name=...] -> #id -> label -> placeholder
+    (same reliable DOM strategy used by modern browser agents, avoiding brittle X/Y clicks).
+    Never logs sensitive values in returned details.
+    """
+    def _fill(step: FormStep) -> dict[str, Any]:
+        val = "" if step.value is None else str(step.value)
+        key = step.field_key
+        candidates = []
+        if step.selector_hint:
+            candidates.append(("selector", step.selector_hint))
+        candidates.extend([
+            ("css", f"[name='{key}']"),
+            ("css", f"#{key}"),
+            ("label", step.label),
+            ("placeholder", step.label),
+            ("css", f"[data-field='{key}']"),
+        ])
+        for mode, target in candidates:
+            try:
+                if mode in ("selector", "css"):
+                    loc = page.locator(target).first
+                elif mode == "label":
+                    loc = page.get_by_label(target, exact=False).first
+                else:
+                    loc = page.get_by_placeholder(target, exact=False).first
+                if loc.count() > 0:
+                    tag = loc.evaluate("el => el.tagName.toLowerCase()")
+                    if tag == "select":
+                        loc.select_option(val, timeout=timeout_ms)
+                    else:
+                        loc.fill(val, timeout=timeout_ms)
+                    return {
+                        "ok": True,
+                        "detail": "[REDACTED]" if step.is_sensitive else f"filled via {mode}:{target}",
+                    }
+            except Exception:
+                continue
+        return {"ok": False, "detail": f"element_not_found:{key}"}
+
+    return _fill

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Native Windows <strong>Desktop Commander alternative</strong> · <strong>v1.5.8</strong> · <strong>35 MCP Tools</strong> (GUI Automation: Screen, Mouse, Keyboard, Win32 Windows, <code>winget</code> Apps, SHA-256 File Edits &amp; UTF-8 PowerShell) · <strong>Remote Desktop MCP (HTTPS + OAuth 2.1)</strong> · <strong>Zero Telemetry</strong> · Works with <strong>Claude Desktop, VS Code, Cursor, Windsurf, Antigravity &amp; Codex</strong> · 6 Languages (EN/PT/ES/FR/DE/ZH)
+  Native Windows <strong>Desktop Commander alternative</strong> · <strong>v1.5.10</strong> · <strong>35 MCP Tools</strong> (GUI Automation: Screen, Mouse, Keyboard, Win32 Windows, <code>winget</code> Apps, SHA-256 File Edits &amp; UTF-8 PowerShell) · <strong>Remote Desktop MCP (HTTPS + OAuth 2.1)</strong> · <strong>Zero Telemetry</strong> · Works with <strong>Claude Desktop, VS Code, Cursor, Windsurf, Antigravity &amp; Codex</strong> · 6 Languages (EN/PT/ES/FR/DE/ZH)
 </p>
 
 <p align="center">
@@ -19,6 +19,29 @@
   <a href="https://desktop-control-nexus-mcp.queziaanglo.workers.dev"><img src="https://img.shields.io/badge/Remote_MCP-HTTPS_%2B_OAuth_2.1-2563eb?style=for-the-badge" alt="Remote MCP Bridge"></a>
   <img src="https://img.shields.io/badge/Tools-35_Native_Windows-059669?style=for-the-badge" alt="35 MCP Tools">
 </p>
+
+---
+
+## MCP Server Source Implementation (Included in This Repository)
+
+This repository contains the complete **Model Context Protocol (MCP) stdio server implementation** in Python (zero external build step required to inspect or run from source):
+
+- **Core MCP JSON-RPC 2.0 Server & 35 Tool Handlers:** [`nexus_remote_core.py`](nexus_remote_core.py) (`--mcp` stdio entrypoint)
+- **Guided Remote Form-Fill Booster (Playwright DOM + Human CAPTCHA/Checkout Gates):** [`nexus_form_booster.py`](nexus_form_booster.py)
+- **Entitlements & Policy Guard:** [`nexus_entitlement.py`](nexus_entitlement.py) · [`nexus_session_guard.py`](nexus_session_guard.py)
+- **Local Control Panel UI & Auto-Updater:** [`nexus_ui.py`](nexus_ui.py) · [`nexus_updater.py`](nexus_updater.py)
+- **Containerized Inspection / Glama Verification:** [`Dockerfile`](Dockerfile) · [`server.json`](server.json)
+
+### Run Directly From Source (Python 3.11+ or Docker)
+
+```bash
+python nexus_remote_core.py --mcp
+```
+
+```bash
+docker build -t desktop-control-nexus .
+docker run -i --rm desktop-control-nexus
+```
 
 ---
 
