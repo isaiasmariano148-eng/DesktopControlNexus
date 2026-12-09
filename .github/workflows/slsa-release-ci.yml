@@ -27,10 +27,9 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Install runtime test dependencies
-        run: python -m pip install --upgrade pip segno pillow
-
-      - name: Run full verified unit test suite
+      - name: Run full verified unit test suite (pure Python stdlib, zero unpinned deps)
+        env:
+          NEXUS_DISABLE_ACTIVATION_PING: '1'
         run: >
           python -m unittest
           test_updater_and_diagnostics.py

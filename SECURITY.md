@@ -1,15 +1,32 @@
-# Política de Segurança — Desktop Control Nexus
+# Security Policy — Desktop Control Nexus
 
-**Produto:** Desktop Control Nexus  
-**Marca:** Nexus IA by BeFree  
-**Desenvolvedor:** Isaías Mariano  
+**Product:** Desktop Control Nexus (`Nexus IA by BeFree`)
+**Maintainer:** Isaías Mariano (`@isaiasmariano148-eng`)
 
-## Princípios de Segurança
-- **Zero Telemetria:** nenhuma coleta passiva de uso, arquivos ou prompts.
-- **Permissão Local Explícita:** o modelo de IA nunca pode alterar pastas autorizadas, escopos ou cotas (`nexus_get_config` é estritamente somente leitura).
-- **Proteção contra Vazamento de Segredos:** arquivos `.env`, `*.pem`, `*.key`, credenciais, symlinks e junctions são bloqueados por padrão.
-- **Edições Seguras:** `nexus_edit_block` exige match exato + trava otimista `expected_sha256` + backup automático (sem corrupção silenciosa por *fuzzy match*).
-- **Atualizações Verificadas:** toda atualização automática exige HTTPS no repositório oficial, validação de cabeçalho PE (`MZ`), conferência criptográfica SHA-256, `--self-check` pré-troca e rollback automático para `.previous.exe` em caso de falha.
+## Supported Versions
 
-## Como reportar uma vulnerabilidade
-Abra uma issue com a label `security` ou use a ferramenta interna `nexus_report_issue` (categoria `security`) **sem anexar chaves, senhas ou dados privados**. Relatos de segurança recebem prioridade máxima (`P0_SECURITY`) na fila automatizada de triagem e correção.
+| Version | Supported |
+| :--- | :---: |
+| `1.5.x` (latest) | :white_check_mark: Yes |
+| `< 1.5.0` | :x: No (auto-update to latest verified release) |
+
+## Reporting a Vulnerability
+
+Please **do not** disclose security vulnerabilities in public issues.
+
+- **Preferred (Private Security Advisory):** https://github.com/isaiasmariano148-eng/DesktopControlNexus/security/advisories/new
+- **Direct Security Contact Email:** `isaiasmariano148@gmail.com` (subject: `[SECURITY] Desktop Control Nexus`)
+- **In-App Sanitized Diagnostic:** Use `nexus_report_issue` (category `security`) without attaching private keys, passwords, or `.env` files.
+
+## Vulnerability Disclosure & Response Policy
+
+- **Acknowledgment:** Within **48 hours** of receiving a report.
+- **Triage & Assessment:** Within **72 hours** (`P0_SECURITY` priority).
+- **Patch & Coordinated Disclosure:** Critical vulnerabilities are patched and published via SHA-256 verified + SLSA Level 3 attested releases within **7 days**, with credit to the reporter upon request.
+
+## Core Security Guarantees
+- **Zero Telemetry:** No passive collection of files, commands, or prompts.
+- **Explicit Local Authorization:** AI models cannot alter authorized folders, scopes, or quotas (`nexus_get_config` is strictly read-only).
+- **Secret Leak Protection:** `.env`, `*.pem`, `*.key`, credentials, symlinks, and junctions are blocked by default.
+- **Safe Atomic Edits:** `nexus_edit_block` enforces exact matching + optimistic `expected_sha256` + automatic backup.
+- **Verified Auto-Updates:** Official HTTPS releases only, PE `MZ` header check, SHA-256 verification, `--self-check`, and automatic `.previous.exe` rollback.
