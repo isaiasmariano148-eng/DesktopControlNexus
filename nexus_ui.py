@@ -37,6 +37,8 @@ from nexus_entitlement import (
     COMMERCIAL_PLANS,
     FREE_TOOLS,
     ClassroomSeatStore,
+    check_classroom_command_safety,
+    get_seat_limit_for_edition,
     grant_owner_policy,
     issue_classroom_invite,
     revoke_owner_policy,
@@ -452,7 +454,13 @@ header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg-el
 /* Luxury Gold Modular Add-ons Simulator */
 .mod-sim-box{margin-top:20px;padding:18px 18px 16px;border-radius:16px;border:1.4px solid rgba(212,175,55,.45);background:radial-gradient(ellipse at 50% 0%,rgba(212,175,55,.1),transparent 62%),linear-gradient(180deg,#141720 0%,#0b0d13 100%);box-shadow:inset 0 1px 0 rgba(255,240,190,.14),0 14px 34px rgba(0,0,0,.42);color:#f1f5f9}
 .mod-sim-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.mod-sim-title{margin:0;font-size:16px;font-weight:800;background:linear-gradient(180deg,#fff5cc 0%,#e5be5c 58%,#b8862b 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mod-sim-title{margin:0;font-size:16px;font-weight:800;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(180deg,#fff5cc 0%,#e5be5c 58%,#b8862b 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nx-rocket-stage{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9px;background:rgba(229,190,92,.12);border:1px solid rgba(229,190,92,.32);overflow:hidden;flex-shrink:0}
+.nx-rocket-ic{display:inline-block;font-size:15px;line-height:1;color:#fff;animation:nxRocketFloat 2.1s ease-in-out infinite}
+.nx-rstar{position:absolute;font-size:8px;color:#fde68a;opacity:0;pointer-events:none;animation:nxStarPass 1.9s linear infinite}
+.nx-rstar.s1{left:4px;animation-delay:0s}.nx-rstar.s2{right:4px;animation-delay:.65s}.nx-rstar.s3{left:13px;animation-delay:1.25s}
+@keyframes nxRocketFloat{0%,100%{transform:translateY(2px) rotate(-14deg)}50%{transform:translateY(-3px) rotate(-8deg)}}
+@keyframes nxStarPass{0%{transform:translateY(-10px);opacity:0}25%{opacity:.95}85%{opacity:.7}100%{transform:translateY(16px);opacity:0}}
 .mod-sim-sub{margin:3px 0 0;font-size:12px;color:#94a3b8}
 .mod-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .mod-card{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:13px 13px 12px;border-radius:14px;background:linear-gradient(180deg,#1a1d27,#101219);border:1.2px solid rgba(212,175,55,.28);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
@@ -570,18 +578,18 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
   <div class="brand">
     <img src="nexus.png" alt="Desktop Control Nexus" class="brand-icon-silver">
     <div>
-      <h1><span class="dcn-title-wrap"><span class="dcn-d-wrap"><span id="dcnSantaHat" class="dcn-santa-hat hidden" aria-hidden="true"></span>D</span>esktop Control Nexus<canvas id="dcnSnowCanvas" class="dcn-snow-canvas hidden" width="210" height="40" aria-hidden="true"></canvas></span></h1>
+      <h1><span class="dcn-title-wrap"><span class="dcn-d-wrap"><span id="dcnSantaHat" class="dcn-santa-hat hidden" aria-hidden="true"></span>D</span>esktop Control Nexus<canvas id="dcnSnowCanvas" class="dcn-snow-canvas hidden" width="210" height="40" aria-hidden="true"></canvas></span> <span id="brandPlanBadge" class="badge pro" style="margin-left:8px;vertical-align:middle;font-size:11px;font-weight:800">Verificando…</span></h1>
       <small>Nexus IA by BeFree · v__VERSION__ · Desenvolvido por Isaías Mariano</small>
     </div>
   </div>
   <div class="controls">
     <button id="btnTopDonate" class="btn" data-jump="donate" title="Apoiar financeiramente o projeto">♥ Apoiar</button>
     <button id="btnOpenFeedback" class="btn" title="Avaliar aplicativo e enviar comentários">★ Avaliar</button>
-    <span id="statusChip" class="user-pill" title="Plano ativo e selo de verificação">
-      <span class="user-avatar" id="userAvatar">NX</span>
+    <button id="statusChip" type="button" class="user-pill" title="Status real da sessão (clique para gerenciar Conta &amp; Login)" style="cursor:pointer">
+      <span class="presence-dot on" id="topOnlineDot" style="margin-right:2px"></span>
       <span id="planLabelChip">Verificando…</span>
       <span id="verifiedTick" class="blue-check" title="Conta / licença verificada">✓</span>
-    </span>
+    </button>
   </div>
 </header>
 
@@ -666,13 +674,32 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <section id="view-overview" class="view">
         <div class="bento-grid">
           <div class="card">
-            <h3>Acesso Local &amp; Proteção do Windows</h3>
-            <p class="sub" id="ovFolderSub">Uso pessoal: conceda acesso de trabalho (leitura, edição e controle remoto) ou somente leitura com proteção automática contra disco C:\ inteiro e segredos (.env, chaves). Políticas por pasta de equipe/turma ficam no painel Empresas/Educação.</p>
-            <div class="row">
-              <button id="btnChooseFolder" class="btn primary">Autorizar área de trabalho</button>
+            <h3>Pastas Permitidas &amp; Proteção do Windows</h3>
+            <p class="sub" id="ovFolderSub">Escolha exatamente quais pastas (ou um disco como <code>D:\</code>) a IA pode acessar — em modo <strong>Somente Leitura</strong> ou <strong>Leitura &amp; Edição</strong>, com proteção automática contra disco <code>C:\</code> inteiro e segredos (<code>.env</code>, chaves).</p>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <select id="folderPermMode" class="sel" aria-label="Modo de permissão da pasta">
+                <option value="read_write">Leitura &amp; Edição (Completo)</option>
+                <option value="read_only">Somente Leitura (Seguro)</option>
+              </select>
+              <button id="btnChooseFolder" class="btn primary">Escolher pastas permitidas</button>
               <button id="btnRevoke" class="btn danger">Revogar acesso</button>
             </div>
             <div id="rootsNote" class="note">Verificando autorização local…</div>
+          </div>
+
+          <div class="card" id="studentClassroomModeCard">
+            <h3 style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <span>🎓 Modo Turma / Equipe (Aluno &amp; Colaborador)</span>
+              <button id="btnToggleClassroomMode" type="button" class="btn" style="padding:4px 12px;font-size:12px">Modo Turma: OFF</button>
+            </h3>
+            <p class="sub">Recebeu um código de turma do professor ou da equipe? Cole aqui para vincular. Com <strong>Modo Turma ON</strong>, a IA respeita a pasta e os limites de segurança da turma (bloqueando comandos destrutivos/envios indevidos). Coloque em <strong>OFF</strong> para voltar ao uso pessoal no seu PC.</p>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <input id="joinClsCode" class="field" placeholder="Código da turma (ex: NX-TURMA-ABC123)" style="margin:0;flex:1;min-width:190px;text-transform:uppercase" />
+              <input id="joinClsHandle" class="field" placeholder="Seu nome ou e-mail" style="margin:0;flex:1;min-width:160px" />
+              <button id="btnJoinClsCode" type="button" class="btn primary">Vincular Turma</button>
+            </div>
+            <div id="studentClsNote" class="note">Modo pessoal ativo. Cole um código de convite acima para participar de uma turma.</div>
+            <div id="studentClsAnns" class="note hidden" style="margin-top:8px"></div>
           </div>
 
           <div class="card">
@@ -700,14 +727,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           </div>
 
           <div class="card">
-            <h3>Dispositivos Conectados &amp; Encadeamento</h3>
+            <h3 style="font-size:16.5px;letter-spacing:.15px">💻 Dispositivos Conectados &amp; Encadeamento</h3>
             <p class="sub">Conecte e encadeie outros computadores sem usar terminal: gere um código de 1 clique, baixe o conector automático ou descubra PCs no mesmo Wi-Fi/LAN.</p>
-            <div class="dev-row">
+            <div class="dev-row" style="padding:12px 14px;border-width:1.5px">
               <div>
-                <div><span class="presence-dot on"></span><strong id="devHostname">Este Computador</strong> <span class="badge free" style="margin-left:4px">Principal</span></div>
-                <div id="devOs" style="font-size:11px;color:var(--muted)">Windows · Conector MCP Local</div>
+                <div style="font-size:15.5px;font-weight:800;display:flex;align-items:center;gap:6px"><span class="presence-dot on"></span><strong id="devHostname" style="font-size:16px">Este Computador</strong> <span class="badge free" style="margin-left:4px;font-size:11.5px">Principal</span></div>
+                <div id="devOs" style="font-size:12.5px;color:var(--muted);margin-top:3px">Windows · Conector MCP Local</div>
               </div>
-              <span class="verified-badge teacher" style="margin:0">Online</span>
+              <span id="devOnlinePill" class="verified-badge teacher" style="margin:0;font-size:12.5px;padding:6px 14px">● Online</span>
             </div>
             <div id="meshDeviceList" style="margin-top:8px"></div>
             <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
@@ -793,17 +820,26 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           </div>
 
           <div class="card" id="teacherPanelCard">
-            <h3>Painel do Professor · Turmas &amp; Pastas (até 3 turmas × 30 alunos)</h3>
-            <p class="sub" id="clsSub">Modelo Canva Education: o professor verificado cria a turma, define a pasta compartilhada do projeto, adiciona alunos pelo e-mail institucional ou código HMAC, acompanha quem está online/offline e revoga assentos.</p>
+            <h3>Painel do Professor / Equipe · Turmas, Convites por E-mail &amp; Segurança</h3>
+            <p class="sub" id="clsSub">O limite de convites é ajustado automaticamente pelo seu plano ativo (<strong id="clsPlanLimitBadge">até 30 alunos</strong>). Defina a pasta, o modo de segurança (Somente Leitura ou Leitura + Edição com bloqueio anti-destrutivo) e adicione os e-mails dos alunos abaixo.</p>
             <input id="clsId" class="field" maxlength="48" placeholder="Código da turma (ex: turma_algoritmos_2026)">
             <input id="clsName" class="field" maxlength="80" placeholder="Nome da equipe / turma (ex: Algoritmos I — UFRJ)">
             <input id="clsFolder" class="field" maxlength="260" placeholder="Pasta compartilhada da turma (ex: D:\Turmas\Algoritmos)">
+            <div class="row" style="gap:8px;margin-bottom:8px;flex-wrap:wrap">
+              <select id="clsPolicyMode" class="sel" aria-label="Política de segurança da turma">
+                <option value="read_only">🛡️ Somente Leitura (Seguro · Zero escrita)</option>
+                <option value="read_write">🛡️ Leitura &amp; Edição na pasta (Bloqueia comandos destrutivos/vírus)</option>
+              </select>
+              <span id="clsEmailCounter" class="badge pro" style="padding:6px 10px">0 / 30 e-mails do plano</span>
+            </div>
+            <textarea id="clsInviteEmails" class="field" rows="3" placeholder="E-mails dos alunos/membros para convidar (um por linha ou separados por vírgula) — bloqueio automático acima do limite do plano..."></textarea>
             <div class="row">
-              <button id="btnClsSave" class="btn primary">Salvar turma &amp; gerar convite</button>
+              <button id="btnClsSave" class="btn primary">Salvar turma, gerar convite &amp; preparar e-mails</button>
               <button id="btnClsRefresh" class="btn">Atualizar presença</button>
               <button id="btnClsRevokeAll" class="btn danger">Revogar turma</button>
             </div>
-            <div id="clsNote" class="note">Disponível após verificação automática de e-mail institucional docente.</div>
+            <div id="clsNote" class="note">Disponível após verificação automática de e-mail institucional ou plano Empresas/Owner.</div>
+            <div id="clsEmailDispatchBox" class="note hidden" style="margin-top:8px"></div>
             <div id="clsMembers"></div>
             <div style="margin-top:12px">
               <input id="clsAnnMsg" class="field" maxlength="280" placeholder="Aviso curto para a turma (máx. 280 caracteres)...">
@@ -948,8 +984,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           <div id="modularAddonsBox" class="mod-sim-box">
             <div class="mod-sim-head">
               <div>
-                <h4 class="mod-sim-title">⚡ Complementos Modulares — Monte Sob Medida</h4>
-                <p class="mod-sim-sub">Combine apenas o que precisar (sem trocar de plano): adicione PCs extras, pacotes de ações da IA, Turbo avulso, Macros ou Auditoria.</p>
+                <h4 class="mod-sim-title"><span class="nx-rocket-stage" aria-hidden="true"><span class="nx-rstar s1">✦</span><span class="nx-rstar s2">✧</span><span class="nx-rstar s3">✦</span><span class="nx-rocket-ic">🚀</span></span> Dar um up no seu plano · Complementos + Booster</h4>
+                <p class="mod-sim-sub">Verifique a disponibilidade conforme o plano · acompanha o ciclo e a data de vencimento do seu plano*.</p>
               </div>
               <button type="button" id="btnResetAddons" class="mod-toggle-btn">Limpar seleção</button>
             </div>
@@ -973,6 +1009,38 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <!-- VIEW: SETTINGS -->
       <section id="view-settings" class="view hidden">
         <div class="bento-grid">
+          <div class="card" style="grid-column:1/-1;border-color:color-mix(in srgb,var(--accent) 42%,var(--edge))">
+            <h3 style="display:flex;align-items:center;gap:8px;font-size:17.5px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/></svg> <span class="set-h3-txt" id="sgTitle">Conta &amp; Login (OAuth Real · GitHub &amp; Google)</span></h3>
+            <p class="sub" id="sgSub" style="font-size:13px">Autenticação real no navegador oficial (GitHub OAuth / Device Flow e Google OAuth PKCE RFC 8252) com retorno verificado ao aplicativo — nunca simulamos login. Você também pode usar modo local com e-mail ou e-mail institucional para liberar Educação &amp; Equipe.</p>
+            <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
+              <button id="btnLoginGithub" class="btn primary" type="button" data-oauth-prov="github">🔐 Entrar com GitHub (Real)</button>
+              <button id="btnLoginGoogle" class="btn" type="button" data-oauth-prov="google">🔐 Entrar com Google (Real)</button>
+              <input id="sgHandle" class="field" placeholder="Ou e-mail local / institucional (ex: voce@empresa.com)" style="margin:0;flex:1;min-width:220px" />
+              <select id="sgIdleMin" class="sel" aria-label="Tempo até Auto-Offline">
+                <option value="30" selected>Auto-Offline: 30 min</option>
+                <option value="480">Auto-Offline: 8 horas</option>
+                <option value="720">Auto-Offline: 12 horas</option>
+              </select>
+              <button id="btnSgLogin" class="btn primary" type="button" title="Ativa / salva sessão local">Entrar / Reativar</button>
+              <button id="btnSgLogout" class="btn danger" type="button">Sair (Offline)</button>
+            </div>
+            <div id="oauthFlowBox" class="note hidden" style="margin-bottom:10px;padding:12px;border:1px solid rgba(56,189,248,.45);border-radius:10px"></div>
+            <div id="oauthConfigBox" class="note hidden" style="margin-bottom:10px;padding:12px;border:1px solid rgba(250,204,21,.45);border-radius:10px">
+              <strong>⚙️ Configurar OAuth Real (Client IDs públicos · zero segredos)</strong>
+              <p class="sub" style="margin:4px 0 8px">Para abrir a tela oficial de autorização do GitHub ou Google diretamente deste computador, salve o Client ID público (RFC 8252 / Device Flow — não usa client_secret):</p>
+              <div class="row" style="gap:8px;flex-wrap:wrap">
+                <input id="cfgGithubCid" class="field" placeholder="GitHub OAuth Client ID (ex: Ov23li...)" style="margin:0;flex:1;min-width:200px" />
+                <input id="cfgGoogleCid" class="field" placeholder="Google OAuth Desktop Client ID (...apps.googleusercontent.com)" style="margin:0;flex:1;min-width:240px" />
+                <button id="btnSaveOauthCfg" class="btn primary" type="button">Salvar Client IDs</button>
+              </div>
+            </div>
+            <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <button id="btnOpenEduFromSettings" class="btn" type="button" data-jump="education">🎓 Verificar E-mail Institucional (Educação / Univ. Federal)</button>
+              <button id="btnToggleOauthCfg" class="btn" type="button">⚙️ Configurar Client IDs OAuth</button>
+            </div>
+            <div id="sgStatus" class="note" style="margin-top:0">Clique em "Entrar com GitHub (Real)" ou "Entrar com Google (Real)" para autenticar no navegador oficial.</div>
+          </div>
+
           <div class="card">
             <h3 style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/><circle cx="9.5" cy="9.5" r="1.2" fill="#facc15"/><circle cx="14.5" cy="9.5" r="1.2" fill="#38bdf8"/><circle cx="9.5" cy="14.5" r="1.2" fill="#a855f7"/></svg> <span class="set-h3-txt">Aparência &amp; Tema</span></h3>
             <p class="sub">Escolha o tema visual do painel ou alterne rapidamente entre modo claro e escuro.</p>
@@ -1000,7 +1068,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 
           <div class="card">
             <h3 style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg> <span class="set-h3-txt">Idioma / Language</span></h3>
-            <p class="sub">Altere o idioma da interface instantaneamente (salvo localmente).</p>
+            <p class="sub">Altere o idioma da interface instantaneamente (não altera a moeda de cobrança, protegida por Anti-VPN).</p>
             <div class="row">
               <select id="langSel" class="sel" title="Idioma / Language" aria-label="Selecionar idioma">
                 <option value="pt">Português (BR)</option>
@@ -1021,38 +1089,6 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
               <button id="btnStartTour" class="btn" type="button" title="Iniciar tour guiado passo a passo">🧭 Iniciar Tour Guiado</button>
               <button class="btn primary" type="button" data-jump="updates">Atualizações &amp; Atalhos →</button>
             </div>
-          </div>
-
-          <div class="card" style="grid-column:1/-1">
-            <h3 style="display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/></svg> <span class="set-h3-txt" id="sgTitle">Conta &amp; Login (OAuth Real · GitHub &amp; Google)</span></h3>
-            <p class="sub" id="sgSub">Autenticação real no navegador oficial (GitHub OAuth / Device Flow e Google OAuth PKCE RFC 8252) com retorno verificado ao aplicativo — nunca simulamos login. Você também pode usar modo local com e-mail (claramente sinalizado) ou e-mail institucional para liberar Educação &amp; Equipe.</p>
-            <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
-              <button id="btnLoginGithub" class="btn primary" type="button" data-oauth-prov="github">🔐 Entrar com GitHub (Real)</button>
-              <button id="btnLoginGoogle" class="btn" type="button" data-oauth-prov="google">🔐 Entrar com Google (Real)</button>
-              <input id="sgHandle" class="field" placeholder="Ou e-mail local / institucional (ex: voce@empresa.com)" style="margin:0;flex:1;min-width:220px" />
-              <select id="sgIdleMin" class="sel" aria-label="Tempo até Auto-Offline">
-                <option value="30" selected>Auto-Offline: 30 min</option>
-                <option value="480">Auto-Offline: 8 horas</option>
-                <option value="720">Auto-Offline: 12 horas</option>
-              </select>
-              <button id="btnSgLogin" class="btn" type="button" title="Salva identificação apenas localmente (não substitui login OAuth)">Entrar (Modo Local)</button>
-              <button id="btnSgLogout" class="btn danger" type="button">Sair (Offline)</button>
-            </div>
-            <div id="oauthFlowBox" class="note hidden" style="margin-bottom:10px;padding:12px;border:1px solid rgba(56,189,248,.45);border-radius:10px"></div>
-            <div id="oauthConfigBox" class="note hidden" style="margin-bottom:10px;padding:12px;border:1px solid rgba(250,204,21,.45);border-radius:10px">
-              <strong>⚙️ Configurar OAuth Real (Client IDs públicos · zero segredos)</strong>
-              <p class="sub" style="margin:4px 0 8px">Para abrir a tela oficial de autorização do GitHub ou Google diretamente deste computador, salve o Client ID público (RFC 8252 / Device Flow — não usa client_secret):</p>
-              <div class="row" style="gap:8px;flex-wrap:wrap">
-                <input id="cfgGithubCid" class="field" placeholder="GitHub OAuth Client ID (ex: Ov23li...)" style="margin:0;flex:1;min-width:200px" />
-                <input id="cfgGoogleCid" class="field" placeholder="Google OAuth Desktop Client ID (...apps.googleusercontent.com)" style="margin:0;flex:1;min-width:240px" />
-                <button id="btnSaveOauthCfg" class="btn primary" type="button">Salvar Client IDs</button>
-              </div>
-            </div>
-            <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
-              <button id="btnOpenEduFromSettings" class="btn" type="button" data-jump="education">🎓 Verificar E-mail Institucional (Educação / Univ. Federal)</button>
-              <button id="btnToggleOauthCfg" class="btn" type="button">⚙️ Configurar Client IDs OAuth</button>
-            </div>
-            <div id="sgStatus" class="note" style="margin-top:0">Clique em "Entrar com GitHub (Real)" ou "Entrar com Google (Real)" para autenticar no navegador oficial.</div>
           </div>
         </div>
       </section>
@@ -1157,7 +1193,21 @@ function detectAutoMarket(langCode){
   if(['fr','de'].includes(langCode)||navLoc==='es-es'||navLoc.endsWith('-fr')||navLoc.endsWith('-de')||navLoc.endsWith('-it')||navLoc.endsWith('-pt')) return 'EUR_ZONE';
   return 'US';
 }
-let market=detectAutoMarket((navigator.language||'pt').slice(0,2).toLowerCase());
+let market='BR';
+let geoMarketLocked=false;
+let _lastSessionOnline=true;
+let _planSeatLimit=30;
+async function detectVerifiedGeoMarket(){
+  try{
+    const g=await api('geo-market');
+    if(g && g.market){
+      market=g.market;
+      geoMarketLocked=true;
+      if($('planGeoNotice')) $('planGeoNotice').textContent='🛡️ Moeda verificada por região real ('+(g.country||'BR')+' · Anti-VPN ativo'+(g.vpn_detected?' · VPN detectada: cobrança em USD':'')+' · Cartão/Pix validado no país emissor)';
+      if(typeof renderPlans==='function') renderPlans();
+    }
+  }catch{}
+}
 let planTab='personal', chkPlan='pro', chkCycle='month', planCycle='month', eduUnlocked=false;
 function setEduVisibility(show){
   eduUnlocked=Boolean(show);
@@ -1166,6 +1216,7 @@ function setEduVisibility(show){
 }
 
 let _reconnecting=false;
+let _reconnectTimer=null;
 function startAutoReconnect(){
   if(_reconnecting) return;
   _reconnecting=true;
@@ -1178,22 +1229,26 @@ function startAutoReconnect(){
     document.body.appendChild(toast);
   }
   const started=Date.now();
-  const iv=setInterval(async()=>{
+  let slowed=false;
+  const poll=async()=>{
     try{
       const hr=await fetch('./api/health',{cache:'no-store'});
       if(hr.ok){
-        clearInterval(iv);
+        if(_reconnectTimer){clearInterval(_reconnectTimer);_reconnectTimer=null;}
+        _reconnecting=false;
         toast.textContent='✅ Reconectado! Atualizando painel…';
         setTimeout(()=>window.location.reload(),350);
         return;
       }
     }catch{}
-    if(Date.now()-started>35000){
-      clearInterval(iv);
-      _reconnecting=false;
+    if(!slowed && Date.now()-started>35000){
+      slowed=true;
+      if(_reconnectTimer){clearInterval(_reconnectTimer);}
       toast.textContent='⚠️ Painel local pausado. Reabra o atalho Desktop Control Nexus — esta aba reconectará automaticamente.';
+      _reconnectTimer=setInterval(poll,3000);
     }
-  },700);
+  };
+  _reconnectTimer=setInterval(poll,700);
 }
 
 async function api(path,body){
@@ -1564,14 +1619,12 @@ function renderPlans(){
 }
 
 const MOD_ADDONS_CATALOG=[
-  {id:'extra_actions',type:'count',max:10,name:'Pacote +100k Ações da IA',desc:'Válido por 30 dias (compra avulsa para o mês ou recorrente mensal para somar todo ciclo).',prices:{BR:7.90,US:2.50,EUR_ZONE:2.30},unit:'/30d'},
-  {id:'extra_pc',type:'count',max:20,name:'+1 PC na Malha (Device Mesh)',desc:'Adiciona mais um computador Windows encadeado com chave HMAC na mesma conta.',prices:{BR:6.90,US:1.90,EUR_ZONE:1.80},unit:'/mês'},
-  {id:'turbo_addon',type:'toggle',max:1,name:'Modo Turbo UI Booster Avulso',desc:'Libera o Warm UIA v2 (1,8 ms) para cliques e formulários em lote no Free ou Essencial.',prices:{BR:5.90,US:1.90,EUR_ZONE:1.80},unit:'/mês'},
-  {id:'macros_replay',type:'toggle',max:1,name:'Gravação & Replay de Fluxos',desc:'Grava 1 vez uma rotina validada e reexecuta com 1 clique consumindo 0 tokens de IA.',prices:{BR:9.90,US:2.90,EUR_ZONE:2.70},unit:'/mês'},
-  {id:'audit_vault',type:'toggle',max:1,name:'Cofre de Auditoria PDF/SHA-256',desc:'Relatório mensal assinado com retenção de 12 meses e alertas de anomalia.',prices:{BR:14.90,US:4.90,EUR_ZONE:4.50},unit:'/mês'},
-  {id:'extra_seat',type:'count',max:50,name:'+1 Assento Extra de Equipe',desc:'Expanda sua equipe ou laboratório sob medida sem precisar subir de categoria.',prices:{BR:12.90,US:3.90,EUR_ZONE:3.60},unit:'/mês'}
+  {id:'booster_turbo_forms',type:'toggle',max:1,name:'Booster Turbo & Cadastros',desc:'Preenchimentos precisos e ágeis de cadastros (Store, e-mail, SaaS e formulários web) + Warm UIA v2 (1,8 ms) em modo seguro*, sob sua ordem direta. Liberado no teste de 7 dias; após o teste, a partir do Pro.',prices:{BR:9.90,US:2.90,EUR_ZONE:2.70},unit:'/mês',bizOnly:false},
+  {id:'extra_actions',type:'count',max:2,name:'Pacote +100k Ações da IA',desc:'Adiciona 100k ações no saldo compartilhado da conta (Essencial e Pro: até 1× · Ultra: até 2× · válido por 30 dias ou recorrente junto ao plano).',prices:{BR:7.90,US:2.50,EUR_ZONE:2.30},unit:'/30d',bizOnly:false},
+  {id:'extra_pc',type:'count',max:2,name:'+1 PC na Malha (Device Mesh)',desc:'Encadeia outro computador Windows via chave HMAC compartilhando o mesmo saldo do plano (Pro: +1 PC · Ultra: +2 PCs).',prices:{BR:6.90,US:1.90,EUR_ZONE:1.80},unit:'/mês',bizOnly:false},
+  {id:'extra_seat',type:'count',max:50,name:'+1 Assento Extra de Equipe',desc:'Expanda sua equipe corporativa sob medida acompanhando a vigência do plano Empresas.',prices:{BR:12.90,US:3.90,EUR_ZONE:3.60},unit:'/mês',bizOnly:true}
 ];
-const modAddonState={extra_actions:0,extra_pc:0,turbo_addon:0,macros_replay:0,audit_vault:0,extra_seat:0};
+const modAddonState={booster_turbo_forms:0,extra_actions:0,extra_pc:0,extra_seat:0};
 function fmtMoney(val,mkt){
   const sym=(PLAN_DATA[mkt]||PLAN_DATA.BR).sym;
   return sym+(mkt==='BR'?val.toFixed(2).replace('.',','):val.toFixed(2));
@@ -1580,7 +1633,8 @@ function renderModularAddons(){
   const grid=$('modAddonsGrid');
   if(!grid) return;
   const mkt=market||'BR';
-  grid.replaceChildren(...MOD_ADDONS_CATALOG.map(a=>{
+  const visibleAddons=MOD_ADDONS_CATALOG.filter(a=>!a.bizOnly || planTab==='business');
+  grid.replaceChildren(...visibleAddons.map(a=>{
     const qty=modAddonState[a.id]||0;
     const unitPrice=a.prices[mkt]??a.prices.BR;
     const card=document.createElement('div');
@@ -1621,7 +1675,7 @@ function renderModularAddons(){
   if(monthlySum>0) parts.push(fmtMoney(monthlySum,mkt)+'/mês');
   if(onceSum>0) parts.push(fmtMoney(onceSum,mkt)+' avulso');
   $('modTotalVal').textContent=parts.length?parts.join(' + '):(fmtMoney(0,mkt)+' / mês');
-  $('modSummaryTxt').textContent=picked.length?('Selecionados: '+picked.join(' · ')):'Selecione um ou mais complementos acima para simular o valor exato.';
+  $('modSummaryTxt').textContent=picked.length?('Selecionados: '+picked.join(' · ')+' · Vigência sincronizada ao seu plano (consulte os Termos).'):'Selecione um ou mais complementos acima para simular o valor (*modo seguro · pro-rata em planos anuais).';
 }
 if($('btnResetAddons')) $('btnResetAddons').addEventListener('click',()=>{
   Object.keys(modAddonState).forEach(k=>modAddonState[k]=0);
@@ -1658,9 +1712,16 @@ async function refresh(){
     const ok=!!st.read_authorized;
     const edLabels={owner_full:'Owner Full',local_free:'Free',essential:'Essencial',pro:'Pro',edu_student:'Estudante · Pro',edu_teacher:'Professor · Pro',edu_classroom_seat:'Turma · Pro',edu_federal_institution:'Univ. Federal · Prime',ultra:'Ultra',business_free:'Empresas Free',business:'Empresas Prime',business_platinum:'Empresas Platinum',business_black:'Empresas Black'};
     const edHuman=edLabels[st.edition]||(st.edition||'Free');
-    if(String(st.edition||'').startsWith('edu_')) setEduVisibility(true);
-    $('planLabelChip').textContent=ok?('Online · '+edHuman):('Offline · '+edHuman);
-    $('verifiedTick').style.display=ok?'inline-flex':'none';
+    if(String(st.edition||'').startsWith('edu_')||st.edition==='owner_full'||String(st.edition||'').startsWith('business')) setEduVisibility(true);
+    if($('brandPlanBadge')) $('brandPlanBadge').textContent=edHuman;
+    const isTrulyOnline=ok && _lastSessionOnline;
+    $('planLabelChip').textContent=isTrulyOnline?('Online · '+edHuman):('Offline · '+edHuman);
+    if($('topOnlineDot')) $('topOnlineDot').className='presence-dot'+(isTrulyOnline?' on':'');
+    if($('devOnlinePill')){
+      $('devOnlinePill').textContent=isTrulyOnline?'● Online':'● Offline (Pausado)';
+      $('devOnlinePill').style.color=isTrulyOnline?'#34d399':'#fca5a5';
+    }
+    $('verifiedTick').style.display=isTrulyOnline?'inline-flex':'none';
     $('kEdition').textContent=edHuman;
     $('kTools').textContent=(st.write_authorized?35:14)+' / 35';
     $('kScopes').textContent=(st.scopes||[]).join(', ')||'nenhum';
@@ -2143,7 +2204,24 @@ async function refreshSessionGuard(){
   try{
     const r=await api('session/status',{});
     const s=r.session||{};
+    _lastSessionOnline=(!s.authenticated || !!s.online);
+    if(currentState && typeof refresh==='function'){
+      const ok=!!(currentState.status&&currentState.status.read_authorized);
+      const isTrulyOnline=ok && _lastSessionOnline;
+      const edHuman=$('brandPlanBadge')?.textContent||'Free';
+      if($('planLabelChip')) $('planLabelChip').textContent=isTrulyOnline?('Online · '+edHuman):('Offline · '+edHuman);
+      if($('topOnlineDot')) $('topOnlineDot').className='presence-dot'+(isTrulyOnline?' on':'');
+      if($('verifiedTick')) $('verifiedTick').style.display=isTrulyOnline?'inline-flex':'none';
+      if($('devOnlinePill')){
+        $('devOnlinePill').textContent=isTrulyOnline?'● Online':'● Offline (Pausado)';
+        $('devOnlinePill').style.color=isTrulyOnline?'#34d399':'#fca5a5';
+      }
+    }
     if(s.edu_verified) setEduVisibility(true);
+    if(s.account_handle){
+      window._lastSgHandle=s.account_handle;
+      if($('sgHandle') && !$('sgHandle').value.trim()) $('sgHandle').value=s.account_handle;
+    }
     if($('sgStatus')){
       if(s.authenticated){
         const mins=Math.ceil((s.idle_remaining_seconds||0)/60);
@@ -2151,7 +2229,7 @@ async function refreshSessionGuard(){
         $('sgStatus').className=s.online?'note ok':'note err';
         $('sgStatus').textContent=s.online
           ? (badge+' ('+String(s.provider||'').toUpperCase()+': '+s.account_handle+') · Auto-Offline: '+mins+' min.')
-          : ('🔒 Offline ('+String(s.provider||'').toUpperCase()+': '+s.account_handle+'). Clique em Entrar para reativar.');
+          : ('🔒 Sessão pausada por inatividade ('+String(s.provider||'').toUpperCase()+': '+s.account_handle+'). Clique em Entrar / Reativar para voltar a ficar Online.');
       }else{
         $('sgStatus').className='note';
         $('sgStatus').textContent='Clique em "Entrar com GitHub (Real)" ou "Entrar com Google (Real)" para abrir o login oficial no navegador.';
@@ -2159,6 +2237,7 @@ async function refreshSessionGuard(){
     }
   }catch{}
 }
+if($('statusChip')) $('statusChip').addEventListener('click',()=>{showView('settings');if($('sgHandle')) $('sgHandle').focus();});
 
 function stopOauthPoll(){ if(_oauthPollTimer){clearInterval(_oauthPollTimer);_oauthPollTimer=null;} }
 
@@ -2249,7 +2328,7 @@ on('btnSaveOauthCfg','click',async()=>{
 });
 if($('btnSgLogin')) $('btnSgLogin').addEventListener('click',async()=>{
   try{
-    const h=($('sgHandle')?.value||'').trim();
+    const h=($('sgHandle')?.value||window._lastSgHandle||'').trim();
     const r=await api('session/login',{provider:'email',account_handle:h,account_email:h.includes('@')?h:'',idle_timeout_minutes:Number($('sgIdleMin')?.value||30)});
     if(r.edu && r.edu.eligible) setEduVisibility(true);
     refreshSessionGuard();
@@ -2427,13 +2506,97 @@ $('btnEduVerify').addEventListener('click',async()=>{
   }catch(e){$('eduNote').className='note err';$('eduNote').textContent=e.message}
 });
 
+function parseInviteEmailList(){
+  const raw=($('clsInviteEmails')?.value||'');
+  return raw.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);
+}
+function updateClsEmailCounter(){
+  const list=parseInviteEmailList();
+  const over=list.length>_planSeatLimit;
+  if($('clsEmailCounter')){
+    $('clsEmailCounter').textContent=list.length+' / '+_planSeatLimit+' e-mails do plano'+(over?' (LIMITE EXCEDIDO)':'');
+    $('clsEmailCounter').style.color=over?'#fca5a5':'';
+  }
+  if($('btnClsSave')) $('btnClsSave').disabled=over;
+}
+if($('clsInviteEmails')) $('clsInviteEmails').addEventListener('input',updateClsEmailCounter);
+
+async function refreshStudentClassroomMode(){
+  try{
+    const r=await api('edu/classroom/mode');
+    if(r.plan_seat_limit){
+      _planSeatLimit=Number(r.plan_seat_limit)||30;
+      if($('clsPlanLimitBadge')) $('clsPlanLimitBadge').textContent='até '+_planSeatLimit+' alunos';
+      updateClsEmailCounter();
+    }
+    const m=r.mode||{};
+    const btn=$('btnToggleClassroomMode');
+    if(btn){
+      btn.textContent=m.active?'Modo Turma: ON':'Modo Turma: OFF';
+      btn.className='btn'+(m.active?' primary':'');
+    }
+    if($('studentClsNote')){
+      if(m.linked && m.active){
+        $('studentClsNote').className='note ok';
+        $('studentClsNote').textContent='🟢 Modo Turma ATIVO: '+m.classroom_name+' ('+m.invite_code+') · Política: '+(m.policy_mode==='read_write'?'Leitura & Edição (Anti-Destrutivo)':'Somente Leitura')+(m.workspace_folder?' · Pasta: '+m.workspace_folder:'')+'. Clique em "Modo Turma: ON" para pausar e usar seu PC normalmente.';
+      }else if(m.linked){
+        $('studentClsNote').className='note';
+        $('studentClsNote').textContent='⏸️ Modo Turma PAUSADO ('+m.classroom_name+'). Você está usando o modo pessoal normal no seu computador. Clique em "Modo Turma: OFF" para reativar.';
+      }
+    }
+    if($('studentClsAnns')){
+      const anns=m.announcements||[];
+      if(m.linked && anns.length){
+        $('studentClsAnns').classList.remove('hidden');
+        $('studentClsAnns').textContent='📢 Avisos da turma:\n'+anns.map(a=>'• ['+a.author_label+'] '+a.message).join('\n');
+      }else{
+        $('studentClsAnns').classList.add('hidden');
+      }
+    }
+  }catch{}
+}
+if($('btnJoinClsCode')) $('btnJoinClsCode').addEventListener('click',async()=>{
+  try{
+    const code=($('joinClsCode')?.value||'').trim().toUpperCase();
+    const handle=($('joinClsHandle')?.value||window._lastSgHandle||'Aluno Convidado').trim();
+    await api('edu/classroom/join',{invite_code:code,student_handle:handle});
+    await refreshStudentClassroomMode();
+  }catch(e){if($('studentClsNote')){$('studentClsNote').className='note err';$('studentClsNote').textContent=e.message;}}
+});
+if($('btnToggleClassroomMode')) $('btnToggleClassroomMode').addEventListener('click',async()=>{
+  try{
+    const curOn=($('btnToggleClassroomMode').textContent||'').includes('ON');
+    await api('edu/classroom/toggle-mode',{active:!curOn});
+    await refreshStudentClassroomMode();
+  }catch(e){if($('studentClsNote')){$('studentClsNote').className='note err';$('studentClsNote').textContent=e.message;}}
+});
+
 $('btnClsSave').addEventListener('click',async()=>{
   try{
-    const r=await api('edu/classroom/save',{teacher_email:verifiedEduEmail||$('eduEmail').value.trim(),classroom_id:$('clsId').value.trim(),classroom_name:$('clsName').value.trim(),workspace_folder:$('clsFolder').value.trim()||null});
+    const emails=parseInviteEmailList();
+    if(emails.length>_planSeatLimit) throw Error('Limite do plano excedido ('+emails.length+'/'+_planSeatLimit+'). Remova e-mails excedentes ou faça upgrade.');
+    const cid=$('clsId').value.trim();
+    const r=await api('edu/classroom/save',{teacher_email:verifiedEduEmail||$('eduEmail').value.trim(),classroom_id:cid,classroom_name:$('clsName').value.trim(),workspace_folder:$('clsFolder').value.trim()||null,max_seats:_planSeatLimit});
     renderClassroom(r.overview);
     $('clsNote').textContent+=' · Convite HMAC pronto (assinatura '+r.invite.signature_hmac_sha256.slice(0,12)+'…)';
+    if(emails.length){
+      const invRes=await api('edu/classroom/invite-emails',{classroom_id:cid,emails});
+      const box=$('clsEmailDispatchBox');
+      if(box){
+        const toList=emails.join(',');
+        const sampleCode=(invRes.invites&&invRes.invites[0])?invRes.invites[0].invite_code:cid;
+        const bodyTxt=encodeURIComponent('Você foi convidado para a turma '+($('clsName').value.trim()||cid)+' no Desktop Control Nexus.\n\n1) Baixe o Desktop Control Nexus em https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases\n2) No painel, cole o código da turma no card "Modo Turma / Equipe": '+sampleCode);
+        const subj=encodeURIComponent('Convite Desktop Control Nexus — Turma '+($('clsName').value.trim()||cid));
+        box.classList.remove('hidden');
+        box.className='note ok';
+        box.innerHTML='<strong>✉️ '+invRes.sent_count+' convite(s) validado(s) dentro do limite do plano ('+invRes.total_invited+'/'+invRes.max_seats+')!</strong><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><a class="btn primary" href="mailto:'+toList+'?subject='+subj+'&body='+bodyTxt+'" style="text-decoration:none">📧 Abrir E-mail para Enviar a Todos ('+invRes.sent_count+')</a></div><div style="margin-top:6px;font-size:11.5px">Códigos gerados: '+invRes.invites.map(i=>'<code>'+i.email_masked+': '+i.invite_code+'</code>').join(' · ')+'</div>';
+      }
+    }
+    refreshStudentClassroomMode();
   }catch(e){$('clsNote').className='note err';$('clsNote').textContent=e.message}
 });
+detectVerifiedGeoMarket();
+refreshStudentClassroomMode();
 $('btnClsRefresh').addEventListener('click',loadClassroom);
 $('btnClsRevokeAll').addEventListener('click',async()=>{
   try{await api('edu/classroom/revoke',{classroom_id:$('clsId').value.trim()});await loadClassroom()}
@@ -2642,6 +2805,41 @@ def make_ui_server(
                 )
             if p == prefix + 'api/mesh/overview' and self.auth_ok():
                 return self.emit(200, DeviceMeshStore(policy_getter().parent).overview())
+            if p == prefix + 'api/geo-market' and self.auth_ok():
+                # Server-side real location check (Anti-VPN / decoupled from UI language)
+                country = 'BR'
+                vpn_detected = False
+                source = 'fallback_local'
+                try:
+                    import urllib.request as _geo_ur
+                    req = _geo_ur.Request('https://www.cloudflare.com/cdn-cgi/trace', headers={'User-Agent': f'DesktopControlNexus/{VERSION}'})
+                    with _geo_ur.urlopen(req, timeout=2.5) as gr:
+                        txt = gr.read(2048).decode('utf-8', errors='ignore')
+                    kv = dict(line.split('=', 1) for line in txt.splitlines() if '=' in line)
+                    loc = str(kv.get('loc', '')).strip().upper()
+                    warp = str(kv.get('warp', 'off')).strip().lower()
+                    if loc and len(loc) == 2:
+                        country = loc
+                        source = 'cloudflare_edge_trace'
+                    if warp not in ('', 'off', 'false'):
+                        vpn_detected = True
+                except Exception:
+                    pass
+                eu_set = {'AT','BE','CY','DE','EE','ES','FI','FR','GR','HR','IE','IT','LT','LU','LV','MT','NL','PT','SI','SK'}
+                if vpn_detected:
+                    resolved_market = 'US'
+                elif country == 'BR':
+                    resolved_market = 'BR'
+                elif country in eu_set:
+                    resolved_market = 'EUR_ZONE'
+                else:
+                    resolved_market = 'US'
+                return self.emit(200, {'ok': True, 'country': country, 'market': resolved_market, 'vpn_detected': vpn_detected, 'source': source})
+            if p == prefix + 'api/edu/classroom/mode' and self.auth_ok():
+                core = NexusRemoteCore(_active_policy())
+                ed = str(core.tool_status().get('edition', 'local_free'))
+                store = ClassroomSeatStore(policy_getter().parent / 'classroom.sqlite3')
+                return self.emit(200, {'ok': True, 'plan_seat_limit': get_seat_limit_for_edition(ed), 'mode': store.get_student_classroom_mode()})
             if p == prefix + 'oauth/callback':
                 qs = parse_qs(urlsplit(self.path).query)
                 code = (qs.get('code') or [''])[0]
@@ -2812,6 +3010,33 @@ def make_ui_server(
                 if p == prefix + 'api/edu/classroom/announce':
                     store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
                     return self.emit(200, store.post_announcement(str(d.get('classroom_id', '')), str(d.get('message', ''))))
+                if p == prefix + 'api/edu/classroom/invite-emails':
+                    core = NexusRemoteCore(_active_policy())
+                    ed = str(core.tool_status().get('edition', 'local_free'))
+                    limit = get_seat_limit_for_edition(ed)
+                    store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
+                    res = store.queue_email_invites(
+                        classroom_id=str(d.get('classroom_id', '')),
+                        emails=list(d.get('emails') or []),
+                        max_seats=limit,
+                    )
+                    return self.emit(200, {'ok': True, **res})
+                if p == prefix + 'api/edu/classroom/join':
+                    store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
+                    mode_st = store.join_classroom_by_code(
+                        invite_code=str(d.get('invite_code', '')),
+                        student_handle=str(d.get('student_handle', 'Aluno Convidado')),
+                        workspace_folder=d.get('workspace_folder') or None,
+                        policy_mode=str(d.get('policy_mode', 'read_only')),
+                    )
+                    return self.emit(200, {'ok': True, 'mode': mode_st})
+                if p == prefix + 'api/edu/classroom/toggle-mode':
+                    store = ClassroomSeatStore(app_dir / 'classroom.sqlite3')
+                    mode_st = store.set_classroom_mode_active(bool(d.get('active', False)))
+                    return self.emit(200, {'ok': True, 'mode': mode_st})
+                if p == prefix + 'api/edu/classroom/check-command':
+                    safe, reason = check_classroom_command_safety(str(d.get('command', '')))
+                    return self.emit(200, {'ok': safe, 'allowed': safe, 'reason': reason})
                 if p == prefix + 'api/plan/start-trial':
                     import time as _t
                     from nexus_entitlement import sign_commercial_license
@@ -3007,12 +3232,21 @@ def make_ui_server(
     bind_port = int(port or 0)
     server = None
     if bind_port > 0:
-        for candidate in range(bind_port, bind_port + 10):
+        import time as _bind_time
+        for _attempt in range(6):
             try:
-                server = _ReusableThreadingHTTPServer(('127.0.0.1', candidate), Handler)
+                server = _ReusableThreadingHTTPServer(('127.0.0.1', bind_port), Handler)
                 break
             except OSError:
-                continue
+                if _attempt < 5:
+                    _bind_time.sleep(0.5)
+        if server is None:
+            for candidate in range(bind_port + 1, bind_port + 10):
+                try:
+                    server = _ReusableThreadingHTTPServer(('127.0.0.1', candidate), Handler)
+                    break
+                except OSError:
+                    continue
     if server is None:
         server = _ReusableThreadingHTTPServer(('127.0.0.1', 0), Handler)
     server.daemon_threads = True

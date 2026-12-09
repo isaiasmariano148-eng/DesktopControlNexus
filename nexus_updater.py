@@ -258,24 +258,62 @@ class AutoUpdater:
             raise UpdateDenied('O binário baixado falhou no --self-check de segurança.')
         target = no_links(Path(target_exe).resolve())
         backup = target.with_name(target.stem + '.previous.exe')
-        relaunch_cmd = f"Start-Process -FilePath {json.dumps(str(target))};" if relaunch else ""
+        aside = target.with_name(f'{target.stem}.replacing.{int(time.time())}.exe')
+        old_pid = os.getpid()
+        relaunch_cmd = f"Start-Process -FilePath $dst;" if relaunch else ""
         ps_helper = (
-            "Start-Sleep -Milliseconds 1200; "
+            "$ErrorActionPreference = 'Stop'; "
+            f"try {{ Wait-Process -Id {old_pid} -Timeout 6 -ErrorAction SilentlyContinue }} catch {{}}; "
+            "Start-Sleep -Milliseconds 400; "
             f"$src = {json.dumps(str(staged_path))}; "
             f"$dst = {json.dumps(str(target))}; "
             f"$bak = {json.dumps(str(backup))}; "
-            "for ($i=0; $i -lt 15; $i++) { "
+            f"$aside = {json.dumps(str(aside))}; "
+            f"$dir = {json.dumps(str(target.parent))}; "
+            "Get-ChildItem -LiteralPath $dir -Filter '*.replacing.*.exe' -ErrorAction SilentlyContinue | "
+            "  ForEach-Object { try { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop } catch {} }; "
+            "$swapped = $false; "
+            "for ($i=0; $i -lt 20; $i++) { "
             "  try { "
-            "    if (Test-Path $dst) { Copy-Item $dst $bak -Force }; "
-            "    Copy-Item $src $dst -Force; "
-            f"    {relaunch_cmd} break "
+            "    if (Test-Path -LiteralPath $dst) { Copy-Item -LiteralPath $dst -Destination $bak -Force -ErrorAction Stop }; "
+            "    try { "
+            "      Copy-Item -LiteralPath $src -Destination $dst -Force -ErrorAction Stop; "
+            "    } catch { "
+            "      if (Test-Path -LiteralPath $dst) { "
+            "        Move-Item -LiteralPath $dst -Destination $aside -Force -ErrorAction Stop; "
+            "        try { "
+            "          Copy-Item -LiteralPath $src -Destination $dst -Force -ErrorAction Stop; "
+            "        } catch { "
+            "          if ((Test-Path -LiteralPath $aside) -and -not (Test-Path -LiteralPath $dst)) { "
+            "            Move-Item -LiteralPath $aside -Destination $dst -Force -ErrorAction SilentlyContinue "
+            "          }; "
+            "          throw "
+            "        } "
+            "      } else { throw } "
+            "    }; "
+            "    $swapped = $true; break "
             "  } catch { Start-Sleep -Milliseconds 500 } "
-            "}"
+            "}; "
+            f"if ($swapped) {{ {relaunch_cmd} }}"
         )
-        creationflags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+        clean_env = {
+            k: v for k, v in os.environ.items()
+            if not k.upper().startswith('_MEIPASS') and k.upper() not in ('TCL_LIBRARY', 'TK_LIBRARY', 'PYINSTALLER_RESET_ENVIRONMENT')
+        }
+        clean_env['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
+        creationflags = (
+            getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000)
+            | getattr(subprocess, 'DETACHED_PROCESS', 0x00000008)
+            | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0x00000200)
+        ) if os.name == 'nt' else 0
         subprocess.Popen(
             ['powershell.exe', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps_helper],
             creationflags=creationflags,
+            env=clean_env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
         )
         st['last_applied_version'] = staged_ver
         st['last_applied_at'] = int(time.time())

@@ -286,6 +286,36 @@
       { "market": "EUR_ZONE", "currency": "EUR", "minor_unit": 2, "month": 2990, "year": 26900 }
     ]
   },
+  "boosters": {
+    "remote_form_booster": {
+      "id": "remote_form_booster",
+      "display_name": "Remote Form-Fill & Registration Booster",
+      "display_name_pt": "Booster de Preenchimento Assistido de Cadastros",
+      "type": "paid_addon_optional",
+      "included_in_free_trial": true,
+      "free_trial_applies_to_all": true,
+      "free_trial_mode_label": "Disponível no modo teste durante os dias gratuitos (todos os perfis)",
+      "removed_after_trial_for_all": true,
+      "education_exempt": false,
+      "discounts_allowed": false,
+      "edu_discount_pct": 0,
+      "owner_unrestricted": true,
+      "minimum_plan_tier": "pro_or_business_prime",
+      "excluded_basic_editions": ["local_free", "essential", "business_free"],
+      "compatible_editions": ["pro", "ultra", "edu_student", "edu_teacher", "business", "business_platinum", "business_black"],
+      "safety_policy": "direct_order_masked_secure_mode_and_mandatory_human_handoff_on_captcha_and_purchase",
+      "templates_included": [
+        "playstore_developer_profile",
+        "google_account_onboarding",
+        "saas_vendor_registration"
+      ],
+      "markets": [
+        { "market": "BR", "currency": "BRL", "minor_unit": 2, "month": 990, "year": 7900 },
+        { "market": "US", "currency": "USD", "minor_unit": 2, "month": 290, "year": 2400 },
+        { "market": "EUR_ZONE", "currency": "EUR", "minor_unit": 2, "month": 270, "year": 2200 }
+      ]
+    }
+  },
   "other_markets": "Set prices based on local competitors and purchasing power; no currency symbol substitution. Annual plans prioritized to minimize fixed MoR transaction fees (5% + $0.50).",
   "previous_subscriptions": "Preserve terms; do not migrate automatically.",
   "checkout_urls": {

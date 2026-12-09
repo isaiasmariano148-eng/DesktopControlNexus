@@ -334,6 +334,8 @@ def report_anonymous_activation(
     """
     if os.environ.get('NEXUS_DISABLE_ACTIVATION_PING') == '1':
         return
+    if str(edition or '').strip().lower() in ('owner_full', 'owner', 'internal_test'):
+        return
     try:
         app_dir = Path(app_dir)
         app_dir.mkdir(parents=True, exist_ok=True)

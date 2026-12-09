@@ -115,7 +115,7 @@ class OAuthAndDeviceMeshV154Tests(unittest.TestCase):
                 # Health endpoint works for seamless auto-reconnect
                 hlth = json.loads(urllib.request.urlopen(url + 'api/health', timeout=5).read().decode('utf8'))
                 self.assertTrue(hlth['ok'])
-                self.assertEqual(hlth['version'], '1.5.8')
+                self.assertEqual(hlth['version'], '1.5.10')
 
                 # 1) Fake GitHub login via session/login MUST be refused (HTTP 400)
                 with self.assertRaises(urllib.error.HTTPError) as ctx:

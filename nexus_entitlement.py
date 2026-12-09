@@ -802,6 +802,35 @@ class ClassroomSeatStore:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS classroom_email_invites(
+                    classroom_id TEXT NOT NULL,
+                    email_sha256 TEXT NOT NULL,
+                    email_masked TEXT NOT NULL,
+                    invite_code TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    created_at INTEGER NOT NULL,
+                    PRIMARY KEY(classroom_id, email_sha256)
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS classroom_mode_state(
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    classroom_id TEXT NOT NULL DEFAULT '',
+                    classroom_name TEXT NOT NULL DEFAULT '',
+                    invite_code TEXT NOT NULL DEFAULT '',
+                    student_handle TEXT NOT NULL DEFAULT '',
+                    workspace_folder TEXT,
+                    policy_mode TEXT NOT NULL DEFAULT 'read_only',
+                    block_destructive_exec INTEGER NOT NULL DEFAULT 1,
+                    active INTEGER NOT NULL DEFAULT 0,
+                    updated_at INTEGER NOT NULL DEFAULT 0
+                )
+                """
+            )
             # Safe schema migration for existing v1.2.0 SQLite files
             cols = {r[1] for r in conn.execute('PRAGMA table_info(classroom_seats)').fetchall()}
             for col_name, col_def in (
@@ -839,8 +868,8 @@ class ClassroomSeatStore:
         if not clean_name or len(clean_name) > 80:
             raise EntitlementDenied('Invalid classroom_name')
         seats = int(max_seats)
-        if not 1 <= seats <= MAX_CLASSROOM_SEATS:
-            raise EntitlementDenied(f'Classroom seat limit must be 1..{MAX_CLASSROOM_SEATS}')
+        if not 1 <= seats <= 500:
+            raise EntitlementDenied('Classroom seat limit must be 1..500')
         resolved_ws: str | None = None
         if workspace_folder:
             resolved_ws = str(validate_project_root(Path(workspace_folder), owner_mode=False))
@@ -876,6 +905,187 @@ class ClassroomSeatStore:
                 (classroom_id, ts),
             )
             conn.commit()
+
+    def queue_email_invites(
+        self,
+        *,
+        classroom_id: str,
+        emails: list[str],
+        max_seats: int,
+        invite_prefix: str = 'NX-TURMA',
+        now: int | None = None,
+    ) -> dict[str, Any]:
+        """Validate and store plan-limited email invites with individual access codes."""
+        if not re.fullmatch(r'[A-Za-z0-9_-]{4,48}', str(classroom_id or '')):
+            raise EntitlementDenied('Invalid classroom_id')
+        limit = max(1, min(500, int(max_seats)))
+        cleaned: list[str] = []
+        seen: set[str] = set()
+        for raw in (emails or []):
+            em = str(raw or '').strip().lower()
+            if not em:
+                continue
+            if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', em):
+                raise EntitlementDenied(f'E-mail inválido na lista de convites: {em[:60]}')
+            if em not in seen:
+                seen.add(em)
+                cleaned.append(em)
+        if len(cleaned) > limit:
+            raise EntitlementDenied(
+                f'Limite do plano excedido: você tentou convidar {len(cleaned)} e-mails, mas seu plano ativo permite até {limit} alunos.'
+            )
+        ts = int(time.time() if now is None else now)
+        created_invites: list[dict[str, str]] = []
+        with closing(self._connect()) as conn:
+            existing_count = conn.execute(
+                "SELECT COUNT(*) FROM classroom_email_invites WHERE classroom_id=? AND status!='revoked'",
+                (classroom_id,),
+            ).fetchone()[0]
+            new_hashes = [hashlib.sha256(em.encode('utf-8')).hexdigest() for em in cleaned]
+            already = 0
+            for h in new_hashes:
+                row = conn.execute(
+                    "SELECT 1 FROM classroom_email_invites WHERE classroom_id=? AND email_sha256=? AND status!='revoked'",
+                    (classroom_id, h),
+                ).fetchone()
+                if row:
+                    already += 1
+            if existing_count + (len(cleaned) - already) > limit:
+                raise EntitlementDenied(
+                    f'Limite do plano atingido ({existing_count}/{limit} convites já emitidos nesta turma).'
+                )
+            for em, h in zip(cleaned, new_hashes):
+                local, dom = em.split('@', 1)
+                masked = (local[:3] + '***@' + dom) if len(local) > 3 else (local[:1] + '***@' + dom)
+                code = f'{invite_prefix}-{classroom_id[:6].upper()}-{h[:6].upper()}'
+                conn.execute(
+                    """
+                    INSERT INTO classroom_email_invites(classroom_id, email_sha256, email_masked, invite_code, status, created_at)
+                    VALUES (?, ?, ?, ?, 'pending', ?)
+                    ON CONFLICT(classroom_id, email_sha256) DO UPDATE SET status='pending', invite_code=excluded.invite_code, created_at=excluded.created_at
+                    """,
+                    (classroom_id, h, masked, code, ts),
+                )
+                created_invites.append({'email': em, 'email_masked': masked, 'invite_code': code})
+            total_now = conn.execute(
+                "SELECT COUNT(*) FROM classroom_email_invites WHERE classroom_id=? AND status!='revoked'",
+                (classroom_id,),
+            ).fetchone()[0]
+            conn.commit()
+        return {
+            'classroom_id': classroom_id,
+            'max_seats': limit,
+            'sent_count': len(created_invites),
+            'total_invited': int(total_now),
+            'invites': created_invites,
+        }
+
+    def join_classroom_by_code(
+        self,
+        *,
+        invite_code: str,
+        student_handle: str = 'Aluno Convidado',
+        workspace_folder: str | None = None,
+        policy_mode: str = 'read_only',
+        now: int | None = None,
+    ) -> dict[str, Any]:
+        code = str(invite_code or '').strip().upper()
+        if not re.fullmatch(r'[A-Z0-9_-]{6,64}', code):
+            raise EntitlementDenied('Código de turma inválido. Use o código recebido no convite (ex: NX-TURMA-XXXXXX).')
+        mode = 'read_write' if str(policy_mode or '').strip().lower() == 'read_write' else 'read_only'
+        handle = str(student_handle or 'Aluno Convidado').strip()[:80] or 'Aluno Convidado'
+        ts = int(time.time() if now is None else now)
+        cid = code
+        cname = f'Turma {code}'
+        ws = workspace_folder
+        with closing(self._connect()) as conn:
+            inv_row = conn.execute(
+                'SELECT classroom_id FROM classroom_email_invites WHERE invite_code=? LIMIT 1',
+                (code,),
+            ).fetchone()
+            if inv_row:
+                cid = str(inv_row[0])
+                conn.execute(
+                    "UPDATE classroom_email_invites SET status='joined' WHERE invite_code=?",
+                    (code,),
+                )
+            meta = conn.execute(
+                'SELECT classroom_name, workspace_folder FROM classroom_meta WHERE classroom_id=?',
+                (cid,),
+            ).fetchone()
+            if meta:
+                cname = str(meta[0])
+                if not ws and meta[1]:
+                    ws = str(meta[1])
+            conn.execute(
+                """
+                INSERT INTO classroom_mode_state(id, classroom_id, classroom_name, invite_code, student_handle, workspace_folder, policy_mode, block_destructive_exec, active, updated_at)
+                VALUES (1, ?, ?, ?, ?, ?, ?, 1, 1, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                  classroom_id=excluded.classroom_id,
+                  classroom_name=excluded.classroom_name,
+                  invite_code=excluded.invite_code,
+                  student_handle=excluded.student_handle,
+                  workspace_folder=excluded.workspace_folder,
+                  policy_mode=excluded.policy_mode,
+                  block_destructive_exec=1,
+                  active=1,
+                  updated_at=excluded.updated_at
+                """,
+                (cid, cname, code, handle, ws, mode, ts),
+            )
+            conn.commit()
+        return self.get_student_classroom_mode()
+
+    def set_classroom_mode_active(self, active: bool, now: int | None = None) -> dict[str, Any]:
+        ts = int(time.time() if now is None else now)
+        with closing(self._connect()) as conn:
+            row = conn.execute('SELECT invite_code FROM classroom_mode_state WHERE id=1').fetchone()
+            if not row or not row[0]:
+                raise EntitlementDenied('Nenhuma turma vinculada ainda. Cole o código da turma primeiro.')
+            conn.execute(
+                'UPDATE classroom_mode_state SET active=?, updated_at=? WHERE id=1',
+                (1 if active else 0, ts),
+            )
+            conn.commit()
+        return self.get_student_classroom_mode()
+
+    def get_student_classroom_mode(self) -> dict[str, Any]:
+        with closing(self._connect()) as conn:
+            row = conn.execute(
+                'SELECT classroom_id, classroom_name, invite_code, student_handle, workspace_folder, policy_mode, block_destructive_exec, active, updated_at FROM classroom_mode_state WHERE id=1'
+            ).fetchone()
+            if not row or not row[2]:
+                return {
+                    'linked': False,
+                    'active': False,
+                    'classroom_id': '',
+                    'classroom_name': '',
+                    'invite_code': '',
+                    'student_handle': '',
+                    'workspace_folder': None,
+                    'policy_mode': 'read_only',
+                    'block_destructive_exec': True,
+                    'announcements': [],
+                }
+            cid = str(row[0])
+            anns = conn.execute(
+                'SELECT author_label, message, created_at FROM classroom_announcements WHERE classroom_id=? ORDER BY id DESC LIMIT 10',
+                (cid,),
+            ).fetchall()
+            return {
+                'linked': True,
+                'active': bool(row[7]),
+                'classroom_id': cid,
+                'classroom_name': str(row[1]),
+                'invite_code': str(row[2]),
+                'student_handle': str(row[3]),
+                'workspace_folder': row[4],
+                'policy_mode': str(row[5] or 'read_only'),
+                'block_destructive_exec': bool(row[6]),
+                'updated_at': int(row[8] or 0),
+                'announcements': [{'author_label': a[0], 'message': a[1], 'created_at': int(a[2])} for a in anns],
+            }
 
     def revoke_student(self, classroom_id: str, student_id: str, now: int | None = None) -> dict[str, Any]:
         ts = int(time.time() if now is None else now)
@@ -1340,6 +1550,8 @@ class PolicyContext:
         expires_at: int | None,
         policy_file: Path,
         downgraded_from: str | None = None,
+        boosters: tuple[str, ...] | list[str] | frozenset[str] = (),
+        trial_active: bool = False,
     ):
         self.edition = edition
         self.account_id = account_id
@@ -1351,10 +1563,27 @@ class PolicyContext:
         self.expires_at = expires_at
         self.policy_file = policy_file
         self.downgraded_from = downgraded_from
+        self.boosters = frozenset(boosters or ())
+        self.trial_active = bool(trial_active)
 
     @property
     def is_owner(self) -> bool:
         return self.edition == 'owner_full'
+
+    def has_booster(self, booster_id: str) -> bool:
+        """Paid Booster add-ons:
+        - Owner: unrestricted.
+        - Free trial: unlocked for ALL users (personal, corporate, education).
+        - After trial: basic tiers (`local_free`, `essential`, `business_free`) are ineligible;
+          eligible tiers (`pro`, `ultra`, `edu_*`, `business*`) must hold the paid booster add-on (0% discount).
+        """
+        if self.is_owner:
+            return True
+        if self.trial_active:
+            return True
+        if self.edition in ('local_free', 'essential', 'business_free'):
+            return False
+        return booster_id in self.boosters
 
     @property
     def write_allowed(self) -> bool:
@@ -1493,4 +1722,47 @@ def resolve_policy(
         expires_at=expires_at if isinstance(expires_at, int) else None,
         policy_file=p,
         downgraded_from=downgraded_from,
+        boosters=tuple(raw.get('boosters') or ()),
+        trial_active=bool(raw.get('trial_active', False)),
     )
+
+
+PLAN_SEAT_LIMITS: dict[str, int] = {
+    'local_free': 3,
+    'essential': 5,
+    'pro': 10,
+    'ultra': 15,
+    'edu_student': 5,
+    'edu_teacher': 30,
+    'edu_classroom_seat': 30,
+    'edu_federal_institution': 100,
+    'business_free': 5,
+    'business': 15,
+    'business_platinum': 50,
+    'business_black': 200,
+    'owner_full': 200,
+}
+
+_CLASSROOM_BLOCKED_CMD_PATTERNS: tuple[tuple[str, str], ...] = (
+    (r'(?i)\brm\s+-[a-z]*r[a-z]*f\b', 'Comando destrutivo (rm -rf) bloqueado no Modo Turma'),
+    (r'(?i)\b(del|erase)\s+/s\b|\brd\s+/s\b|\bformat\s+[a-z]:', 'Comando destrutivo Windows (del/rd/format) bloqueado no Modo Turma'),
+    (r'(?i)powershell[^\n]*\s-(enc|encodedcommand)\b|\biex\s*\(|\binvoke-expression\b', 'Execução ofuscada / suspeita (PowerShell encoded/IEX) bloqueada no Modo Turma'),
+    (r'(?i)\b(certutil\s+-urlcache|bitsadmin\s+/transfer|mshta\b|regsvr32\s+/s\s+/n)\b', 'Padrão de dropper/malware bloqueado no Modo Turma'),
+    (r'(?i)(curl|wget|invoke-webrequest)[^\n]*\|\s*(sh|bash|powershell|iex)\b', 'Download + execução remota direta bloqueada no Modo Turma'),
+    (r'(?i)(curl|invoke-restmethod)[^\n]*(-F\s|@|upload|exfil)[^\n]*(\.env|id_rsa|credentials|secret)', 'Tentativa de envio indevido de arquivo sensível bloqueada no Modo Turma'),
+)
+
+
+def get_seat_limit_for_edition(edition: str) -> int:
+    """Return the automatic classroom/team invite seat limit for the active plan edition."""
+    key = str(edition or 'local_free').strip().lower()
+    return int(PLAN_SEAT_LIMITS.get(key, 30 if key.startswith('edu_') else 5))
+
+
+def check_classroom_command_safety(command: str) -> tuple[bool, str]:
+    """Inspect a command in Modo Turma and block destructive/malware/exfiltration patterns."""
+    cmd = str(command or '')
+    for pattern, reason in _CLASSROOM_BLOCKED_CMD_PATTERNS:
+        if re.search(pattern, cmd):
+            return False, reason
+    return True, 'ok'
