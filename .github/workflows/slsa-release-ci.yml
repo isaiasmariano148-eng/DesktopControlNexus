@@ -72,19 +72,62 @@ jobs:
         with:
           subject-path: 'dist/DesktopControlNexus.exe'
 
-      - name: Upload attested artifact
+      - name: Install Sigstore Cosign (Keyless Signing)
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign Release Artifacts with Sigstore Cosign (Keyless OIDC)
+        shell: bash
+        run: |
+          cosign sign-blob --yes --bundle dist/DesktopControlNexus.exe.sigstore.json --output-signature dist/DesktopControlNexus.exe.sig --output-certificate dist/DesktopControlNexus.exe.pem dist/DesktopControlNexus.exe
+          cosign sign-blob --yes --bundle dist/SHA256SUMS.txt.sigstore.json --output-signature dist/SHA256SUMS.txt.sig --output-certificate dist/SHA256SUMS.txt.pem dist/SHA256SUMS.txt
+
+      - name: Upload attested & signed artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: DesktopControlNexus-attested-win-x64
           path: |
             dist/DesktopControlNexus.exe
+            dist/DesktopControlNexus.exe.sigstore.json
+            dist/DesktopControlNexus.exe.sig
+            dist/DesktopControlNexus.exe.pem
             dist/SHA256SUMS.txt
+            dist/SHA256SUMS.txt.sigstore.json
+            dist/SHA256SUMS.txt.sig
+            dist/SHA256SUMS.txt.pem
 
-      - name: Publish GitHub Release with SLSA Provenance & Checksums
+      - name: Publish GitHub Release with SLSA Provenance, Cosign Signatures & Checksums
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           TAG="${GITHUB_REF_NAME}"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Desktop Control Nexus $TAG (SLSA Level 3 Attested)" --notes "Official automated build verified by Windows CI, CodeQL SAST, ClusterFuzzLite Fuzzing, and Sigstore SLSA Level 3 Build Provenance."
-          gh release upload "$TAG" dist/DesktopControlNexus.exe dist/SHA256SUMS.txt --clobber
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Desktop Control Nexus $TAG (SLSA Level 3 + Sigstore Signed)" --notes "Official automated build verified by Windows CI, CodeQL SAST, ClusterFuzzLite Fuzzing, Sigstore Cosign Keyless Signatures, and SLSA Level 3 Build Provenance."
+          gh release upload "$TAG" dist/DesktopControlNexus.exe dist/DesktopControlNexus.exe.sigstore.json dist/DesktopControlNexus.exe.sig dist/DesktopControlNexus.exe.pem dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sigstore.json dist/SHA256SUMS.txt.sig dist/SHA256SUMS.txt.pem --clobber
+
+  publish-container:
+    name: Package & Publish Container Image (GHCR)
+    needs: test-windows
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push GHCR container package
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/isaiasmariano148-eng/desktopcontrolnexus:latest

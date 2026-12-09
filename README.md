@@ -22,6 +22,7 @@
 
 <p align="center">
   <a href="https://scorecard.dev/viewer/?uri=github.com/isaiasmariano148-eng/DesktopControlNexus"><img src="https://api.securityscorecards.dev/projects/github.com/isaiasmariano148-eng/DesktopControlNexus/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://www.bestpractices.dev/projects/17861"><img src="https://www.bestpractices.dev/projects/17861/badge" alt="OpenSSF Best Practices"></a>
   <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/codeql.yml"><img src="https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/codeql.yml/badge.svg" alt="CodeQL SAST"></a>
   <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/cflite_pr.yml"><img src="https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/cflite_pr.yml/badge.svg" alt="ClusterFuzzLite Fuzzing"></a>
   <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/slsa-release-ci.yml"><img src="https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/slsa-release-ci.yml/badge.svg" alt="CI & SLSA Level 3"></a>
