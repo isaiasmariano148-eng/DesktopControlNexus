@@ -30,3 +30,7 @@ Please **do not** disclose security vulnerabilities in public issues.
 - **Secret Leak Protection:** `.env`, `*.pem`, `*.key`, credentials, symlinks, and junctions are blocked by default.
 - **Safe Atomic Edits:** `nexus_edit_block` enforces exact matching + optimistic `expected_sha256` + automatic backup.
 - **Verified Auto-Updates:** Official HTTPS releases only, PE `MZ` header check, SHA-256 verification, `--self-check`, and automatic `.previous.exe` rollback.
+
+## Verified Release & Branch Protection Audit (v1.5.10)
+- Release `v1.5.10` published with `DesktopControlNexus.exe`, `SHA256SUMS.txt`, and GitHub SLSA Level 3 Build Provenance attestation.
+- `main` branch protected with required status checks, CODEOWNERS review, stale review dismissal, and disabled force-push/deletion.
