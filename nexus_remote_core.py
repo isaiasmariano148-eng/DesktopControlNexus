@@ -565,6 +565,33 @@ class ProcessManager:
 # Core Tool Implementations
 # =============================================================================
 
+def _annotate_mcp_tools(tools: list) -> list:
+    """Attach MCP ToolAnnotations (readOnlyHint/destructiveHint/idempotentHint/openWorldHint)
+    required by Claude Connectors Directory, Glama and Smithery quality scoring."""
+    read_only_markers = ('read', 'list', 'search', 'info', 'inspect', 'stats', 'status',
+                         'screenshot', 'screen_capture', 'processes', 'windows', 'get_', 'find', 'diagnos')
+    destructive_markers = ('delete', 'kill', 'terminate', 'uninstall', 'force', 'move', 'remove')
+    open_world_markers = ('open_url', 'browser', 'winget', 'install', 'manage_apps', 'report_issue')
+    out = []
+    for t in tools or []:
+        if not isinstance(t, dict):
+            out.append(t)
+            continue
+        name = str(t.get('name', '')).lower()
+        ro = any(m in name for m in read_only_markers) and not any(m in name for m in destructive_markers)
+        destructive = any(m in name for m in destructive_markers)
+        ann = dict(t.get('annotations') or {})
+        ann.setdefault('title', str(t.get('name', '')).replace('_', ' ').title())
+        ann.setdefault('readOnlyHint', bool(ro))
+        ann.setdefault('destructiveHint', bool(destructive and not ro))
+        ann.setdefault('idempotentHint', bool(ro))
+        ann.setdefault('openWorldHint', any(m in name for m in open_world_markers))
+        t2 = dict(t)
+        t2['annotations'] = ann
+        out.append(t2)
+    return out
+
+
 class NexusRemoteCore:
     """Unified engine powering both internal Owner Full mode and external Free/Pro/Business editions."""
 
@@ -2282,7 +2309,7 @@ class NexusRemoteCore:
                 include_pro = ctx.edition in ELEVATED_EDITIONS
             except EntitlementDenied:
                 include_pro = False
-            return result({'tools': self.tool_schemas(include_pro=include_pro)})
+            return result({'tools': _annotate_mcp_tools(self.tool_schemas(include_pro=include_pro))})
         if method != 'tools/call':
             return err(-32601, 'Unknown method')
 
