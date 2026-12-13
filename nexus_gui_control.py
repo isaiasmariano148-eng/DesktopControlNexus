@@ -840,3 +840,147 @@ def ui_turbo(
     time.sleep(0.08)
     type_res = keyboard_type(text)
     return {'ok': True, 'action': act, 'window': native.get('window', ''), 'element': {'name': nr.get('element_name'), 'center': ctr}, 'click': click_res, 'typed': type_res, 'method': 'Win32Fallback'}
+
+
+# --- Native Win32 Unicode Clipboard & System Telemetry (v1.5.12 — TeamViewer / Desktop Commander Parity) ---
+MAX_CLIPBOARD_CHARS = 65_536
+
+
+def clipboard_op(action: str = 'get', text: str = '') -> dict[str, Any]:
+    """Read, write, or clear the Windows Unicode clipboard via Win32 user32/kernel32 (zero external deps)."""
+    _require_windows()
+    act = str(action or 'get').strip().lower()
+    if act not in ('get', 'set', 'clear'):
+        raise GuiDenied('clipboard action must be get, set, or clear')
+
+    user32 = ctypes.windll.user32
+    kernel32 = ctypes.windll.kernel32
+    CF_UNICODETEXT = 13
+    GMEM_MOVEABLE = 0x0002
+
+    user32.OpenClipboard.argtypes = [ctypes.c_void_p]
+    user32.OpenClipboard.restype = ctypes.c_int
+    user32.CloseClipboard.argtypes = []
+    user32.CloseClipboard.restype = ctypes.c_int
+    user32.EmptyClipboard.argtypes = []
+    user32.EmptyClipboard.restype = ctypes.c_int
+    user32.GetClipboardData.argtypes = [ctypes.c_uint]
+    user32.GetClipboardData.restype = ctypes.c_void_p
+    user32.SetClipboardData.argtypes = [ctypes.c_uint, ctypes.c_void_p]
+    user32.SetClipboardData.restype = ctypes.c_void_p
+    kernel32.GlobalAlloc.argtypes = [ctypes.c_uint, ctypes.c_size_t]
+    kernel32.GlobalAlloc.restype = ctypes.c_void_p
+    kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalLock.restype = ctypes.c_void_p
+    kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalUnlock.restype = ctypes.c_int
+    kernel32.GlobalFree.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalFree.restype = ctypes.c_void_p
+
+    opened = False
+    for _ in range(5):
+        if user32.OpenClipboard(None):
+            opened = True
+            break
+        time.sleep(0.03)
+    if not opened:
+        raise GuiDenied('Clipboard is temporarily locked by another process')
+
+    try:
+        if act == 'clear':
+            user32.EmptyClipboard()
+            return {'ok': True, 'action': 'clear', 'chars': 0}
+
+        if act == 'get':
+            handle = user32.GetClipboardData(CF_UNICODETEXT)
+            if not handle:
+                return {'ok': True, 'action': 'get', 'text': '', 'chars': 0, 'truncated': False}
+            ptr = kernel32.GlobalLock(handle)
+            if not ptr:
+                return {'ok': True, 'action': 'get', 'text': '', 'chars': 0, 'truncated': False}
+            try:
+                val = ctypes.wstring_at(ptr)
+            finally:
+                kernel32.GlobalUnlock(handle)
+            truncated = len(val) > MAX_CLIPBOARD_CHARS
+            clean = val[:MAX_CLIPBOARD_CHARS]
+            return {'ok': True, 'action': 'get', 'text': clean, 'chars': len(clean), 'truncated': truncated}
+
+        # act == 'set'
+        payload = str(text or '')
+        if len(payload) > MAX_CLIPBOARD_CHARS:
+            raise GuiDenied(f'Clipboard text exceeds {MAX_CLIPBOARD_CHARS} characters')
+        raw = (payload + '\x00').encode('utf-16-le')
+        h_mem = kernel32.GlobalAlloc(GMEM_MOVEABLE, len(raw))
+        if not h_mem:
+            raise GuiDenied('GlobalAlloc failed for clipboard buffer')
+        ptr = kernel32.GlobalLock(h_mem)
+        if not ptr:
+            kernel32.GlobalFree(h_mem)
+            raise GuiDenied('GlobalLock failed for clipboard buffer')
+        ctypes.memmove(ptr, raw, len(raw))
+        kernel32.GlobalUnlock(h_mem)
+        user32.EmptyClipboard()
+        if not user32.SetClipboardData(CF_UNICODETEXT, h_mem):
+            kernel32.GlobalFree(h_mem)
+            raise GuiDenied('SetClipboardData failed')
+        return {'ok': True, 'action': 'set', 'chars': len(payload), 'sha256': hashlib.sha256(payload.encode('utf-8')).hexdigest()[:16]}
+    finally:
+        user32.CloseClipboard()
+
+
+def system_telemetry() -> dict[str, Any]:
+    """Cross-platform host health snapshot (RAM, Disks, CPU cores, Uptime, Screen resolution) with zero external deps."""
+    import platform
+    import shutil
+
+    info: dict[str, Any] = {
+        'ok': True,
+        'hostname': platform.node() or 'localhost',
+        'os': f'{platform.system()} {platform.release()}',
+        'arch': platform.machine(),
+        'cpu_logical_cores': os.cpu_count() or 1,
+    }
+    if os.name == 'nt':
+        class _MEMSTATUSEX(ctypes.Structure):
+            _fields_ = [
+                ('dwLength', ctypes.c_ulong),
+                ('dwMemoryLoad', ctypes.c_ulong),
+                ('ullTotalPhys', ctypes.c_ulonglong),
+                ('ullAvailPhys', ctypes.c_ulonglong),
+                ('ullTotalPageFile', ctypes.c_ulonglong),
+                ('ullAvailPageFile', ctypes.c_ulonglong),
+                ('ullTotalVirtual', ctypes.c_ulonglong),
+                ('ullAvailVirtual', ctypes.c_ulonglong),
+                ('ullAvailExtendedVirtual', ctypes.c_ulonglong),
+            ]
+        ms = _MEMSTATUSEX()
+        ms.dwLength = ctypes.sizeof(_MEMSTATUSEX)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(ms)):
+            info['ram_total_mb'] = round(ms.ullTotalPhys / (1024 * 1024), 1)
+            info['ram_free_mb'] = round(ms.ullAvailPhys / (1024 * 1024), 1)
+            info['ram_used_pct'] = int(ms.dwMemoryLoad)
+        ctypes.windll.kernel32.GetTickCount64.restype = ctypes.c_ulonglong
+        info['uptime_seconds'] = int(ctypes.windll.kernel32.GetTickCount64() // 1000)
+        try:
+            info['screen'] = {
+                'width': int(ctypes.windll.user32.GetSystemMetrics(0)),
+                'height': int(ctypes.windll.user32.GetSystemMetrics(1)),
+            }
+        except Exception:
+            pass
+    disks: list[dict[str, Any]] = []
+    for root in (['C:\\', 'D:\\'] if os.name == 'nt' else ['/']):
+        if os.path.exists(root):
+            try:
+                du = shutil.disk_usage(root)
+                disks.append({
+                    'mount': root,
+                    'total_gb': round(du.total / (1024 ** 3), 2),
+                    'free_gb': round(du.free / (1024 ** 3), 2),
+                    'used_pct': round(((du.total - du.free) / du.total) * 100, 1) if du.total else 0.0,
+                })
+            except OSError:
+                pass
+    info['disks'] = disks
+    return info

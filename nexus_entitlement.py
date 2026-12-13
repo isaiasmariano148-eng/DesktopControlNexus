@@ -143,6 +143,7 @@ FREE_TOOLS = frozenset((
     'nexus_usage_stats',
     'nexus_list_processes',
     'nexus_report_issue',
+    'nexus_system_telemetry',
 ))
 
 WRITE_AND_EXEC_TOOLS = frozenset((
@@ -170,6 +171,7 @@ GUI_REMOTE_TOOLS = frozenset((
     'nexus_focus_window',
     'nexus_open_url',
     'nexus_ui_turbo',
+    'nexus_clipboard',
 ))
 
 ALL_TOOLS = FREE_TOOLS | WRITE_AND_EXEC_TOOLS | GUI_REMOTE_TOOLS

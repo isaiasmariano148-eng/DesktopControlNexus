@@ -1,7 +1,7 @@
 {
   "name": "desktop-control-nexus",
-  "version": "1.5.11",
-  "description": "Zero-telemetry Windows MCP server (35 tools) & Desktop Commander alternative: GUI automation, remote desktop (OAuth 2.1), SHA-256 surgical edits, UTF-8 PowerShell & winget.",
+  "version": "1.5.12",
+  "description": "Zero-telemetry Windows MCP server (37 tools) & Desktop Commander / TeamViewer Web alternative: Live Remote Viewer, Clipboard, System Telemetry, GUI automation, OAuth 2.1, SHA-256 surgical edits & winget.",
   "license": "MIT",
   "author": "Isaias Mariano (Nexus IA by BeFree)",
   "homepage": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
