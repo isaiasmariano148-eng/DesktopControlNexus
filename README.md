@@ -2,14 +2,14 @@
   <img src="docs/media/cover.png" width="760" alt="Desktop Control Nexus — Zero-Telemetry Windows MCP Server">
 </p>
 
-<h1 align="center">Desktop Control Nexus — Zero-Telemetry Windows MCP Server (35 Tools)</h1>
+<h1 align="center">Desktop Control Nexus — Zero-Telemetry Windows MCP Server (38 Tools: Screen Reading, Remote Desktop &amp; Ultra-Fast Form-Fill Booster)</h1>
 
 <p align="center">
   <strong>English</strong> | <a href="README.pt-BR.md">Português (BR)</a>
 </p>
 
 <p align="center">
-  Native Windows <strong>Desktop Commander alternative</strong> · <strong>v1.5.10</strong> · <strong>35 MCP Tools</strong> (GUI Automation: Screen, Mouse, Keyboard, Win32 Windows, <code>winget</code> Apps, SHA-256 File Edits &amp; UTF-8 PowerShell) · <strong>Remote Desktop MCP (HTTPS + OAuth 2.1)</strong> · <strong>Zero Telemetry</strong> · Works with <strong>Claude Desktop, VS Code, Cursor, Windsurf, Antigravity &amp; Codex</strong> · 6 Languages (EN/PT/ES/FR/DE/ZH)
+  Native Windows <strong>Desktop Commander &amp; TeamViewer Web alternative</strong> · <strong>v1.5.13</strong> · <strong>38 MCP Tools</strong> (Screen Reading, Live Remote Viewer, <strong>Ultra-Fast Semantic Form-Fill Booster</strong>, Clipboard, Mouse/Keyboard, Win32 UIA, <code>winget</code> Apps, SHA-256 File Edits &amp; UTF-8 PowerShell) · <strong>Remote Desktop MCP (HTTPS + OAuth 2.1)</strong> · <strong>Zero Telemetry</strong> · Works with <strong>Claude Desktop, ChatGPT, VS Code, Cursor, Windsurf, Antigravity &amp; Codex</strong> · AI Discovery Index: <a href="llms.txt"><code>llms.txt</code></a>
 </p>
 
 <p align="center">
@@ -108,16 +108,20 @@ npx -y desktop-control-nexus
 
 ---
 
-## Complete 35-Tool Catalog
+## Complete 38-Tool Catalog &amp; Feature Breakdown by Plan
 
-### 14 Permanent Free Tools (Read, Search, Documents & Diagnostics)
-`nexus_status`, `nexus_workspace`, `nexus_list_directory`, `nexus_read_file`, `nexus_read_text`, `nexus_read_multiple_files`, `nexus_file_info`, `nexus_search_files`, `nexus_search_content`, `nexus_inspect_document` (PDF/DOCX/XLSX), `nexus_get_config`, `nexus_usage_stats`, `nexus_list_processes`, `nexus_report_issue`.
+### 16 Free-Tier &amp; 7-Day Trial Tools (Read, Search, System Telemetry &amp; Form-Fill Booster Trial)
+`nexus_status`, `nexus_workspace`, `nexus_list_directory`, `nexus_read_file`, `nexus_read_text`, `nexus_read_multiple_files`, `nexus_file_info`, `nexus_search_files`, `nexus_search_content`, `nexus_inspect_document` (PDF/DOCX/XLSX), `nexus_get_config`, `nexus_usage_stats`, `nexus_list_processes`, `nexus_report_issue`, `nexus_system_telemetry` (live RAM/CPU/Disk/Screen health), plus **`nexus_form_booster`** *(unlocked in 7-Day Free Trial Preview for all users; paid Booster add-on on Pro/Ultra/Business after trial)*.
 
-### 11 Write, Execution & App Management Tools
+### 11 Write, Execution &amp; App Management Tools (Essential / Pro / Ultra / Business)
 `nexus_write_file`, `nexus_edit_block` (SHA-256 surgical diff), `nexus_create_directory`, `nexus_move_file`, `nexus_delete_file` (safe trash), `nexus_start_process`, `nexus_read_process_output`, `nexus_interact_with_process`, `nexus_list_sessions`, `nexus_force_terminate`, `nexus_manage_apps` (`winget` + Windows Registry).
 
-### 10 Native GUI & Remote Desktop Control Tools
-`nexus_screen_capture`, `nexus_mouse_move`, `nexus_mouse_click`, `nexus_mouse_scroll`, `nexus_keyboard_type`, `nexus_keyboard_hotkey`, `nexus_list_windows`, `nexus_focus_window`, `nexus_open_url`, `nexus_ui_turbo` (Win32 UI Automation turbo mode).
+### 11 Native GUI, Screen Reading, Clipboard &amp; Remote Desktop Control Tools (Pro / Ultra / Business / Education)
+`nexus_screen_capture`, `nexus_mouse_move`, `nexus_mouse_click`, `nexus_mouse_scroll`, `nexus_keyboard_type`, `nexus_keyboard_hotkey`, `nexus_list_windows`, `nexus_focus_window`, `nexus_open_url`, `nexus_ui_turbo` (Win32 UI Automation semantic Set-of-Mark inspector &amp; batch fill), `nexus_clipboard` (native Win32 Unicode clipboard read/write/clear) + **Interactive Browser Live Remote Viewer**.
+
+### Paid Add-On: ⚡ Remote Form-Fill &amp; Registration Booster (`nexus_form_booster`)
+- **What it does:** Reads all form inputs/labels/selects semantically (DOM + Windows UIA) in a single pass and fills multi-field forms (Google Play Console, SaaS onboarding, corporate registrations) instantaneously without slow pixel-by-pixel waiting, redacting passwords/IDs (`[REDACTED]`) and handing off to the human on CAPTCHA or checkout confirmation.
+- **How to try &amp; unlock:** Included **free for 7 days** during the initial trial on every account so you can experience it firsthand. After the 7-day trial, available as a co-terminous add-on (**+$2.90/mo** · **+R$ 9,90/mês** · **+€2.70/mo**, 0% discount) exclusively on **Pro, Ultra, Business Prime/Platinum/Black, and Education** plans.
 
 ---
 

@@ -831,8 +831,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <!-- VIEW: TOOLS -->
       <section id="view-tools" class="view hidden">
         <div class="card">
-          <h3>Catálogo Completo de Ferramentas MCP (37)</h3>
-          <p class="sub">15 ferramentas gratuitas permanentes (leitura, busca regex acelerada por ripgrep, telemetria de sistema em tempo real, documentos, diagnóstico) + 22 ferramentas Pro/Owner (edição cirúrgica SHA-256, tela ao vivo, área de transferência/clipboard, mouse/teclado, janelas, apps, escrita atômica e processos gerenciados).</p>
+          <h3>Catálogo Completo de Ferramentas MCP (38)</h3>
+          <p class="sub">16 ferramentas disponíveis desde o plano Free (leitura, busca regex ripgrep, telemetria em tempo real, diagnóstico + <strong>Booster de Preenchimento Ultrarrápido liberado por 7 dias no teste grátis</strong>) + 22 ferramentas Pro/Owner (edição cirúrgica SHA-256, tela ao vivo, clipboard, mouse/teclado, UIA Turbo, janelas, apps e processos).</p>
           <input id="toolFilter" class="field" placeholder="Buscar ferramenta por nome ou descrição...">
           <div id="toolList" class="tool-list"></div>
         </div>
@@ -1758,7 +1758,7 @@ async function refresh(){
     }
     $('verifiedTick').style.display=isTrulyOnline?'inline-flex':'none';
     $('kEdition').textContent=edHuman;
-    $('kTools').textContent=(st.write_authorized?37:15)+' / 37';
+    $('kTools').textContent=(st.write_authorized?38:16)+' / 38';
     $('kScopes').textContent=(st.scopes||[]).join(', ')||'nenhum';
     $('kRoots').textContent=String(st.roots_count||0);
     $('kPersist').textContent=st.rolling_daily_hours?('Persistência '+st.rolling_daily_hours+'h'):'Consentimento local';
@@ -2892,6 +2892,16 @@ def make_ui_server(
                 return self.emit(200, (assets_dir / 'nexus.png').read_bytes(), 'image/png')
             if p == prefix + 'api/health':
                 return self.emit(200, {'ok': True, 'version': VERSION, 'port': self.server.server_port})
+            if p in (prefix + 'llms.txt', '/llms.txt'):
+                llms_file = (assets_dir / 'llms.txt') if assets_dir and (assets_dir / 'llms.txt').is_file() else (Path(__file__).parent / 'llms.txt')
+                txt = llms_file.read_text(encoding='utf-8') if llms_file.is_file() else f'# Desktop Control Nexus v{VERSION} (38 Native Windows MCP Tools)\n'
+                raw = txt.encode('utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/plain; charset=utf-8')
+                self.send_header('Content-Length', str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
             if p == prefix + 'api/status' and self.auth_ok():
                 core = NexusRemoteCore(_active_policy())
                 tools = [

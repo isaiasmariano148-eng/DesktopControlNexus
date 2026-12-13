@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.isaiasmariano148-eng/desktop-control-nexus",
   "title": "Desktop Control Nexus",
-  "description": "Zero-telemetry Windows MCP (35 tools): UI Automation, guided remote form-fill booster, surgical SHA-256 edits & verified auto-updates.",
-  "version": "1.5.10",
+  "description": "Zero-telemetry Windows MCP (38 tools): Screen Reading, Remote Desktop Live Viewer, Ultra-Fast Form-Fill Booster (7d free trial), Clipboard, UI Automation, SHA-256 edits & winget.",
+  "version": "1.5.13",
   "websiteUrl": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
   "icons": [
     {

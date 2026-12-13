@@ -283,7 +283,7 @@ def self_check() -> int:
     core = NexusRemoteCore(Path('.'))
     free_tools = core.tool_schemas(include_pro=False)
     all_tools = core.tool_schemas(include_pro=True)
-    assert len(free_tools) == 15 and len(all_tools) == 37
+    assert len(free_tools) == 16 and len(all_tools) == 38
     print(json.dumps({'status': 'SELF_CHECK_OK', 'version': VERSION, 'free_tools': len(free_tools), 'all_tools': len(all_tools)}), flush=True)
     return 0
 

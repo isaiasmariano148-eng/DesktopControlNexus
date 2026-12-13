@@ -68,9 +68,10 @@ from nexus_gui_control import (
     system_telemetry as gui_system_telemetry,
     ui_turbo as gui_ui_turbo,
 )
+from nexus_form_booster import FORM_TEMPLATES, build_playwright_dom_filler, detect_page_human_gates, run_form_booster_session
 from nexus_updater import AutoUpdater
 
-VERSION = '1.5.12'
+VERSION = '1.5.13'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
@@ -1639,6 +1640,23 @@ class NexusRemoteCore:
                     'additionalProperties': False,
                 },
             },
+            {
+                'name': 'nexus_form_booster',
+                'description': 'Ultra-Fast Semantic Form-Fill & Registration Booster (7-Day Free Trial for all users; paid Remote Form-Fill Booster add-on on Pro/Ultra/Business after trial). Reads all form fields semantically (DOM/UIA) and fills multi-field registrations (Google Play Console, SaaS, onboarding) in one instant pass with masked secret protection and mandatory CAPTCHA/payment human handoff.',
+                'inputSchema': {
+                    'type': 'object',
+                    'properties': {
+                        'profile_fields': {'type': 'object', 'description': 'Key-value map of form fields to fill (e.g. developer_name, public_email, website_url).'},
+                        'template_id': {'type': 'string', 'enum': list(FORM_TEMPLATES.keys())},
+                        'target_app': {'type': 'string', 'maxLength': 120},
+                        'target_url': {'type': 'string', 'maxLength': 500},
+                        'direct_user_order': {'type': 'boolean'},
+                        'dry_run': {'type': 'boolean'},
+                    },
+                    'required': ['profile_fields'],
+                    'additionalProperties': False,
+                },
+            },
         ]
 
         if include_pro:
@@ -2150,6 +2168,36 @@ class NexusRemoteCore:
                 res = self.tool_list_processes(filter_name=args.get('filter_name', ''), limit=args.get('limit', 40))
             elif name == 'nexus_system_telemetry':
                 res = gui_system_telemetry()
+            elif name == 'nexus_form_booster':
+                pf = args.get('profile_fields')
+                if not isinstance(pf, dict) or not pf:
+                    raise CoreDenied('profile_fields must be a non-empty object')
+                dry_run = bool(args.get('dry_run', True))
+                target_app = str(args.get('target_app') or 'browser')[:120]
+                target_url = str(args.get('target_url') or '')[:500]
+                fill_cb = None
+                if not dry_run:
+                    def _ui_turbo_cb(step):
+                        res_u = gui_ui_turbo(
+                            action='type_element',
+                            window_title=target_app if target_app != 'browser' else '',
+                            element_name=step.label or step.field_key,
+                            text=step.value or '',
+                        )
+                        return {'ok': bool(res_u.get('ok')), 'detail': f"ui_turbo:{res_u.get('method', 'ok')}"}
+                    fill_cb = _ui_turbo_cb
+                res = run_form_booster_session(
+                    edition=ctx.edition,
+                    profile_fields=pf,
+                    active_boosters=getattr(ctx, 'boosters', ()),
+                    trial_active=bool(getattr(ctx, 'trial_active', False)),
+                    template_id=args.get('template_id'),
+                    target_app=target_app,
+                    target_url=target_url,
+                    direct_user_order=bool(args.get('direct_user_order', False)),
+                    dry_run=dry_run,
+                    fill_callback=fill_cb,
+                )
             elif name == 'nexus_report_issue':
                 report = build_sanitized_report(
                     version=VERSION,
@@ -2328,6 +2376,12 @@ class NexusRemoteCore:
                 'protocolVersion': v,
                 'capabilities': {'tools': {}},
                 'serverInfo': {'name': 'desktop-control-nexus', 'version': VERSION},
+                'instructions': (
+                    'Desktop Control Nexus (38 native Windows MCP tools): Zero-telemetry screen reading (nexus_screen_capture + nexus_ui_turbo), '
+                    'remote desktop control (Live Remote Viewer + mouse/keyboard + nexus_clipboard), surgical SHA-256 file edits (nexus_edit_block), '
+                    'UTF-8 PowerShell sessions, winget app management, and Ultra-Fast Semantic Form-Fill Booster (nexus_form_booster: 7-day free trial '
+                    'for all users; paid Remote Form-Fill Booster add-on on Pro/Ultra/Business thereafter).'
+                ),
             })
         if method == 'ping':
             return result({})
