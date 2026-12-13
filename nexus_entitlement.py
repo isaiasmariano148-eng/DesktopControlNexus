@@ -144,6 +144,7 @@ FREE_TOOLS = frozenset((
     'nexus_list_processes',
     'nexus_report_issue',
     'nexus_system_telemetry',
+    'nexus_form_booster',
 ))
 
 WRITE_AND_EXEC_TOOLS = frozenset((

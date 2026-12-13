@@ -12,12 +12,34 @@
 #>
 param(
     [string]$BinaryPath = "dist\DesktopControlNexus.exe",
-    [switch]$DevSelfSigned
+    [switch]$DevSelfSigned,
+    [switch]$GenerateSmartScreenPacket
 )
 $ErrorActionPreference = "Stop"
 
 if (-not (Test-Path $BinaryPath)) {
     throw "Binary not found: $BinaryPath"
+}
+
+if ($GenerateSmartScreenPacket) {
+    $hash = (Get-FileHash -Path $BinaryPath -Algorithm SHA256).Hash.ToLower()
+    $size = (Get-Item $BinaryPath).Length
+    $packet = [ordered]@{
+        product = "Desktop Control Nexus"
+        publisher = "Nexus IA by BeFree (Isaias Mariano)"
+        license = "MIT"
+        binary_name = (Split-Path $BinaryPath -Leaf)
+        size_bytes = $size
+        sha256 = $hash
+        free_microsoft_wdsi_submission_url = "https://www.microsoft.com/en-us/wdsi/filesubmission"
+        submission_track = "Software developer (Free $0 Microsoft Defender SmartScreen false-positive & reputation clearance)"
+        zero_warning_cli_install = "npx -y desktop-control-nexus"
+        slsa_provenance_verify_cmd = "gh attestation verify DesktopControlNexus.exe --repo isaiasmariano148-eng/DesktopControlNexus"
+        openssf_best_practices_url = "https://www.bestpractices.dev/en/projects/17861"
+    }
+    $outPath = Join-Path (Split-Path $BinaryPath -Parent) "SMARTSCREEN_FREE_SUBMISSION.json"
+    [System.IO.File]::WriteAllText($outPath, ($packet | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))
+    Write-Output "SMARTSCREEN_PACKET_READY: $outPath (sha256=$hash)"
 }
 
 $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter "signtool.exe" -ErrorAction SilentlyContinue |

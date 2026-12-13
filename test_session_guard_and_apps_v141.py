@@ -62,7 +62,7 @@ class SessionGuardAndAppsV141Tests(unittest.TestCase):
             core = NexusRemoteCore(policy)
 
             schemas = core.tool_schemas(include_pro=True)
-            self.assertEqual(len(schemas), 37)
+            self.assertEqual(len(schemas), 38)
             names = {s['name'] for s in schemas}
             self.assertIn('nexus_manage_apps', names)
             self.assertIn('nexus_ui_turbo', names)
