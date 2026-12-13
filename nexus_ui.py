@@ -740,6 +740,39 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
             <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
               <button id="btnOpenPairWizard" class="btn primary" type="button">+ Conectar / Encadear Outro PC</button>
               <button id="btnDiscoverLan" class="btn" type="button">🔍 Procurar na Rede Wi-Fi/LAN</button>
+              <button id="btnToggleLiveRemote" class="btn" type="button" style="border-color:rgba(52,211,153,.55);color:#6ee7b7">📺 Acesso Visual Ao Vivo (Tela &amp; Mouse)</button>
+            </div>
+            <div id="liveRemoteViewerBox" class="note hidden" style="margin-top:10px;padding:12px;border:1px solid rgba(52,211,153,.45);border-radius:12px;background:rgba(15,23,42,.82)">
+              <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                <strong>📺 Controle Visual Ao Vivo (Estilo TeamViewer / RustDesk Web)</strong>
+                <div class="row" style="gap:6px;flex-wrap:wrap">
+                  <select id="liveRemoteFps" class="sel" aria-label="Taxa de atualização">
+                    <option value="1000">1 FPS (Econômico)</option>
+                    <option value="500" selected>2 FPS (Fluido)</option>
+                    <option value="280">3.5 FPS (Rápido)</option>
+                  </select>
+                  <button id="btnStartLiveStream" class="btn primary" type="button">▶ Iniciar Tela</button>
+                  <button id="btnStopLiveStream" class="btn danger" type="button">🛑 Parar Controle</button>
+                </div>
+              </div>
+              <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer">
+                  <input id="chkLiveMouseControl" type="checkbox">
+                  <span><strong>🖱 Clique na tela envia clique real</strong></span>
+                </label>
+                <button id="btnLiveClipboardGet" class="btn" type="button" style="font-size:11.5px;padding:4px 9px">📋 Ler Clipboard</button>
+                <button id="btnLiveClipboardSet" class="btn" type="button" style="font-size:11.5px;padding:4px 9px">📤 Enviar p/ Clipboard</button>
+                <button id="btnLiveAltTab" class="btn" type="button" style="font-size:11.5px;padding:4px 9px">⇄ Alt+Tab</button>
+              </div>
+              <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap">
+                <input id="liveRemoteTextInput" class="field" placeholder="Digite texto ou comando para enviar ao teclado / clipboard..." style="margin:0;flex:1;min-width:200px">
+                <button id="btnLiveSendText" class="btn" type="button">⌨ Digitar</button>
+                <button id="btnLiveSendEnter" class="btn" type="button">↵ Enter</button>
+              </div>
+              <div id="liveRemoteStatus" style="font-size:11.5px;color:var(--muted);margin-bottom:6px">Pronto. Clique em <strong>▶ Iniciar Tela</strong> para visualizar a área de trabalho em tempo real.</div>
+              <div style="text-align:center;background:#020617;border-radius:10px;padding:4px;border:1px solid rgba(255,255,255,.08)">
+                <img id="liveRemoteImg" alt="Tela Remota Ao Vivo" style="max-width:100%;max-height:420px;border-radius:8px;display:none;cursor:crosshair;margin:0 auto">
+              </div>
             </div>
             <div id="meshPairPanel" class="note hidden" style="margin-top:10px;padding:12px;border:1px solid rgba(56,189,248,.38);border-radius:10px">
               <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -798,8 +831,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <!-- VIEW: TOOLS -->
       <section id="view-tools" class="view hidden">
         <div class="card">
-          <h3>Catálogo Completo de Ferramentas MCP (35)</h3>
-          <p class="sub">14 ferramentas gratuitas permanentes (leitura, busca regex acelerada por ripgrep, documentos, diagnóstico) + 21 ferramentas Pro/Owner (edição cirúrgica SHA-256, tela, mouse/teclado, janelas, apps, escrita atômica e processos gerenciados).</p>
+          <h3>Catálogo Completo de Ferramentas MCP (37)</h3>
+          <p class="sub">15 ferramentas gratuitas permanentes (leitura, busca regex acelerada por ripgrep, telemetria de sistema em tempo real, documentos, diagnóstico) + 22 ferramentas Pro/Owner (edição cirúrgica SHA-256, tela ao vivo, área de transferência/clipboard, mouse/teclado, janelas, apps, escrita atômica e processos gerenciados).</p>
           <input id="toolFilter" class="field" placeholder="Buscar ferramenta por nome ou descrição...">
           <div id="toolList" class="tool-list"></div>
         </div>
@@ -1725,7 +1758,7 @@ async function refresh(){
     }
     $('verifiedTick').style.display=isTrulyOnline?'inline-flex':'none';
     $('kEdition').textContent=edHuman;
-    $('kTools').textContent=(st.write_authorized?35:14)+' / 35';
+    $('kTools').textContent=(st.write_authorized?37:15)+' / 37';
     $('kScopes').textContent=(st.scopes||[]).join(', ')||'nenhum';
     $('kRoots').textContent=String(st.roots_count||0);
     $('kPersist').textContent=st.rolling_daily_hours?('Persistência '+st.rolling_daily_hours+'h'):'Consentimento local';
@@ -2200,6 +2233,79 @@ on('btnDiscoverLan','click',async()=>{
       box.innerHTML='<strong>PCs encontrados na sua rede:</strong> '+peers.map(p=>'<code>'+p.hostname+' ('+p.lan_ip+')</code>').join(' · ');
     }
   }catch(e){if(box){box.className='note err';box.textContent=e.message;}}
+});
+
+// --- Interactive Live Remote Viewer (TeamViewer / RustDesk Web Style) ---
+let _liveStreamTimer=null;
+let _liveRealW=1920, _liveRealH=1080, _liveBusy=false;
+function stopLiveRemoteStream(msg){
+  if(_liveStreamTimer){clearInterval(_liveStreamTimer);_liveStreamTimer=null;}
+  if($('chkLiveMouseControl')) $('chkLiveMouseControl').checked=false;
+  if($('liveRemoteStatus') && msg) $('liveRemoteStatus').textContent=msg;
+}
+async function pullLiveRemoteFrame(){
+  if(_liveBusy) return;
+  _liveBusy=true;
+  try{
+    const r=await fetch('./api/remote-view/frame',{cache:'no-store',headers:{'X-Nexus-Token':TOKEN}});
+    const d=await r.json();
+    if(d && d.ok && d.png_base64){
+      _liveRealW=d.width||1920; _liveRealH=d.height||1080;
+      const im=$('liveRemoteImg');
+      if(im){im.src='data:image/png;base64,'+d.png_base64;im.style.display='block';}
+      if($('liveRemoteStatus')) $('liveRemoteStatus').textContent='● Ao vivo ('+_liveRealW+'×'+_liveRealH+') · '+new Date().toLocaleTimeString();
+    }
+  }catch(e){
+    stopLiveRemoteStream('Transmissão pausada: '+e.message);
+  }finally{_liveBusy=false;}
+}
+$('btnToggleLiveRemote')?.addEventListener('click',()=>{
+  const b=$('liveRemoteViewerBox');
+  if(!b) return;
+  b.classList.toggle('hidden');
+  if(b.classList.contains('hidden')) stopLiveRemoteStream('Controle visual fechado.');
+});
+$('btnStartLiveStream')?.addEventListener('click',()=>{
+  stopLiveRemoteStream();
+  const ms=Math.max(250, Number($('liveRemoteFps')?.value||500));
+  pullLiveRemoteFrame();
+  _liveStreamTimer=setInterval(pullLiveRemoteFrame, ms);
+});
+$('btnStopLiveStream')?.addEventListener('click',()=>stopLiveRemoteStream('🛑 Controle visual parado com segurança.'));
+$('liveRemoteImg')?.addEventListener('click',async(ev)=>{
+  if(!$('chkLiveMouseControl')?.checked) return;
+  const im=ev.currentTarget;
+  if(!im.clientWidth || !im.clientHeight) return;
+  const rx=Math.round((ev.offsetX/im.clientWidth)*_liveRealW);
+  const ry=Math.round((ev.offsetY/im.clientHeight)*_liveRealH);
+  try{
+    await api('remote-view/input',{kind:'click',x:rx,y:ry,button:'left'});
+    setTimeout(pullLiveRemoteFrame,120);
+  }catch(e){if($('liveRemoteStatus')) $('liveRemoteStatus').textContent='Erro clique: '+e.message;}
+});
+$('btnLiveSendText')?.addEventListener('click',async()=>{
+  const txt=$('liveRemoteTextInput')?.value||'';
+  if(!txt) return;
+  await api('remote-view/input',{kind:'type',text:txt});
+  setTimeout(pullLiveRemoteFrame,120);
+});
+$('btnLiveSendEnter')?.addEventListener('click',async()=>{
+  await api('remote-view/input',{kind:'hotkey',keys:['enter']});
+  setTimeout(pullLiveRemoteFrame,120);
+});
+$('btnLiveAltTab')?.addEventListener('click',async()=>{
+  await api('remote-view/input',{kind:'hotkey',keys:['alt','tab']});
+  setTimeout(pullLiveRemoteFrame,180);
+});
+$('btnLiveClipboardGet')?.addEventListener('click',async()=>{
+  const r=await api('remote-view/clipboard',{action:'get'});
+  if($('liveRemoteTextInput')) $('liveRemoteTextInput').value=r.text||'';
+  if($('liveRemoteStatus')) $('liveRemoteStatus').textContent='📋 Clipboard lido ('+(r.chars||0)+' caracteres).';
+});
+$('btnLiveClipboardSet')?.addEventListener('click',async()=>{
+  const txt=$('liveRemoteTextInput')?.value||'';
+  const r=await api('remote-view/clipboard',{action:'set',text:txt});
+  if($('liveRemoteStatus')) $('liveRemoteStatus').textContent='📤 Enviado ao clipboard ('+(r.chars||0)+' caracteres).';
 });
 
 async function refreshSessionGuard(){
@@ -2807,6 +2913,21 @@ def make_ui_server(
                 )
             if p == prefix + 'api/mesh/overview' and self.auth_ok():
                 return self.emit(200, DeviceMeshStore(policy_getter().parent).overview())
+            if p == prefix + 'api/remote-view/frame' and self.auth_ok():
+                import tempfile as _rv_tf
+                from nexus_gui_control import capture_screen as _rv_cap
+                tmp_png = Path(_rv_tf.gettempdir()) / f'nexus_rv_{os.getpid()}.png'
+                try:
+                    snap = _rv_cap(tmp_png, include_base64=True)
+                    return self.emit(200, {
+                        'ok': True,
+                        'width': snap.get('width', 0),
+                        'height': snap.get('height', 0),
+                        'png_base64': snap.get('png_base64', ''),
+                        'ts': int(time.time() * 1000),
+                    })
+                finally:
+                    tmp_png.unlink(missing_ok=True)
             if p == prefix + 'api/geo-market' and self.auth_ok():
                 # Server-side real location check (Anti-VPN / decoupled from UI language)
                 country = 'BR'
@@ -3165,6 +3286,20 @@ def make_ui_server(
                 if p == prefix + 'api/mesh/discover-lan':
                     mesh = DeviceMeshStore(app_dir)
                     return self.emit(200, {'ok': True, 'peers': mesh.discover_lan_peers()})
+                if p == prefix + 'api/remote-view/input':
+                    from nexus_gui_control import keyboard_hotkey as _rv_hk, keyboard_type as _rv_ty, mouse_click as _rv_mc
+                    kind = str(d.get('kind', '')).strip().lower()
+                    if kind == 'click':
+                        return self.emit(200, _rv_mc(int(d.get('x', 0)), int(d.get('y', 0)), button=str(d.get('button', 'left')), clicks=1))
+                    if kind == 'type':
+                        return self.emit(200, _rv_ty(str(d.get('text', ''))[:2000]))
+                    if kind == 'hotkey':
+                        keys = d.get('keys') if isinstance(d.get('keys'), list) else ['enter']
+                        return self.emit(200, _rv_hk([str(k) for k in keys[:4]]))
+                    raise ValueError('Ação remota inválida')
+                if p == prefix + 'api/remote-view/clipboard':
+                    from nexus_gui_control import clipboard_op as _rv_cb
+                    return self.emit(200, _rv_cb(action=str(d.get('action', 'get')), text=str(d.get('text', ''))))
                 if p == prefix + 'api/session/logout':
                     from nexus_session_guard import SessionGuard
                     SessionGuard(app_dir).logout()

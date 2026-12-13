@@ -56,6 +56,7 @@ from nexus_diagnostics import VALID_CATEGORIES, build_github_issue_url, build_sa
 from nexus_gui_control import (
     GuiDenied,
     capture_screen as gui_capture_screen,
+    clipboard_op as gui_clipboard_op,
     focus_window as gui_focus_window,
     keyboard_hotkey as gui_keyboard_hotkey,
     keyboard_type as gui_keyboard_type,
@@ -64,11 +65,12 @@ from nexus_gui_control import (
     mouse_move as gui_mouse_move,
     mouse_scroll as gui_mouse_scroll,
     open_url as gui_open_url,
+    system_telemetry as gui_system_telemetry,
     ui_turbo as gui_ui_turbo,
 )
 from nexus_updater import AutoUpdater
 
-VERSION = '1.5.11'
+VERSION = '1.5.12'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
@@ -1628,6 +1630,15 @@ class NexusRemoteCore:
                     'additionalProperties': False,
                 },
             },
+            {
+                'name': 'nexus_system_telemetry',
+                'description': 'Real-time host system telemetry (RAM total/free/%, logical CPU cores, disk free/used GB, OS uptime, and screen resolution) with zero external dependencies.',
+                'inputSchema': {
+                    'type': 'object',
+                    'properties': {},
+                    'additionalProperties': False,
+                },
+            },
         ]
 
         if include_pro:
@@ -1921,6 +1932,19 @@ class NexusRemoteCore:
                         'additionalProperties': False,
                     },
                 },
+                {
+                    'name': 'nexus_clipboard',
+                    'description': 'Read, write, or clear the native Windows Unicode clipboard (up to 64 KB) for seamless copy/paste across remote desktop and AI workflows.',
+                    'inputSchema': {
+                        'type': 'object',
+                        'properties': {
+                            'action': {'type': 'string', 'enum': ['get', 'set', 'clear']},
+                            'text': {'type': 'string', 'maxLength': 65536},
+                        },
+                        'required': ['action'],
+                        'additionalProperties': False,
+                    },
+                },
             ])
         # Attach official MCP Tool Annotations (required by OpenAI ChatGPT Connectors & Claude Directory)
         _READ_ONLY = frozenset((
@@ -1928,7 +1952,7 @@ class NexusRemoteCore:
             'nexus_read_text', 'nexus_read_multiple_files', 'nexus_file_info', 'nexus_search_files',
             'nexus_search_content', 'nexus_inspect_document', 'nexus_get_config', 'nexus_usage_stats',
             'nexus_list_processes', 'nexus_read_process_output', 'nexus_list_sessions',
-            'nexus_screen_capture', 'nexus_list_windows',
+            'nexus_screen_capture', 'nexus_list_windows', 'nexus_system_telemetry',
         ))
         _DESTRUCTIVE = frozenset((
             'nexus_delete_file', 'nexus_force_terminate', 'nexus_manage_apps',
@@ -2124,6 +2148,8 @@ class NexusRemoteCore:
                 res = self.audit.stats()
             elif name == 'nexus_list_processes':
                 res = self.tool_list_processes(filter_name=args.get('filter_name', ''), limit=args.get('limit', 40))
+            elif name == 'nexus_system_telemetry':
+                res = gui_system_telemetry()
             elif name == 'nexus_report_issue':
                 report = build_sanitized_report(
                     version=VERSION,
@@ -2246,6 +2272,8 @@ class NexusRemoteCore:
                     submit_button=args.get('submit_button', ''),
                     max_elements=args.get('max_elements', 40),
                 )
+            elif name == 'nexus_clipboard':
+                res = gui_clipboard_op(action=args.get('action', 'get'), text=args.get('text', ''))
             else:
                 raise CoreDenied(f'Unknown tool: {name}')
 
