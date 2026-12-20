@@ -48,6 +48,8 @@
   "files": [
     "bin/desktop-control-nexus.js",
     "README.md",
+    "llms.txt",
+    "CODE_SIGNING_POLICY.md",
     "LICENSE",
     "PRIVACY.md",
     "TERMS.md",
