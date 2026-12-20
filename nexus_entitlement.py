@@ -145,6 +145,7 @@ FREE_TOOLS = frozenset((
     'nexus_report_issue',
     'nexus_system_telemetry',
     'nexus_form_booster',
+    'nexus_read_screen_text',
 ))
 
 WRITE_AND_EXEC_TOOLS = frozenset((
@@ -435,7 +436,10 @@ class QuotaStore:
         self.db_path = no_links(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with closing(self._connect()) as conn:
-            conn.execute('PRAGMA journal_mode=WAL')
+            try:
+                conn.execute('PRAGMA journal_mode=WAL')
+            except sqlite3.OperationalError:
+                pass
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS monthly_quota(
@@ -1370,6 +1374,13 @@ def sign_commercial_license(payload: dict[str, Any], secret: str) -> dict[str, A
         body['classroom_id'] = str(payload['classroom_id'])
     if payload.get('edu_discount_applied'):
         body['edu_discount_applied'] = True
+    if payload.get('cancel_at_period_end'):
+        body['cancel_at_period_end'] = True
+        body['auto_renew'] = False
+    if payload.get('canceled_at'):
+        body['canceled_at'] = int(payload['canceled_at'])
+    if payload.get('cancel_reason'):
+        body['cancel_reason'] = str(payload['cancel_reason'])[:240]
     encoded = json.dumps(body, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('ascii')
     sig = hmac.new(secret.encode('utf8'), encoded, hashlib.sha256).hexdigest()
     return {'license': body, 'signature_hmac_sha256': sig}
@@ -1411,6 +1422,9 @@ def verify_commercial_license(record: dict[str, Any], secret: str, now: int | No
         'institution_domain': body.get('institution_domain'),
         'classroom_id': body.get('classroom_id'),
         'edu_discount_applied': bool(body.get('edu_discount_applied', False)),
+        'cancel_at_period_end': bool(body.get('cancel_at_period_end', False)),
+        'auto_renew': not bool(body.get('cancel_at_period_end', False)),
+        'canceled_at': body.get('canceled_at'),
     }
 
 
@@ -1769,3 +1783,88 @@ def check_classroom_command_safety(command: str) -> tuple[bool, str]:
         if re.search(pattern, cmd):
             return False, reason
     return True, 'ok'
+
+
+# C7: Hard Plan-Bound Limits for Booster/Turbo, Action Packs, Chained Mesh PCs & Monthly Ceiling (even on top tier)
+PLAN_ADDON_AND_MESH_LIMITS: dict[str, dict[str, Any]] = {
+    'local_free': {'booster_eligible': False, 'booster_monthly_cap': 0, 'max_extra_action_packs': 0, 'max_chained_pcs': 0, 'hard_monthly_ceiling': 15_000},
+    'essential': {'booster_eligible': False, 'booster_monthly_cap': 0, 'max_extra_action_packs': 1, 'max_chained_pcs': 0, 'hard_monthly_ceiling': 160_000},
+    'pro': {'booster_eligible': True, 'booster_monthly_cap': 25_000, 'max_extra_action_packs': 1, 'max_chained_pcs': 1, 'hard_monthly_ceiling': 200_000},
+    'edu_student': {'booster_eligible': True, 'booster_monthly_cap': 25_000, 'max_extra_action_packs': 1, 'max_chained_pcs': 1, 'hard_monthly_ceiling': 200_000},
+    'edu_teacher': {'booster_eligible': True, 'booster_monthly_cap': 40_000, 'max_extra_action_packs': 1, 'max_chained_pcs': 2, 'hard_monthly_ceiling': 200_000},
+    'edu_classroom_seat': {'booster_eligible': False, 'booster_monthly_cap': 0, 'max_extra_action_packs': 0, 'max_chained_pcs': 0, 'hard_monthly_ceiling': 50_000},
+    'edu_federal_institution': {'booster_eligible': True, 'booster_monthly_cap': 120_000, 'max_extra_action_packs': 2, 'max_chained_pcs': 4, 'hard_monthly_ceiling': 700_000},
+    'ultra': {'booster_eligible': True, 'booster_monthly_cap': 90_000, 'max_extra_action_packs': 2, 'max_chained_pcs': 2, 'hard_monthly_ceiling': 550_000},
+    'business_free': {'booster_eligible': False, 'booster_monthly_cap': 0, 'max_extra_action_packs': 0, 'max_chained_pcs': 0, 'hard_monthly_ceiling': 30_000},
+    'business': {'booster_eligible': True, 'booster_monthly_cap': 150_000, 'max_extra_action_packs': 3, 'max_chained_pcs': 4, 'hard_monthly_ceiling': 800_000},
+    'business_platinum': {'booster_eligible': True, 'booster_monthly_cap': 250_000, 'max_extra_action_packs': 4, 'max_chained_pcs': 8, 'hard_monthly_ceiling': 1_150_000},
+    'business_black': {'booster_eligible': True, 'booster_monthly_cap': 450_000, 'max_extra_action_packs': 6, 'max_chained_pcs': 16, 'hard_monthly_ceiling': 1_800_000},
+    'owner_full': {'booster_eligible': True, 'booster_monthly_cap': 2_500_000, 'max_extra_action_packs': 10, 'max_chained_pcs': 16, 'hard_monthly_ceiling': 5_000_000},
+}
+
+
+def get_plan_operational_limits(edition: str, *, trial_active: bool = False) -> dict[str, Any]:
+    """Return strict plan limits for Booster/Turbo, extra action packs, chained PCs, and hard monthly ceiling."""
+    key = str(edition or 'local_free').strip().lower()
+    base = dict(PLAN_ADDON_AND_MESH_LIMITS.get(key, PLAN_ADDON_AND_MESH_LIMITS['local_free']))
+    if trial_active and key == 'local_free':
+        base.update({'booster_eligible': True, 'booster_monthly_cap': 5_000, 'hard_monthly_ceiling': AUTO_PRO_TRIAL_OPERATIONS})
+    return base
+
+
+def validate_addon_selection_for_edition(edition: str, addons: dict[str, int], *, trial_active: bool = False) -> dict[str, Any]:
+    """Enforce C7 plan-bound add-on limits and anti-bypass ceiling server-side."""
+    lim = get_plan_operational_limits(edition, trial_active=trial_active)
+    booster = int(addons.get('booster_turbo_forms') or 0)
+    packs = int(addons.get('extra_actions') or 0)
+    pcs = int(addons.get('extra_pc') or 0)
+    seats = int(addons.get('extra_seat') or 0)
+    if any(x < 0 for x in (booster, packs, pcs, seats)):
+        raise EntitlementDenied('Invalid negative add-on quantity')
+    if booster > 0 and not lim['booster_eligible']:
+        raise EntitlementDenied(f'Booster/Turbo indisponivel no plano {edition}; faca upgrade para Pro, Ultra ou Empresas.')
+    if booster > 1:
+        raise EntitlementDenied('Booster/Turbo permite no maximo 1 assinatura ativa por conta.')
+    if packs > lim['max_extra_action_packs']:
+        raise EntitlementDenied(f'Limite de pacotes extras excedido para o plano {edition} (maximo {lim["max_extra_action_packs"]}).')
+    if pcs > lim['max_chained_pcs']:
+        raise EntitlementDenied(f'Limite de PCs extras na malha excedido para o plano {edition} (maximo {lim["max_chained_pcs"]}).')
+    if seats > 0 and not str(edition).startswith('business'):
+        raise EntitlementDenied('Assentos corporativos extras exigem plano Empresas.')
+    base_ops = COMMERCIAL_PLANS.get(edition, COMMERCIAL_PLANS['local_free']).get('monthly_operations') or lim['hard_monthly_ceiling']
+    effective_ops = min(int(base_ops) + packs * 100_000, int(lim['hard_monthly_ceiling']))
+    return {
+        'edition': edition,
+        'limits': lim,
+        'effective_monthly_ceiling': effective_ops,
+        'effective_max_chained_pcs': min(16, int(lim['max_chained_pcs'])),
+    }
+
+
+def cancel_commercial_license_at_period_end(
+    record: dict[str, Any],
+    secret: str,
+    *,
+    reason: str = '',
+    now: int | None = None,
+) -> dict[str, Any]:
+    """C8: Cancel recurring renewal while preserving full paid plan access until `expires_at`, then auto-downgrade to Free with zero new charge."""
+    ts = int(time.time() if now is None else now)
+    verified = verify_commercial_license(record, secret, now=ts)
+    if verified.get('expired') or verified.get('edition') == 'local_free':
+        raise EntitlementDenied('Nenhuma assinatura paga ativa para cancelar (sua conta ja esta no plano Free sem cobranca).')
+    body = dict(record['license'])
+    body['cancel_at_period_end'] = True
+    body['auto_renew'] = False
+    body['canceled_at'] = ts
+    if reason:
+        body['cancel_reason'] = str(reason).strip()[:240]
+    signed = sign_commercial_license(body, secret)
+    return {
+        'ok': True,
+        'edition_active_until_expiry': body['edition'],
+        'active_until_ts': int(body['expires_at']),
+        'auto_renew': False,
+        'cancel_at_period_end': True,
+        'license_record': signed,
+    }

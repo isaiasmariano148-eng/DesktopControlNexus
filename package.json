@@ -1,7 +1,7 @@
 {
   "name": "desktop-control-nexus",
   "version": "1.5.13",
-  "description": "Zero-telemetry Windows MCP server (38 tools): Screen Reading, Remote Desktop Viewer (TeamViewer Web alternative), Ultra-Fast Semantic Form-Fill Booster (7-day free trial), Clipboard, GUI automation, OAuth 2.1, SHA-256 edits & winget.",
+  "description": "Zero-telemetry Windows MCP server (39 tools): Screen Reading, Remote Desktop Viewer (TeamViewer Web alternative), Ultra-Fast Semantic Form-Fill Booster (7-day free trial), Clipboard, GUI automation, OAuth 2.1, SHA-256 edits & winget.",
   "license": "MIT",
   "author": "Isaias Mariano (Nexus IA by BeFree)",
   "homepage": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
@@ -53,7 +53,8 @@
     "LICENSE",
     "PRIVACY.md",
     "TERMS.md",
-    "server.json"
+    "server.json",
+    "mcpb-manifest.json"
   ],
   "engines": {
     "node": ">=18.0.0"

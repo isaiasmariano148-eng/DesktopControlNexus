@@ -237,6 +237,12 @@ class AutoUpdater:
             pass
         default['current_version'] = self.current_version
         default['auto_update_enabled'] = True
+        try:
+            la = default.get('last_applied_version')
+            if la and version_tuple(self.current_version) > version_tuple(str(la)):
+                default['last_applied_version'] = self.current_version
+        except Exception:
+            pass
         return default
 
     def save_state(self, state: dict[str, Any]) -> None:
@@ -494,8 +500,47 @@ class AutoUpdater:
                 'backup': str(backup) if backup.is_file() else None,
             }
 
+
+    ROLLBACK_PIN_WINDOW_SECONDS = 7 * 86400  # 7 days max rollback hold before automatic updates resume
+
+    def record_rollback_with_reason(self, reason: str, *, now: int | None = None) -> dict[str, Any]:
+        """C6: Require explicit reason (>=10 chars) for version restore, pin for max 7 days, log audit trail."""
+        clean = str(reason or '').strip()
+        if len(clean) < 10 or len(clean) > 500:
+            raise UpdateDenied('Informe o motivo da restauracao (entre 10 e 500 caracteres) para registrarmos a correcao.')
+        ts = int(time.time() if now is None else now)
+        until_ts = ts + self.ROLLBACK_PIN_WINDOW_SECONDS
+        entry = {
+            'restored_at': ts,
+            'pin_expires_at': until_ts,
+            'from_version': self.current_version,
+            'reason': clean,
+            'receipt_sha256': hashlib.sha256(f'{ts}|{self.current_version}|{clean}'.encode('utf-8')).hexdigest()[:16],
+        }
+        log_file = self.app_dir / 'rollback_reasons.jsonl'
+        self.app_dir.mkdir(parents=True, exist_ok=True)
+        with log_file.open('a', encoding='utf-8') as lf:
+            lf.write(json.dumps(entry, ensure_ascii=False) + '\n')
+        with self._lock:
+            st = self.load_state()
+            st['rollback_pin_until'] = until_ts
+            st['last_rollback_reason'] = clean
+            st['last_result'] = 'rolled_back_pinned_7d'
+            self.save_state(st)
+        return entry
+
+    def is_rollback_pin_active(self, *, now: int | None = None) -> bool:
+        ts = int(time.time() if now is None else now)
+        st = self.load_state()
+        until = int(st.get('rollback_pin_until') or 0)
+        return until > ts
+
     def check_and_stage_if_due(self, *, force: bool = False, apply_to: Path | None = None) -> dict[str, Any]:
         st = self.load_state()
+        now_pin = int(time.time())
+        pin_until = int(st.get('rollback_pin_until') or 0)
+        if not force and pin_until > now_pin:
+            return {'checked': False, 'reason': 'rollback_pin_window_active', 'pin_expires_at': pin_until, 'state': st}
         if not force and not st.get('auto_update_enabled', True):
             return {'checked': False, 'reason': 'disabled'}
         now = int(time.time())

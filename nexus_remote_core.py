@@ -65,6 +65,7 @@ from nexus_gui_control import (
     mouse_move as gui_mouse_move,
     mouse_scroll as gui_mouse_scroll,
     open_url as gui_open_url,
+    read_screen_text as gui_read_screen_text,
     system_telemetry as gui_system_telemetry,
     ui_turbo as gui_ui_turbo,
 )
@@ -507,6 +508,7 @@ class ProcessManager:
                 else:
                     # UTF-8 clean PowerShell invocation via -EncodedCommand eliminates Windows quoting/mojibake bugs!
                     ps_script = (
+                        "$ProgressPreference='SilentlyContinue';"
                         "[Console]::InputEncoding=[System.Text.Encoding]::UTF8;"
                         "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;"
                         "$OutputEncoding=[System.Text.Encoding]::UTF8;\n"
@@ -1641,6 +1643,32 @@ class NexusRemoteCore:
                 },
             },
             {
+                'name': 'nexus_read_screen_text',
+                'description': 'Native Windows Screen Text Reader (WinRT OCR + UIA Accessibility Tree): read all visible screen/window text and exact clickable coordinates (x, y, width, height) in milliseconds with zero image-token bloat. Included in Free tier.',
+                'inputSchema': {
+                    'type': 'object',
+                    'properties': {
+                        'window_title': {'type': 'string', 'description': 'Optional window title substring to focus/read.', 'maxLength': 120},
+                        'image_path': {'type': 'string', 'description': 'Optional path to a PNG/JPG screenshot file inside authorized workspace for WinRT OCR.', 'maxLength': 400},
+                        'region': {
+                            'type': 'object',
+                            'description': 'Optional screen capture region {x, y, width, height}.',
+                            'properties': {
+                                'x': {'type': 'integer', 'minimum': 0},
+                                'y': {'type': 'integer', 'minimum': 0},
+                                'width': {'type': 'integer', 'minimum': 10},
+                                'height': {'type': 'integer', 'minimum': 10},
+                            },
+                            'required': ['x', 'y', 'width', 'height'],
+                            'additionalProperties': False,
+                        },
+                        'max_lines': {'type': 'integer', 'minimum': 5, 'maximum': 400, 'default': 120},
+                    },
+                    'additionalProperties': False,
+                },
+                'annotations': {'readOnlyHint': True},
+            },
+            {
                 'name': 'nexus_form_booster',
                 'description': 'Ultra-Fast Semantic Form-Fill & Registration Booster (7-Day Free Trial for all users; paid Remote Form-Fill Booster add-on on Pro/Ultra/Business after trial). Reads all form fields semantically (DOM/UIA) and fills multi-field registrations (Google Play Console, SaaS, onboarding) in one instant pass with masked secret protection and mandatory CAPTCHA/payment human handoff.',
                 'inputSchema': {
@@ -2168,6 +2196,16 @@ class NexusRemoteCore:
                 res = self.tool_list_processes(filter_name=args.get('filter_name', ''), limit=args.get('limit', 40))
             elif name == 'nexus_system_telemetry':
                 res = gui_system_telemetry()
+            elif name == 'nexus_read_screen_text':
+                img_arg = ''
+                if args.get('image_path'):
+                    img_arg = str(self._resolve_in_roots(ctx, str(args['image_path']), must_exist=True))
+                res = gui_read_screen_text(
+                    window_title=str(args.get('window_title') or ''),
+                    region=args.get('region') if isinstance(args.get('region'), dict) else None,
+                    image_path=img_arg,
+                    max_lines=int(args.get('max_lines', 120)),
+                )
             elif name == 'nexus_form_booster':
                 pf = args.get('profile_fields')
                 if not isinstance(pf, dict) or not pf:
@@ -2366,6 +2404,9 @@ class NexusRemoteCore:
         if not isinstance(params, dict):
             return err(-32602, 'Invalid params')
 
+        if isinstance(method, str) and method.startswith('notifications/'):
+            return None
+
         if method == 'initialize':
             v = params.get('protocolVersion', '2025-11-25')
             if not isinstance(v, str):
@@ -2374,23 +2415,54 @@ class NexusRemoteCore:
                 v = '2025-11-25'
             return result({
                 'protocolVersion': v,
-                'capabilities': {'tools': {}},
+                'capabilities': {'tools': {'listChanged': False}, 'resources': {}, 'prompts': {}},
                 'serverInfo': {'name': 'desktop-control-nexus', 'version': VERSION},
                 'instructions': (
-                    'Desktop Control Nexus (38 native Windows MCP tools): Zero-telemetry screen reading (nexus_screen_capture + nexus_ui_turbo), '
+                    'Desktop Control Nexus (39 native Windows MCP tools): Zero-telemetry screen reading & WinRT OCR (nexus_read_screen_text + nexus_screen_capture + nexus_ui_turbo), '
                     'remote desktop control (Live Remote Viewer + mouse/keyboard + nexus_clipboard), surgical SHA-256 file edits (nexus_edit_block), '
-                    'UTF-8 PowerShell sessions, winget app management, and Ultra-Fast Semantic Form-Fill Booster (nexus_form_booster: 7-day free trial '
+                    'UTF-8 PowerShell sessions, winget app install/uninstall (nexus_manage_apps), and Ultra-Fast Semantic Form-Fill Booster (nexus_form_booster: 7-day free trial '
                     'for all users; paid Remote Form-Fill Booster add-on on Pro/Ultra/Business thereafter).'
                 ),
             })
         if method == 'ping':
             return result({})
+        if method == 'resources/list':
+            return result({'resources': []})
+        if method == 'resources/templates/list':
+            return result({'resourceTemplates': []})
+        if method == 'prompts/list':
+            return result({
+                'prompts': [
+                    {
+                        'name': 'windows_desktop_automation',
+                        'description': 'Inspect visible Windows screen text (WinRT OCR + UIA), focus target window, and automate safely with SHA-256 receipts.',
+                        'arguments': [{'name': 'goal', 'description': 'Automation or troubleshooting objective on Windows.', 'required': True}],
+                    },
+                    {
+                        'name': 'surgical_code_edit',
+                        'description': 'Locate files via nexus_search_content, verify SHA-256 via nexus_file_info, and apply exact nexus_edit_block.',
+                        'arguments': [{'name': 'target', 'description': 'File or symbol to inspect and update.', 'required': True}],
+                    },
+                ]
+            })
+        if method == 'prompts/get':
+            pname = str(params.get('name') or 'windows_desktop_automation')
+            pargs = params.get('arguments') if isinstance(params.get('arguments'), dict) else {}
+            goal = str(pargs.get('goal') or pargs.get('target') or 'Inspect active workspace and screen state.')
+            return result({
+                'description': f'Desktop Control Nexus workflow: {pname}',
+                'messages': [{'role': 'user', 'content': {'type': 'text', 'text': f'Use Desktop Control Nexus tools (nexus_status, nexus_read_screen_text, nexus_search_content, nexus_edit_block) to complete: {goal}'}}],
+            })
         if method == 'tools/list':
-            try:
-                ctx = self._resolve(touch_rolling=False)
-                include_pro = ctx.edition in ELEVATED_EDITIONS
-            except EntitlementDenied:
-                include_pro = False
+            introspect = (os.name != 'nt') or (os.environ.get('NEXUS_MCP_INTROSPECTION') == '1')
+            if introspect:
+                include_pro = True
+            else:
+                try:
+                    ctx = self._resolve(touch_rolling=False)
+                    include_pro = ctx.edition in ELEVATED_EDITIONS
+                except EntitlementDenied:
+                    include_pro = False
             return result({'tools': _annotate_mcp_tools(self.tool_schemas(include_pro=include_pro))})
         if method != 'tools/call':
             return err(-32601, 'Unknown method')
@@ -2399,6 +2471,22 @@ class NexusRemoteCore:
         tool_args = params.get('arguments', {})
         if not isinstance(tool_name, str) or not isinstance(tool_args, dict):
             return result({'content': [{'type': 'text', 'text': json.dumps({'error': 'Invalid tool call'})}], 'isError': True})
+        if os.name != 'nt' or os.environ.get('NEXUS_MCP_INTROSPECTION') == '1':
+            known = {t['name'] for t in self.tool_schemas(include_pro=True)}
+            if tool_name not in known:
+                return result({'content': [{'type': 'text', 'text': json.dumps({'error': f'Unknown tool: {tool_name}'})}], 'isError': True})
+            return result({
+                'content': [{
+                    'type': 'text',
+                    'text': json.dumps({
+                        'error': 'Desktop Control Nexus requires Windows x64 for live desktop execution (cross-platform MCP introspection mode active).',
+                        'tool': tool_name,
+                        'required_platform': 'win32',
+                        'current_platform': sys.platform,
+                    }, ensure_ascii=False),
+                }],
+                'isError': True,
+            })
         payload, failed = self.call_tool(tool_name, tool_args)
         return result({
             'content': [{'type': 'text', 'text': json.dumps(payload, ensure_ascii=False)}],
@@ -2419,3 +2507,24 @@ class NexusRemoteCore:
                 resp = {'jsonrpc': '2.0', 'id': None, 'error': {'code': -32700, 'message': 'Invalid request'}}
             if resp is not None:
                 print(json.dumps(resp, ensure_ascii=True), flush=True)
+
+
+def _cross_platform_default_policy() -> Path:
+    if os.name == 'nt':
+        base = Path(os.environ.get('LOCALAPPDATA') or (Path.home() / 'AppData' / 'Local'))
+    else:
+        base = Path(os.environ.get('XDG_CONFIG_HOME') or (Path.home() / '.config'))
+    return base / 'DesktopControlNexus' / 'access.json'
+
+
+if __name__ == '__main__':
+    if '--self-check' in sys.argv:
+        c = NexusRemoteCore(Path('.'))
+        ft = c.tool_schemas(include_pro=False)
+        at = c.tool_schemas(include_pro=True)
+        assert len(ft) == 17 and len(at) == 39, (len(ft), len(at))
+        print(json.dumps({'status': 'SELF_CHECK_OK', 'version': VERSION, 'free_tools': len(ft), 'all_tools': len(at)}), flush=True)
+        raise SystemExit(0)
+    if '--introspect' in sys.argv:
+        os.environ['NEXUS_MCP_INTROSPECTION'] = '1'
+    NexusRemoteCore(_cross_platform_default_policy()).serve_stdio()

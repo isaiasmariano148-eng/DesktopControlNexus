@@ -42,6 +42,9 @@ from nexus_entitlement import (
     grant_owner_policy,
     issue_classroom_invite,
     revoke_owner_policy,
+    cancel_commercial_license_at_period_end,
+    get_plan_operational_limits,
+    validate_addon_selection_for_edition,
     verify_academic_email,
     verify_corporate_email,
 )
@@ -888,12 +891,20 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
         <div class="card">
           <h3>Novidades, Atalhos &amp; Recuperação</h3>
           <p class="sub" id="updViewSub">Atualização automática segura sempre ativa · Verificação SHA-256 em 2 camadas · Rollback limitado à última versão anterior verificada (máx. 1 versão).</p>
-          <div class="row" style="margin-bottom:12px">
-            <button id="btnCreateShortcuts" class="btn primary">Criar atalhos (Área de Trabalho + Menu Iniciar)</button>
-            <button id="btnRollback" class="btn danger">Restaurar última versão anterior (máx. 1)</button>
-            <button id="btnShutdownApp" class="btn" title="Fecha apenas esta janela do navegador; seus conectores MCP nas IAs continuam funcionando normalmente">Fechar apenas esta janela (mantém IAs ativas)</button>
+          <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
+            <button id="btnCreateShortcuts" class="btn primary" type="button">Criar atalhos (Área de Trabalho + Menu Iniciar)</button>
+            <button id="btnRollback" class="btn danger" type="button">Restaurar versão anterior (janela de 7 dias)</button>
           </div>
-          <div id="shortcutNote" class="note" style="margin-bottom:10px">Use o botão acima para adicionar o ícone do Desktop Control Nexus na Área de Trabalho e no Menu Iniciar.</div>
+          <div id="rollbackReasonBox" class="note hidden" style="margin-bottom:10px;border:1px solid rgba(248,113,113,.45);border-radius:10px;padding:12px">
+            <strong>Motivo obrigatório para restaurar versão (janela máxima de 7 dias)</strong>
+            <p class="sub" style="margin:4px 0 8px">Descreva o problema encontrado (mín. 10 caracteres). A versão anterior ficará fixada por até <strong>7 dias</strong> para não interromper seu trabalho e depois atualizará automaticamente com a correção.</p>
+            <textarea id="rollbackReasonInput" class="field" rows="2" maxlength="500" placeholder="Ex.: Conflito específico ao abrir planilha local na versão atual..."></textarea>
+            <div class="row" style="gap:8px">
+              <button id="btnConfirmRollbackReason" class="btn danger" type="button">Confirmar Restauração (7 dias)</button>
+              <button id="btnCancelRollbackReason" class="btn" type="button">Manter versão atual</button>
+            </div>
+          </div>
+          <div id="shortcutNote" class="note" style="margin-bottom:10px">Para sair desta tela sem interromper suas IAs, basta fechar a aba do navegador — o serviço local na porta 47820 permanece protegido em segundo plano.</div>
           <div id="whatsNewBox" class="note">Nenhuma atualização pendente. Quando uma nova versão for aplicada, o resumo das melhorias aparecerá aqui.</div>
         </div>
       </section>
@@ -1033,6 +1044,11 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
               </div>
             </div>
           </div>
+          <div class="note" id="cancelSubBox" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <span><strong>Gestão de Assinatura &amp; Cancelamento Transparente:</strong> ao cancelar, seu plano pago continua <strong>100% ativo até o fim do período já pago</strong> e depois retorna ao Free sem nenhuma nova cobrança.</span>
+            <button type="button" id="btnCancelPaidPlan" class="btn">Cancelar renovação ao fim do período</button>
+          </div>
+          <div id="cancelPlanFeedback" class="note hidden" style="margin-top:8px"></div>
           <div id="plansFooterNote" class="note" style="margin-top:14px;background:rgba(15,18,28,.7);border-color:rgba(212,175,55,.26);color:#cbd5e1">
             ✓ Atualizações automáticas seguras incluídas · Zero telemetria · 🎓 <strong>Universidades Federais</strong> têm acesso institucional grátis (Empresas Prime) e <strong>professores de escolas públicas</strong> têm <strong>50% OFF</strong> com e-mail institucional verificado.
           </div>
@@ -1758,7 +1774,7 @@ async function refresh(){
     }
     $('verifiedTick').style.display=isTrulyOnline?'inline-flex':'none';
     $('kEdition').textContent=edHuman;
-    $('kTools').textContent=(st.write_authorized?38:16)+' / 38';
+    $('kTools').textContent=(st.write_authorized?39:17)+' / 39';
     $('kScopes').textContent=(st.scopes||[]).join(', ')||'nenhum';
     $('kRoots').textContent=String(st.roots_count||0);
     $('kPersist').textContent=st.rolling_daily_hours?('Persistência '+st.rolling_daily_hours+'h'):'Consentimento local';
@@ -2135,10 +2151,7 @@ $('btnCreateShortcuts').addEventListener('click',async()=>{
     $('shortcutNote').textContent='Atalhos criados no Menu Iniciar e Área de Trabalho ('+Object.keys(r.created||{}).join(', ')+').';
   }catch(e){$('shortcutNote').className='note err';$('shortcutNote').textContent=e.message}
 });
-$('btnShutdownApp').addEventListener('click',async()=>{
-  if(!confirm('Encerrar o painel local agora?')) return;
-  try{await api('shutdown',{confirmed:true});document.body.innerHTML='<div style="padding:40px;text-align:center;font-family:sans-serif"><h2>Painel Desktop Control Nexus encerrado.</h2><p>Você pode fechar esta aba.</p></div>'}catch{}
-});
+// C4: Removed server-killing shutdown trigger so closing UI never drops local MCP port 47820.
 let _oauthPollTimer=null;
 let _lastPairInvite=null;
 
@@ -2526,10 +2539,45 @@ $('btnProceedCheckout').addEventListener('click',async()=>{
     }
   }catch(e){$('chkResult').className='note err';$('chkResult').textContent=e.message}
 });
-$('btnRollback').addEventListener('click',async()=>{
-  if(!confirm('Restaurar a versão anterior do executável local?')) return;
-  try{await api('rollback',{confirmed:true});$('whatsNewBox').textContent='Versão anterior restaurada com sucesso.'}
-  catch(e){$('whatsNewBox').textContent='Não restaurado: '+e.message}
+$('btnRollback')?.addEventListener('click',()=>{
+  $('rollbackReasonBox')?.classList.remove('hidden');
+  $('rollbackReasonInput')?.focus();
+});
+$('btnCancelRollbackReason')?.addEventListener('click',()=>{
+  $('rollbackReasonBox')?.classList.add('hidden');
+});
+$('btnConfirmRollbackReason')?.addEventListener('click',async()=>{
+  const reason=($('rollbackReasonInput')?.value||'').trim();
+  if(reason.length<10){
+    $('whatsNewBox').className='note err';
+    $('whatsNewBox').textContent='Informe o motivo da restauração com pelo menos 10 caracteres.';
+    return;
+  }
+  try{
+    const r=await api('rollback',{confirmed:true,reason});
+    $('rollbackReasonBox')?.classList.add('hidden');
+    $('rollbackReasonInput').value='';
+    const expDate=r.pin_expires_at?new Date(r.pin_expires_at*1000).toLocaleDateString('pt-BR'):'7 dias';
+    $('whatsNewBox').className='note ok';
+    $('whatsNewBox').textContent='✓ Versão anterior restaurada (recibo '+r.receipt_sha256+'). Atualização automática retomará após '+expDate+'.';
+  }catch(e){
+    $('whatsNewBox').className='note err';
+    $('whatsNewBox').textContent='Não restaurado: '+e.message;
+  }
+});
+$('btnCancelPaidPlan')?.addEventListener('click',async()=>{
+  const fb=$('cancelPlanFeedback');
+  if(!fb) return;
+  fb.classList.remove('hidden');
+  try{
+    const r=await api('plan/cancel',{reason:'user_requested_end_of_period'});
+    const dt=new Date(r.active_until_ts*1000).toLocaleDateString('pt-BR');
+    fb.className='note ok';
+    fb.textContent='✓ Renovação cancelada sem nova cobrança. Seu plano '+String(r.edition_active_until_expiry||'').toUpperCase()+' segue ativo até '+dt+' e depois volta ao Free.';
+  }catch(e){
+    fb.className='note err';
+    fb.textContent=e.message;
+  }
 });
 $('btnSendReport').addEventListener('click',async()=>{
   try{
@@ -2894,7 +2942,7 @@ def make_ui_server(
                 return self.emit(200, {'ok': True, 'version': VERSION, 'port': self.server.server_port})
             if p in (prefix + 'llms.txt', '/llms.txt'):
                 llms_file = (assets_dir / 'llms.txt') if assets_dir and (assets_dir / 'llms.txt').is_file() else (Path(__file__).parent / 'llms.txt')
-                txt = llms_file.read_text(encoding='utf-8') if llms_file.is_file() else f'# Desktop Control Nexus v{VERSION} (38 Native Windows MCP Tools)\n'
+                txt = llms_file.read_text(encoding='utf-8') if llms_file.is_file() else f'# Desktop Control Nexus v{VERSION} (39 Native Windows MCP Tools)\n'
                 raw = txt.encode('utf-8')
                 self.send_response(200)
                 self.send_header('Content-Type', 'text/plain; charset=utf-8')
@@ -3061,10 +3109,7 @@ def make_ui_server(
                     _th.Timer(0.4, lambda: os._exit(0)).start()
                     return
                 if p == prefix + 'api/shutdown':
-                    self.emit(200, {'ok': True})
-                    import threading as _th
-                    _th.Timer(0.25, lambda: self.server.shutdown()).start()
-                    return
+                    return self.emit(403, {'error': 'Encerramento do servidor local desativado para proteger suas conexões MCP. Basta fechar a aba do navegador.'})
                 if p == prefix + 'api/toggle-auto':
                     upd = AutoUpdater(app_dir, VERSION)
                     return self.emit(200, upd.set_enabled(bool(d.get('enabled', True))))
@@ -3080,8 +3125,24 @@ def make_ui_server(
                     )
                     return self.emit(200, {'ok': True, 'created': created})
                 if p == prefix + 'api/rollback':
+                    upd = AutoUpdater(app_dir, VERSION)
+                    rec = upd.record_rollback_with_reason(str(d.get('reason', '')))
                     rollback_fn(app_dir / 'DesktopControlNexus.exe', confirmed=True)
-                    return self.emit(200, {'ok': True})
+                    return self.emit(200, {'ok': True, **rec})
+                if p == prefix + 'api/plan/cancel':
+                    lic_path = app_dir / 'trial_license.json'
+                    if not lic_path.is_file():
+                        raise ValueError('Nenhuma assinatura paga ativa encontrada neste dispositivo (conta no plano Free permanente, zero cobrança).')
+                    rec = json.loads(lic_path.read_text(encoding='utf8'))
+                    out = cancel_commercial_license_at_period_end(rec, token, reason=str(d.get('reason', '')))
+                    lic_path.write_text(json.dumps(out['license_record'], ensure_ascii=False, indent=2), encoding='utf8')
+                    return self.emit(200, {k: v for k, v in out.items() if k != 'license_record'})
+                if p == prefix + 'api/plan/validate-addons':
+                    core = NexusRemoteCore(_active_policy())
+                    st = core.tool_status()
+                    ed = str(st.get('edition', 'local_free'))
+                    addons = d.get('addons') if isinstance(d.get('addons'), dict) else {}
+                    return self.emit(200, {'ok': True, **validate_addon_selection_for_edition(ed, addons, trial_active=bool(st.get('trial_active', False)))})
                 if p == prefix + 'api/report-issue':
                     core = NexusRemoteCore(_active_policy())
                     st = core.tool_status()
@@ -3279,6 +3340,9 @@ def make_ui_server(
                         ),
                     )
                 if p == prefix + 'api/mesh/pair':
+                    core = NexusRemoteCore(_active_policy())
+                    st = core.tool_status()
+                    lim = get_plan_operational_limits(str(st.get('edition', 'local_free')), trial_active=bool(st.get('trial_active', False)))
                     mesh = DeviceMeshStore(app_dir)
                     return self.emit(
                         200,
@@ -3288,6 +3352,7 @@ def make_ui_server(
                             device_os=str(d.get('device_os', 'Windows')),
                             lan_ip=str(d.get('lan_ip', '')),
                             transport=str(d.get('transport', 'lan_direct')),
+                            max_devices=int(lim['max_chained_pcs']),
                         ),
                     )
                 if p == prefix + 'api/mesh/revoke':

@@ -216,6 +216,7 @@ class DeviceMeshStore:
         device_os: str = 'Windows',
         lan_ip: str = '',
         transport: str = 'lan_direct',
+        max_devices: int | None = None,
         now: int | None = None,
     ) -> dict[str, Any]:
         """Verify HMAC pairing code (single-use, TTL 5 min) and add device to the chain."""
@@ -226,8 +227,11 @@ class DeviceMeshStore:
             raise DeviceMeshError('Informe um nome válido para o dispositivo (2 a 80 caracteres).')
 
         st = self.load()
-        if len(st['devices']) >= MAX_CHAINED_DEVICES:
-            raise DeviceMeshError(f'Limite de {MAX_CHAINED_DEVICES} dispositivos encadeados atingido.')
+        eff_max = MAX_CHAINED_DEVICES if max_devices is None else max(0, min(MAX_CHAINED_DEVICES, int(max_devices)))
+        if eff_max == 0:
+            raise DeviceMeshError('Encadeamento de PCs extras exige plano Pro (+1 PC), Ultra (+2 PCs) ou Empresas.')
+        if len(st['devices']) >= eff_max:
+            raise DeviceMeshError(f'Limite do seu plano ({eff_max} PC(s) encadeado(s)) atingido.')
 
         matched = None
         remaining = []

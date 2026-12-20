@@ -97,7 +97,7 @@ class NexusUITests(unittest.TestCase):
             # Verify 33 tools rendered in catalog view
             pg.locator('.topbar-nav [data-view="tools"]').click()
             pg.wait_for_timeout(100)
-            self.assertEqual(pg.locator('.tool-item').count(), 35)
+            self.assertEqual(pg.locator('.tool-item').count(), 39)
 
             # Verify Luxury Dynamic Plans view + Education access flow
             pg.locator('.topbar-nav [data-view="plans"]').click()
@@ -201,3 +201,4 @@ class NexusUITests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+

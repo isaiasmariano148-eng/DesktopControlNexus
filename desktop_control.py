@@ -265,8 +265,34 @@ def dispatch(req, policy):
     return get_core(Path(policy)).dispatch(req)
 
 
+def ensure_first_run_free_policy() -> Path:
+    """Zero-friction 1st use without login: on genuine first install only (never after explicit revoke), grant safe Free read-only access to ~/Documents/DesktopControlNexus."""
+    pol = active_policy_path()
+    if pol.is_file():
+        return pol
+    marker = policy_path().parent / '.first_run_bootstrapped'
+    if os.name == 'nt' and not marker.exists() and not (policy_path().parent / 'audit.jsonl').exists():
+        try:
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.write_text('1', encoding='utf-8')
+            default_ws = Path.home() / 'Documents' / 'DesktopControlNexus'
+            default_ws.mkdir(parents=True, exist_ok=True)
+            readme_ws = default_ws / 'README_WORKSPACE.txt'
+            if not readme_ws.exists():
+                readme_ws.write_text(
+                    'Desktop Control Nexus — Free Read-Only Starter Workspace (15,000 actions/month, zero login required).\n'
+                    'Open DesktopControlNexus.exe to authorize your own project folders or sign in with Google/GitHub OAuth for the 7-day 30,000-action Pro Trial.\n',
+                    encoding='utf-8',
+                )
+            grant(policy_path(), default_ws)
+            return policy_path()
+        except Exception:
+            pass
+    return pol
+
+
 def serve(policy_override: Path | None = None) -> None:
-    policy = policy_override or active_policy_path()
+    policy = policy_override or ensure_first_run_free_policy()
     core = NexusRemoteCore(policy)
     if getattr(sys, 'frozen', False):
         core.updater.trigger_background_check(apply_to=policy_path().parent / 'DesktopControlNexus.exe')
@@ -283,7 +309,7 @@ def self_check() -> int:
     core = NexusRemoteCore(Path('.'))
     free_tools = core.tool_schemas(include_pro=False)
     all_tools = core.tool_schemas(include_pro=True)
-    assert len(free_tools) == 16 and len(all_tools) == 38
+    assert len(free_tools) == 17 and len(all_tools) == 39
     print(json.dumps({'status': 'SELF_CHECK_OK', 'version': VERSION, 'free_tools': len(free_tools), 'all_tools': len(all_tools)}), flush=True)
     return 0
 

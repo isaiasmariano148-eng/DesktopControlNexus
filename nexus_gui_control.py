@@ -1,4 +1,4 @@
-"""Desktop Control Nexus v1.4.0 — Zero-Dependency Native Windows GUI Remote Control.
+﻿"""Desktop Control Nexus v1.4.0 â€” Zero-Dependency Native Windows GUI Remote Control.
 
 Provides real screen capture (pure-Python PNG via Win32 BitBlt/GetDIBits + zlib),
 mouse movement/click/scroll, Unicode keyboard typing & hotkeys (Win32 SendInput),
@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import ctypes
 import hashlib
+import json
 import os
 import struct
 import time
@@ -842,7 +843,7 @@ def ui_turbo(
     return {'ok': True, 'action': act, 'window': native.get('window', ''), 'element': {'name': nr.get('element_name'), 'center': ctr}, 'click': click_res, 'typed': type_res, 'method': 'Win32Fallback'}
 
 
-# --- Native Win32 Unicode Clipboard & System Telemetry (v1.5.12 — TeamViewer / Desktop Commander Parity) ---
+# --- Native Win32 Unicode Clipboard & System Telemetry (v1.5.12 â€” TeamViewer / Desktop Commander Parity) ---
 MAX_CLIPBOARD_CHARS = 65_536
 
 
@@ -984,3 +985,172 @@ def system_telemetry() -> dict[str, Any]:
                 pass
     info['disks'] = disks
     return info
+
+
+
+def read_screen_text(
+    *,
+    window_title: str = '',
+    region: dict[str, int] | None = None,
+    image_path: str = '',
+    max_lines: int = 120,
+) -> dict[str, Any]:
+    """Native Windows Screen & Image Text Reader (WinRT Windows.Media.Ocr + UIA Live Text Tree + Locked-Session Fallback).
+    - Live interactive desktop: captures screen/region via GDI + runs Windows.Media.Ocr + UIA clickable controls.
+    - Explicit image_path: runs Windows.Media.Ocr on any local PNG/JPG/BMP even in headless/locked sessions.
+    - Locked/non-interactive desktop: falls back gracefully to UIA + open window titles instead of crashing.
+    """
+    _require_windows()
+    import subprocess, tempfile
+    t0 = time.perf_counter()
+    lim = max(5, min(400, int(max_lines or 120)))
+    if window_title and str(window_title).strip() and not image_path:
+        try:
+            focus_window(title_contains=str(window_title).strip()[:120])
+            time.sleep(0.06)
+        except Exception:
+            pass
+
+    tmp_png: Path | None = None
+    cleanup_tmp = False
+    frame_sha = ''
+    sw, sh = screen_size()
+    ocr_engine_used = 'winrt_ocr'
+    desktop_locked_fallback = False
+
+    if image_path and str(image_path).strip():
+        cand = Path(str(image_path).strip()).resolve()
+        if not cand.is_file():
+            raise GuiDenied(f'image_path not found: {cand}')
+        tmp_png = cand
+        frame_sha = hashlib.sha256(cand.read_bytes()).hexdigest()[:16]
+    else:
+        with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as tf:
+            tmp_png = Path(tf.name)
+            cleanup_tmp = True
+        reg_dict = region if (isinstance(region, dict) and all(k in region for k in ('x', 'y', 'width', 'height'))) else None
+        try:
+            cap = capture_screen(dest_path=tmp_png, region=reg_dict, include_base64=False)
+            frame_sha = str(cap.get('sha256') or '')[:16]
+            sw = int(cap.get('screen_width') or sw)
+            sh = int(cap.get('screen_height') or sh)
+        except GuiDenied:
+            desktop_locked_fallback = True
+            ocr_engine_used = 'uia_and_windows_fallback'
+            if cleanup_tmp and tmp_png:
+                tmp_png.unlink(missing_ok=True)
+                tmp_png = None
+
+    lines_out: list[dict[str, Any]] = []
+    full_text = ''
+
+    if tmp_png is not None and tmp_png.is_file():
+        ps_ocr = f"""
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {{ $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' }})[0]
+function Await($WinRtTask, $ResultType) {{
+  $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
+  $netTask = $asTask.Invoke($null, @($WinRtTask))
+  $netTask.Wait(-1) | Out-Null
+  return $netTask.Result
+}}
+[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime] | Out-Null
+[Windows.Storage.Streams.IRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime] | Out-Null
+[Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics.Imaging,ContentType=WindowsRuntime] | Out-Null
+[Windows.Graphics.Imaging.SoftwareBitmap,Windows.Graphics.Imaging,ContentType=WindowsRuntime] | Out-Null
+[Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime] | Out-Null
+[Windows.Media.Ocr.OcrResult,Windows.Foundation,ContentType=WindowsRuntime] | Out-Null
+[Windows.Media.Ocr.OcrLine,Windows.Foundation,ContentType=WindowsRuntime] | Out-Null
+[Windows.Media.Ocr.OcrWord,Windows.Foundation,ContentType=WindowsRuntime] | Out-Null
+[Windows.Globalization.Language,Windows.Globalization,ContentType=WindowsRuntime] | Out-Null
+$file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync('{str(tmp_png).replace("'", "''")}')) ([Windows.Storage.StorageFile])
+$stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+$decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+$bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+$engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+if (-not $engine) {{ $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage((New-Object Windows.Globalization.Language('en-US'))) }}
+$res = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+$items = @()
+foreach ($ln in $res.Lines) {{
+  if ($items.Count -ge {lim}) {{ break }}
+  $words = @($ln.Words)
+  if ($words.Count -eq 0) {{ continue }}
+  $w0 = $words[0].BoundingRect
+  $wN = $words[-1].BoundingRect
+  $x = [int]$w0.X; $y = [int]$w0.Y
+  $w = [int]([Math]::Max(1, ($wN.X + $wN.Width) - $w0.X))
+  $h = [int]([Math]::Max(1, $w0.Height))
+  $items += @{{ text = $ln.Text; x = $x; y = $y; width = $w; height = $h }}
+}}
+$stream.Dispose()
+@{{ text = $res.Text; lines = $items }} | ConvertTo-Json -Compress -Depth 4
+"""
+        try:
+            proc = subprocess.run(
+                ['powershell.exe', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', base64.b64encode(ps_ocr.encode('utf-16-le')).decode('ascii')],
+                capture_output=True,
+                text=True,
+                encoding='utf-8',
+                errors='replace',
+                timeout=12,
+                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000),
+            )
+            if proc.returncode == 0 and proc.stdout.strip().startswith('{'):
+                parsed = json.loads(proc.stdout.strip())
+                full_text = str(parsed.get('text') or '').strip()
+                raw_lines = parsed.get('lines') or []
+                if isinstance(raw_lines, dict):
+                    raw_lines = [raw_lines]
+                lines_out = raw_lines[:lim]
+            else:
+                ocr_engine_used = 'uia_fallback'
+        except Exception:
+            ocr_engine_used = 'uia_fallback'
+        finally:
+            if cleanup_tmp and tmp_png:
+                tmp_png.unlink(missing_ok=True)
+
+    ui_elems: list[dict[str, Any]] = []
+    if not image_path:
+        try:
+            uia = ui_turbo(action='inspect', window_title=window_title, max_elements=min(40, lim))
+            for el in (uia.get('elements') or []):
+                nm = str(el.get('name') or '').strip()
+                if nm:
+                    ui_elems.append({
+                        'name': nm[:120],
+                        'type': el.get('control_type', ''),
+                        'center_x': el.get('center_x'),
+                        'center_y': el.get('center_y'),
+                    })
+        except Exception:
+            pass
+        if not full_text:
+            parts = [e['name'] for e in ui_elems]
+            if not parts:
+                try:
+                    wins = list_windows(filter_title=window_title, limit=25)
+                    parts = [str(w.get('title') or '') for w in (wins.get('windows') or []) if w.get('title')]
+                except Exception:
+                    pass
+            full_text = '\n'.join(parts) or ('[Desktop bloqueado ou em segundo plano; desbloqueie a tela ou informe image_path para OCR]' if desktop_locked_fallback else '')
+
+    return {
+        'ok': True,
+        'engine': ocr_engine_used,
+        'desktop_non_interactive_fallback': desktop_locked_fallback,
+        'screen_width': sw,
+        'screen_height': sh,
+        'frame_sha256': frame_sha,
+        'text': full_text[:12000],
+        'lines_count': len(lines_out),
+        'lines': lines_out,
+        'ui_controls_count': len(ui_elems),
+        'ui_controls': ui_elems[:30],
+        'duration_ms': round((time.perf_counter() - t0) * 1000, 1),
+    }
+
+
+

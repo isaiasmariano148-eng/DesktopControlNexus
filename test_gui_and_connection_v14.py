@@ -26,10 +26,10 @@ class TestDesktopControlV14(unittest.TestCase):
         self.assertEqual(VERSION, '1.5.13')
         grant_owner_policy(self.policy, [self.root], rolling_daily_hours=0)
         core = NexusRemoteCore(self.policy)
-        self.assertEqual(len(core.tool_schemas(include_pro=False)), 16)
-        self.assertEqual(len(core.tool_schemas(include_pro=True)), 38)
+        self.assertEqual(len(core.tool_schemas(include_pro=False)), 17)
+        self.assertEqual(len(core.tool_schemas(include_pro=True)), 39)
         resp = core.dispatch({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list', 'params': {}})
-        self.assertEqual(len(resp['result']['tools']), 38)
+        self.assertEqual(len(resp['result']['tools']), 39)
 
     def test_owner_persistent_connection_never_expires_but_respects_revoke(self) -> None:
         now = int(time.time())
