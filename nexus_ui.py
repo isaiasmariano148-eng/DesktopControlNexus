@@ -749,6 +749,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
               <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
                 <strong>📺 Controle Visual Ao Vivo (Estilo TeamViewer / RustDesk Web)</strong>
                 <div class="row" style="gap:6px;flex-wrap:wrap">
+                  <select id="liveRemoteWin" class="sel" aria-label="O que transmitir" title="Tela inteira ou só uma janela (a janela é recortada da tela; se outra janela passar na frente, ela aparece)"><option value="0">🖥 Tela inteira</option></select>
+                  <button id="btnLiveWinRefresh" class="btn" type="button" title="Atualizar lista de janelas">↻</button>
                   <select id="liveRemoteFps" class="sel" aria-label="Taxa de atualização">
                     <option value="1000">1 FPS (Econômico)</option>
                     <option value="500" selected>2 FPS (Fluido)</option>
@@ -756,6 +758,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
                   </select>
                   <button id="btnStartLiveStream" class="btn primary" type="button">▶ Iniciar Tela</button>
                   <button id="btnStopLiveStream" class="btn danger" type="button">🛑 Parar Controle</button>
+                  <button id="btnLiveShot" class="btn" type="button" title="Salvar a imagem atual como PNG">📸 Salvar print</button>
+                  <button id="btnLiveRec" class="btn" type="button" title="Gravar a transmissão em vídeo (WebM)">⏺ Gravar</button>
+                  <button id="btnLiveClear" class="btn" type="button" title="Apagar a imagem exibida">🧹 Limpar</button>
+                  <button id="btnLiveClose" class="btn" type="button" title="Fechar o painel">✕ Fechar</button>
                 </div>
               </div>
               <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
@@ -2252,21 +2258,52 @@ on('btnDiscoverLan','click',async()=>{
 // --- Interactive Live Remote Viewer (TeamViewer / RustDesk Web Style) ---
 let _liveStreamTimer=null;
 let _liveRealW=1920, _liveRealH=1080, _liveBusy=false;
+let _liveRec=null, _liveRecChunks=[], _liveRecCanvas=null, _liveRegion=null;
+async function refreshLiveWindows(){
+  const sel=$('liveRemoteWin'); if(!sel) return;
+  const cur=sel.value;
+  try{
+    const r=await fetch('./api/remote-view/windows',{cache:'no-store',headers:{'X-Nexus-Session':TOKEN}});
+    const d=await r.json();
+    sel.innerHTML='<option value="0">🖥 Tela inteira</option>'+((d&&d.windows)||[]).map(w=>'<option value="'+w.hwnd+'">🪟 '+String(w.title).replace(/[<>&"]/g,'')+'</option>').join('');
+    if([...sel.options].some(o=>o.value===cur)) sel.value=cur;
+  }catch(e){}
+}
+function setLiveButtons(running){
+  const s=$('btnStartLiveStream'), p=$('btnStopLiveStream');
+  if(s){s.textContent=running?'✅ Tela iniciada':'▶ Iniciar Tela';s.style.opacity=running?'.65':'1';}
+  if(p){p.textContent=running?'🛑 Parar Controle':'⏸ Controle parado';p.style.opacity=running?'1':'.5';}
+}
+function liveDownload(href,name){const a=document.createElement('a');a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove();}
+function liveStamp(){return new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);}
+function stopLiveRecording(){
+  if(_liveRec && _liveRec.state!=='inactive'){_liveRec.stop();}
+}
 function stopLiveRemoteStream(msg){
   if(_liveStreamTimer){clearInterval(_liveStreamTimer);_liveStreamTimer=null;}
   if($('chkLiveMouseControl')) $('chkLiveMouseControl').checked=false;
   if($('liveRemoteStatus') && msg) $('liveRemoteStatus').textContent=msg;
+  stopLiveRecording();
+  setLiveButtons(false);
+}
+function liveFeedRecorder(im){
+  if(!_liveRec || _liveRec.state==='inactive' || !im.naturalWidth) return;
+  if(!_liveRecCanvas){_liveRecCanvas=document.createElement('canvas');}
+  if(_liveRecCanvas.width!==im.naturalWidth){_liveRecCanvas.width=im.naturalWidth;_liveRecCanvas.height=im.naturalHeight;}
+  _liveRecCanvas.getContext('2d').drawImage(im,0,0);
 }
 async function pullLiveRemoteFrame(){
   if(_liveBusy) return;
   _liveBusy=true;
   try{
-    const r=await fetch('./api/remote-view/frame',{cache:'no-store',headers:{'X-Nexus-Session':TOKEN}});
+    const hw=Number($('liveRemoteWin')?.value||0);
+    const r=await fetch('./api/remote-view/frame'+(hw?('?hwnd='+hw):''),{cache:'no-store',headers:{'X-Nexus-Session':TOKEN}});
     const d=await r.json();
     if(d && d.ok && d.png_base64){
+      _liveRegion=d.region||null;
       _liveRealW=d.width||1920; _liveRealH=d.height||1080;
       const im=$('liveRemoteImg');
-      if(im){im.src='data:image/png;base64,'+d.png_base64;im.style.display='block';}
+      if(im){im.onload=()=>liveFeedRecorder(im);im.src='data:image/png;base64,'+d.png_base64;im.style.display='block';}
       if($('liveRemoteStatus')) $('liveRemoteStatus').textContent='● Ao vivo ('+_liveRealW+'×'+_liveRealH+') · '+new Date().toLocaleTimeString();
     }else{
       stopLiveRemoteStream('⚠ Não foi possível transmitir a tela: '+((d&&d.error)||('resposta HTTP '+r.status)));
@@ -2284,16 +2321,54 @@ $('btnToggleLiveRemote')?.addEventListener('click',()=>{
 $('btnStartLiveStream')?.addEventListener('click',()=>{
   stopLiveRemoteStream('⏳ Conectando à tela…');
   const ms=Math.max(250, Number($('liveRemoteFps')?.value||500));
+  setLiveButtons(true);
   pullLiveRemoteFrame();
   _liveStreamTimer=setInterval(pullLiveRemoteFrame, ms);
 });
 $('btnStopLiveStream')?.addEventListener('click',()=>stopLiveRemoteStream('🛑 Controle visual parado com segurança.'));
+$('btnLiveWinRefresh')?.addEventListener('click',refreshLiveWindows);
+$('btnToggleLiveRemote')?.addEventListener('click',refreshLiveWindows);
+function clearLiveImage(){const im=$('liveRemoteImg');if(im){im.removeAttribute('src');im.onload=null;}}
+$('btnLiveClear')?.addEventListener('click',()=>{clearLiveImage();if($('liveRemoteStatus'))$('liveRemoteStatus').textContent='🧹 Imagem apagada.';});
+$('btnLiveClose')?.addEventListener('click',()=>{stopLiveRemoteStream('Controle visual fechado.');clearLiveImage();$('liveRemoteViewerBox')?.classList.add('hidden');});
+$('btnLiveShot')?.addEventListener('click',()=>{
+  const im=$('liveRemoteImg');
+  if(!im || !im.src || !im.naturalWidth){if($('liveRemoteStatus'))$('liveRemoteStatus').textContent='Nada para salvar: inicie a tela primeiro.';return;}
+  liveDownload(im.src,'nexus-tela-'+liveStamp()+'.png');
+  if($('liveRemoteStatus'))$('liveRemoteStatus').textContent='📸 Print salvo (pasta de downloads do navegador; escolha o disco D: nas configurações de download do navegador).';
+});
+$('btnLiveRec')?.addEventListener('click',()=>{
+  const st=$('liveRemoteStatus'), btn=$('btnLiveRec');
+  if(_liveRec && _liveRec.state!=='inactive'){stopLiveRecording();return;}
+  const im=$('liveRemoteImg');
+  if(!_liveStreamTimer || !im || !im.naturalWidth){if(st)st.textContent='Inicie a tela antes de gravar.';return;}
+  if(typeof MediaRecorder==='undefined'){if(st)st.textContent='Este navegador não suporta gravação.';return;}
+  _liveRecCanvas=document.createElement('canvas');_liveRecCanvas.width=im.naturalWidth;_liveRecCanvas.height=im.naturalHeight;
+  liveFeedRecorder(im);
+  const stream=_liveRecCanvas.captureStream(8);
+  _liveRecChunks=[];
+  try{_liveRec=new MediaRecorder(stream,{mimeType:'video/webm'});}catch(e){_liveRec=new MediaRecorder(stream);}
+  _liveRec.ondataavailable=ev=>{if(ev.data&&ev.data.size)_liveRecChunks.push(ev.data);};
+  _liveRec.onstop=()=>{
+    const blob=new Blob(_liveRecChunks,{type:'video/webm'});
+    const url=URL.createObjectURL(blob);
+    liveDownload(url,'nexus-gravacao-'+liveStamp()+'.webm');
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+    if(btn)btn.textContent='⏺ Gravar';
+    if(st)st.textContent='🎬 Gravação salva ('+Math.round(blob.size/1024)+' KB).';
+    _liveRec=null;
+  };
+  _liveRec.start(1000);
+  if(btn)btn.textContent='⏹ Parar gravação';
+  if(st)st.textContent='⏺ Gravando…';
+});
 $('liveRemoteImg')?.addEventListener('click',async(ev)=>{
   if(!$('chkLiveMouseControl')?.checked) return;
   const im=ev.currentTarget;
   if(!im.clientWidth || !im.clientHeight) return;
-  const rx=Math.round((ev.offsetX/im.clientWidth)*_liveRealW);
-  const ry=Math.round((ev.offsetY/im.clientHeight)*_liveRealH);
+  const rg=_liveRegion||{x:0,y:0,width:_liveRealW,height:_liveRealH};
+  const rx=Math.round(rg.x+(ev.offsetX/im.clientWidth)*rg.width);
+  const ry=Math.round(rg.y+(ev.offsetY/im.clientHeight)*rg.height);
   try{
     await api('remote-view/input',{kind:'click',x:rx,y:ry,button:'left'});
     setTimeout(pullLiveRemoteFrame,120);
@@ -2922,7 +2997,7 @@ def make_ui_server(
             self.send_header('Referrer-Policy', 'no-referrer')
             self.send_header(
                 'Content-Security-Policy',
-                f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+                f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
             )
             self.end_headers()
             self.wfile.write(body)
@@ -2974,11 +3049,48 @@ def make_ui_server(
                 )
             if p == prefix + 'api/mesh/overview' and self.auth_ok():
                 return self.emit(200, DeviceMeshStore(policy_getter().parent).overview())
+            if p == prefix + 'api/remote-view/windows' and self.auth_ok():
+                try:
+                    import ctypes as _ct
+                    from ctypes import wintypes as _wt
+                    _u = _ct.windll.user32
+                    _out = []
+                    _cb_t = _ct.WINFUNCTYPE(_wt.BOOL, _wt.HWND, _wt.LPARAM)
+                    def _cb(h, _l):
+                        if _u.IsWindowVisible(h) and not _u.IsIconic(h):
+                            n = _u.GetWindowTextLengthW(h)
+                            if n > 0:
+                                b = _ct.create_unicode_buffer(n + 1)
+                                _u.GetWindowTextW(h, b, n + 1)
+                                _out.append({'hwnd': int(h), 'title': b.value[:90]})
+                        return True
+                    _u.EnumWindows(_cb_t(_cb), 0)
+                    return self.emit(200, {'ok': True, 'windows': _out[:60]})
+                except Exception as _e:
+                    return self.emit(200, {'ok': False, 'error': str(_e)})
             if p == prefix + 'api/remote-view/frame' and self.auth_ok():
                 import tempfile as _rv_tf
+                import time as _rv_time
                 from nexus_gui_control import capture_screen as _rv_cap
                 try:
-                    snap = _rv_cap(None, include_base64=True, max_width=1280, inline_limit=8_000_000)
+                    import urllib.parse as _rv_up
+                    _rv_q = _rv_up.parse_qs(_rv_up.urlparse(self.path).query)
+                    _rv_hwnd = int((_rv_q.get('hwnd') or ['0'])[0] or 0)
+                    _rv_region = None
+                    if _rv_hwnd:
+                        import ctypes as _ct
+                        from ctypes import wintypes as _wt
+                        _r = _wt.RECT()
+                        if not _ct.windll.user32.IsWindow(_rv_hwnd) or not _ct.windll.user32.GetWindowRect(_rv_hwnd, _ct.byref(_r)):
+                            return self.emit(200, {'ok': False, 'error': 'A janela escolhida não existe mais. Escolha "Tela inteira" ou outra janela.'})
+                        _sw = _ct.windll.user32.GetSystemMetrics(0)
+                        _sh = _ct.windll.user32.GetSystemMetrics(1)
+                        _x0, _y0 = max(0, _r.left), max(0, _r.top)
+                        _x1, _y1 = min(_sw, _r.right), min(_sh, _r.bottom)
+                        if _x1 - _x0 < 8 or _y1 - _y0 < 8:
+                            return self.emit(200, {'ok': False, 'error': 'A janela escolhida está minimizada ou fora da tela.'})
+                        _rv_region = {'x': _x0, 'y': _y0, 'width': _x1 - _x0, 'height': _y1 - _y0}
+                    snap = _rv_cap(None, region=_rv_region, include_base64=True, max_width=1280, inline_limit=8_000_000)
                     b64 = snap.get('base64_png', '')
                     if not b64:
                         return self.emit(200, {'ok': False, 'error': 'Captura sem imagem: ' + str(snap.get('base64_omitted', 'motivo desconhecido'))})
@@ -2989,7 +3101,8 @@ def make_ui_server(
                         'frame_width': snap.get('width', 0),
                         'frame_height': snap.get('height', 0),
                         'png_base64': b64,
-                        'ts': int(time.time() * 1000),
+                        'region': _rv_region,
+                        'ts': int(_rv_time.time() * 1000),
                     })
                 except Exception as _rv_exc:
                     return self.emit(200, {'ok': False, 'error': f'Falha ao capturar a tela: {_rv_exc}'})
@@ -3049,7 +3162,27 @@ def make_ui_server(
                     html_ok = f'<html><body style="font-family:sans-serif;background:#0f1115;color:#f8fafc;padding:40px;text-align:center"><h2>✅ Login Real Confirmado!</h2><p>Conta verificada: <strong>{user["handle"]}</strong> ({user["provider"].upper()}).</p><p>Volte para a aba do Desktop Control Nexus — ela atualizará automaticamente.</p></body></html>'
                     return self.emit(200, html_ok.encode('utf8'), 'text/html; charset=utf-8')
                 except Exception as exc:
-                    html_fail = f'<html><body style="font-family:sans-serif;background:#0f1115;color:#fca5a5;padding:40px;text-align:center"><h2>Falha na verificação OAuth</h2><p>{exc}</p></body></html>'
+                    html_fail = f'<html><body style="font-family:sans-serif;background:#0f1115;color:#fca5a5;padding:40px;text-align:center"><h2>Falha na verificação OAuth</h2><p>{exc}</p>
+<script id="nexus-silent-autoreload">
+(function(){
+  if (window.__nxsAutoReloadInit) return;
+  window.__nxsAutoReloadInit = true;
+  let baseLen = null;
+  async function check(){
+    if (document.hidden) return;
+    try {
+      const r = await fetch('/', { cache: 'no-store' });
+      if (!r.ok) return;
+      const t = await r.text();
+      if (baseLen === null) { baseLen = t.length; return; }
+      if (t.length !== baseLen) { window.location.reload(); }
+    } catch (_) {}
+  }
+  setTimeout(check, 5000);
+  setInterval(check, 30000);
+})();
+</script>
+</body></html>'
                     return self.emit(400, html_fail.encode('utf8'), 'text/html; charset=utf-8')
             return self.emit(404, {'error': 'Not found'})
 

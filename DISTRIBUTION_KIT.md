@@ -1,6 +1,6 @@
 # Kit de Distribuição Ampla — Desktop Control Nexus v1.5.4
 
-**Produto:** Desktop Control Nexus (`v1.5.4` · **35 ferramentas MCP**)  
+**Produto:** Desktop Control Nexus (`v1.5.4` · **39 ferramentas MCP**)  
 **Marca:** Nexus IA by BeFree · **Desenvolvedor:** Isaías Mariano  
 **Repositório oficial:** https://github.com/isaiasmariano148-eng/DesktopControlNexus  
 **Registro Oficial MCP:** `io.github.isaiasmariano148-eng/desktop-control-nexus`  
@@ -26,5 +26,5 @@
 
 ### Linha Pronta para PR (`awesome-mcp-servers`)
 ```markdown
-- [Desktop Control Nexus](https://github.com/isaiasmariano148-eng/DesktopControlNexus) 🪟 - Zero-telemetry native Windows MCP server (35 tools): GUI automation, remote desktop (HTTPS + OAuth 2.1), SHA-256 surgical edits, UTF-8 PowerShell & winget app management.
+- [Desktop Control Nexus](https://github.com/isaiasmariano148-eng/DesktopControlNexus) 🪟 - Zero-telemetry native Windows MCP server (39 tools): GUI automation, remote desktop (HTTPS + OAuth 2.1), SHA-256 surgical edits, UTF-8 PowerShell & winget app management.
 ```
