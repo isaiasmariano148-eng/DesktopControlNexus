@@ -66,7 +66,7 @@ server = {
     '$schema': 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json',
     'name': name,
     'title': 'Desktop Control Nexus',
-    'description': 'Zero-telemetry Windows MCP: surgical SHA-256 edits, guarded processes & verified auto-updates.',
+    'description': 'Zero-telemetry Windows MCP (39 tools): Screen OCR, UIA, Live Remote, Form Booster & SHA-256 edits.',
     'version': version,
     'repository': {'url': url, 'source': 'github'},
     'packages': [
