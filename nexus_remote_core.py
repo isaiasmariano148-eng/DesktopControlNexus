@@ -592,7 +592,54 @@ def _annotate_mcp_tools(tools: list) -> list:
         ann.setdefault('idempotentHint', bool(ro))
         ann.setdefault('openWorldHint', any(m in name for m in open_world_markers))
         t2 = dict(t)
+        t2.setdefault('title', ann['title'])
         t2['annotations'] = ann
+        schema = t2.get('inputSchema')
+        if isinstance(schema, dict) and isinstance(schema.get('properties'), dict):
+            param_docs = {
+                'path': 'Target file or directory path inside the allowed workspace.',
+                'source': 'Source file or directory path for move/copy operations.',
+                'destination': 'Destination file or directory path inside the allowed workspace.',
+                'paths': 'List of file paths to read or inspect.',
+                'query': 'Search query string or natural-language filter.',
+                'pattern': 'Filename glob or regular expression pattern.',
+                'depth': 'Maximum directory recursion depth.',
+                'offset': 'Starting line or item offset (0-based).',
+                'length': 'Maximum number of lines or characters to return.',
+                'limit': 'Maximum number of results to return.',
+                'max_items': 'Maximum number of structured items to extract.',
+                'sort_by': 'Field used to sort returned entries (e.g. name, size, mtime).',
+                'content': 'Text content to write or insert.',
+                'old_str': 'Exact existing text block to replace.',
+                'new_str': 'Replacement text block.',
+                'expected_sha256': 'Optional SHA-256 hash for optimistic-lock surgical edits.',
+                'command': 'Command line or PowerShell script to execute.',
+                'timeout': 'Maximum wait time in seconds.',
+                'pid': 'Target operating system process ID.',
+                'session_id': 'Identifier of an active managed process session.',
+                'filter_name': 'Optional case-insensitive process name filter.',
+                'text': 'Text payload to type, write, or copy to clipboard.',
+                'x': 'Horizontal screen coordinate in pixels.',
+                'y': 'Vertical screen coordinate in pixels.',
+                'button': 'Mouse button to click (left, right, or middle).',
+                'keys': 'Keyboard shortcut or hotkey chord (e.g. ctrl+c).',
+                'url': 'HTTP/HTTPS URL to open in the default browser.',
+                'action': 'Specific operation to perform within this tool.',
+                'name': 'Target resource, window, or package name.',
+                'title': 'Window title substring or label.',
+                'direction': 'Scroll direction (up or down).',
+                'amount': 'Scroll distance or repetition count.',
+                'region': 'Optional screen capture bounding box (x, y, width, height).',
+            }
+            props2 = {}
+            for pk, pv in schema['properties'].items():
+                if isinstance(pv, dict) and not pv.get('description'):
+                    pv = dict(pv)
+                    pv['description'] = param_docs.get(pk, f"Parameter '{pk.replace('_', ' ')}' for {t2['name']}.")
+                props2[pk] = pv
+            schema2 = dict(schema)
+            schema2['properties'] = props2
+            t2['inputSchema'] = schema2
         out.append(t2)
     return out
 
