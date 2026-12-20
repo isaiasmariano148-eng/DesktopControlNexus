@@ -1,0 +1,23 @@
+PackageIdentifier: NexusIA.DesktopControlNexus
+PackageVersion: 1.5.13
+PackageLocale: en-US
+Publisher: Nexus IA by BeFree (Isaias Mariano)
+PackageName: Desktop Control Nexus
+PackageUrl: https://github.com/isaiasmariano148-eng/DesktopControlNexus
+License: MIT
+ShortDescription: Zero-telemetry Windows MCP server (38 tools): Screen Reading, Remote Desktop Live Viewer, and Ultra-Fast Form-Fill Booster.
+Tags:
+- mcp
+- remote-desktop
+- screen-reader
+- form-filler
+- ai-agent
+Installers:
+- Architecture: x64
+  InstallerType: portable
+  InstallerUrl: https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/download/v1.5.13/DesktopControlNexus.exe
+  InstallerSha256: 31F069E610824A49D75615D277E60F6F3CC434FD88D52F0984B5C2668035A327
+  Commands:
+  - DesktopControlNexus
+ManifestType: singleton
+ManifestVersion: 1.6.0
