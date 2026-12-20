@@ -2,14 +2,14 @@
   <img src="docs/media/cover.png" width="760" alt="Desktop Control Nexus — Zero-Telemetry Windows MCP Server">
 </p>
 
-<h1 align="center">Desktop Control Nexus — Zero-Telemetry Windows MCP Server (38 Tools: Screen Reading, Remote Desktop &amp; Ultra-Fast Form-Fill Booster)</h1>
+<h1 align="center">Desktop Control Nexus — Zero-Telemetry Windows MCP Server (39 Tools: Screen Reading, Remote Desktop &amp; Ultra-Fast Form-Fill Booster)</h1>
 
 <p align="center">
   <strong>English</strong> | <a href="README.pt-BR.md">Português (BR)</a>
 </p>
 
 <p align="center">
-  Native Windows <strong>Desktop Commander &amp; TeamViewer Web alternative</strong> · <strong>v1.5.13</strong> · <strong>38 MCP Tools</strong> (Screen Reading, Live Remote Viewer, <strong>Ultra-Fast Semantic Form-Fill Booster</strong>, Clipboard, Mouse/Keyboard, Win32 UIA, <code>winget</code> Apps, SHA-256 File Edits &amp; UTF-8 PowerShell) · <strong>Remote Desktop MCP (HTTPS + OAuth 2.1)</strong> · <strong>Zero Telemetry</strong> · Works with <strong>Claude Desktop, ChatGPT, VS Code, Cursor, Windsurf, Antigravity &amp; Codex</strong> · AI Discovery Index: <a href="llms.txt"><code>llms.txt</code></a>
+  Native Windows <strong>Desktop Commander &amp; TeamViewer Web alternative</strong> · <strong>v1.5.13</strong> · <strong>39 MCP Tools</strong> (Screen Reading, Live Remote Viewer, <strong>Ultra-Fast Semantic Form-Fill Booster</strong>, Clipboard, Mouse/Keyboard, Win32 UIA, <code>winget</code> Apps, SHA-256 File Edits &amp; UTF-8 PowerShell) · <strong>Remote Desktop MCP (HTTPS + OAuth 2.1)</strong> · <strong>Zero Telemetry</strong> · Works with <strong>Claude Desktop, ChatGPT, VS Code, Cursor, Windsurf, Antigravity &amp; Codex</strong> · AI Discovery Index: <a href="llms.txt"><code>llms.txt</code></a>
 </p>
 
 <p align="center">
@@ -17,7 +17,8 @@
   <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest"><img src="https://img.shields.io/badge/Download-Windows_.exe_%2F_.mcpb-0f766e?style=for-the-badge" alt="Download Windows"></a>
   <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.isaiasmariano148-eng/desktop-control-nexus"><img src="https://img.shields.io/badge/MCP_Registry-Official-111827?style=for-the-badge" alt="Official MCP Registry"></a>
   <a href="https://desktop-control-nexus-mcp.queziaanglo.workers.dev"><img src="https://img.shields.io/badge/Remote_MCP-HTTPS_%2B_OAuth_2.1-2563eb?style=for-the-badge" alt="Remote MCP Bridge"></a>
-  <img src="https://img.shields.io/badge/Tools-35_Native_Windows-059669?style=for-the-badge" alt="35 MCP Tools">
+  <img src="https://img.shields.io/badge/Tools-39_Native_Windows-059669?style=for-the-badge" alt="39 MCP Tools">
+  <a href="https://glama.ai/mcp/servers/isaiasmariano148-eng/DesktopControlNexus"><img src="https://glama.ai/mcp/servers/isaiasmariano148-eng/DesktopControlNexus/badges/score.svg" alt="Glama MCP Score" height="28"></a>
 </p>
 
 <p align="center">
@@ -34,7 +35,7 @@
 
 This repository contains the complete **Model Context Protocol (MCP) stdio server implementation** in Python (zero external build step required to inspect or run from source):
 
-- **Core MCP JSON-RPC 2.0 Server & 35 Tool Handlers:** [`nexus_remote_core.py`](nexus_remote_core.py) (`--mcp` stdio entrypoint)
+- **Core MCP JSON-RPC 2.0 Server & 39 Tool Handlers:** [`nexus_remote_core.py`](nexus_remote_core.py) (`--mcp` stdio entrypoint)
 - **Guided Remote Form-Fill Booster (Playwright DOM + Human CAPTCHA/Checkout Gates):** [`nexus_form_booster.py`](nexus_form_booster.py)
 - **Entitlements & Policy Guard:** [`nexus_entitlement.py`](nexus_entitlement.py) · [`nexus_session_guard.py`](nexus_session_guard.py)
 - **Local Control Panel UI & Auto-Updater:** [`nexus_ui.py`](nexus_ui.py) · [`nexus_updater.py`](nexus_updater.py)
@@ -108,7 +109,7 @@ npx -y desktop-control-nexus
 
 ---
 
-## Complete 38-Tool Catalog &amp; Feature Breakdown by Plan
+## Complete 39-Tool Catalog &amp; Feature Breakdown by Plan
 
 ### 16 Free-Tier &amp; 7-Day Trial Tools (Read, Search, System Telemetry &amp; Form-Fill Booster Trial)
 `nexus_status`, `nexus_workspace`, `nexus_list_directory`, `nexus_read_file`, `nexus_read_text`, `nexus_read_multiple_files`, `nexus_file_info`, `nexus_search_files`, `nexus_search_content`, `nexus_inspect_document` (PDF/DOCX/XLSX), `nexus_get_config`, `nexus_usage_stats`, `nexus_list_processes`, `nexus_report_issue`, `nexus_system_telemetry` (live RAM/CPU/Disk/Screen health), plus **`nexus_form_booster`** *(unlocked in 7-Day Free Trial Preview for all users; paid Booster add-on on Pro/Ultra/Business after trial)*.
@@ -132,7 +133,7 @@ npx -y desktop-control-nexus
 - **Auto-Offline Protection:** Configurable idle auto-offline (`30 min / 8h / 12h`) + simple Google / GitHub / Email login.
 
 ## Plans & Global Education (Auto-Currency: USD / EUR / BRL)
-- **Personal:** **Free** ($0 permanent, 15k ops/mo + automatic 7-day Pro with 30k ops on sign-up) · **Essential** ($2.90/mo · 60k ops) · **Pro** ($4.90/mo · 100k ops · all 35 tools) · **Ultra** ($9.90/mo · 350k ops · 12 parallel sessions).
+- **Personal:** **Free** ($0 permanent, 15k ops/mo + automatic 7-day Pro with 30k ops on sign-up) · **Essential** ($2.90/mo · 60k ops) · **Pro** ($4.90/mo · 100k ops · all 39 tools) · **Ultra** ($9.90/mo · 350k ops · 12 parallel sessions).
 - **Business & Institutions:** **Business Free** ($0 permanent for verified corporate domains · 30k ops · 20 tools) · **Business Prime** ($16.90/seat/mo · 500k ops) · **Business Platinum** ($22.90/seat/mo · 750k ops) · **Business Black** ($32.90/seat/mo · 1.2M ops · unlimited seats).
 - **Nexus Education (BR, US, ES, FR):** Verified institutional domains (`.edu`, `.edu.br`, `uf*.br`, `if*.edu.br`, `ac-*.fr`, `educa.madrid.org`, etc.) unlock **Free Pro** for students/teachers, **Free Business Prime** for Federal Universities, and **50% OFF** for public school teachers.
 
