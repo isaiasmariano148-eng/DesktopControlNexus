@@ -2933,6 +2933,26 @@ refresh().then(()=>{
   }
 });
 </script>
+
+<script id="nexus-silent-autoreload">
+(function(){
+  if (window.__nxsAutoReloadInit) return;
+  window.__nxsAutoReloadInit = true;
+  let baseLen = null;
+  async function check(){
+    if (document.hidden) return;
+    try {
+      const r = await fetch('/', { cache: 'no-store' });
+      if (!r.ok) return;
+      const t = await r.text();
+      if (baseLen === null) { baseLen = t.length; return; }
+      if (t.length !== baseLen) { window.location.reload(); }
+    } catch (_) {}
+  }
+  setTimeout(check, 5000);
+  setInterval(check, 30000);
+})();
+</script>
 </body>
 </html>
 """
@@ -3162,27 +3182,7 @@ def make_ui_server(
                     html_ok = f'<html><body style="font-family:sans-serif;background:#0f1115;color:#f8fafc;padding:40px;text-align:center"><h2>✅ Login Real Confirmado!</h2><p>Conta verificada: <strong>{user["handle"]}</strong> ({user["provider"].upper()}).</p><p>Volte para a aba do Desktop Control Nexus — ela atualizará automaticamente.</p></body></html>'
                     return self.emit(200, html_ok.encode('utf8'), 'text/html; charset=utf-8')
                 except Exception as exc:
-                    html_fail = f'<html><body style="font-family:sans-serif;background:#0f1115;color:#fca5a5;padding:40px;text-align:center"><h2>Falha na verificação OAuth</h2><p>{exc}</p>
-<script id="nexus-silent-autoreload">
-(function(){
-  if (window.__nxsAutoReloadInit) return;
-  window.__nxsAutoReloadInit = true;
-  let baseLen = null;
-  async function check(){
-    if (document.hidden) return;
-    try {
-      const r = await fetch('/', { cache: 'no-store' });
-      if (!r.ok) return;
-      const t = await r.text();
-      if (baseLen === null) { baseLen = t.length; return; }
-      if (t.length !== baseLen) { window.location.reload(); }
-    } catch (_) {}
-  }
-  setTimeout(check, 5000);
-  setInterval(check, 30000);
-})();
-</script>
-</body></html>'
+                    html_fail = f'<html><body style="font-family:sans-serif;background:#0f1115;color:#fca5a5;padding:40px;text-align:center"><h2>Falha na verificação OAuth</h2><p>{exc}</p></body></html>'
                     return self.emit(400, html_fail.encode('utf8'), 'text/html; charset=utf-8')
             return self.emit(404, {'error': 'Not found'})
 
