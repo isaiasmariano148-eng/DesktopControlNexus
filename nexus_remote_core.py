@@ -72,7 +72,7 @@ from nexus_gui_control import (
 from nexus_form_booster import FORM_TEMPLATES, build_playwright_dom_filler, detect_page_human_gates, run_form_booster_session
 from nexus_updater import AutoUpdater
 
-VERSION = '1.5.21'
+VERSION = '1.5.22'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',

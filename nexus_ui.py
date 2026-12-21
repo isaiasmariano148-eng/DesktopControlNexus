@@ -2191,7 +2191,7 @@ function applyLang(code){
   if($('btnSgLogout') && tx.btnLogout) $('btnSgLogout').textContent=tx.btnLogout;
   if($('btnOpenEduFromSettings') && tx.btnEduSet) $('btnOpenEduFromSettings').textContent=tx.btnEduSet;
   if($('btnRollback') && tx.rollbackBtn) $('btnRollback').textContent=tx.rollbackBtn;
-  market=detectAutoMarket(currentLang);
+  if(!geoMarketLocked) market=detectAutoMarket(currentLang);
   renderPlans();
   const mapH3={
     '#view-help h3':tx.helpH3,'#view-plans h3':tx.plansH3,'#view-education h3':tx.eduH3,
