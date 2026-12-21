@@ -1700,7 +1700,7 @@ function makeCrownHtml(kind){
 }
 
 function renderPlans(){
-  market=detectAutoMarket(currentLang);
+  if(!geoMarketLocked) market=detectAutoMarket(currentLang);  // currency follows the verified country, never the UI language
   const m=PLAN_DATA[market]||PLAN_DATA.BR;
   const c=getPlanCopy();
   const isYear=(planCycle==='year');
@@ -3154,6 +3154,42 @@ refresh().then(()=>{
 FIXED_UI_PORT = 47820
 
 
+_GEO_CACHE = {'t': 0.0, 'v': None}
+
+
+def _geo_market_server() -> str:
+    """Server-side market (BR / EUR_ZONE / US) from the real network location (Cloudflare edge trace).
+    The client can NOT choose its price market: language is free to change, currency follows the country.
+    VPN/WARP => US (highest tier). Lookup failure => US (never the cheapest market by default)."""
+    import time as _t
+    now = _t.time()
+    if _GEO_CACHE['v'] and now - _GEO_CACHE['t'] < 600:
+        return _GEO_CACHE['v']
+    market = 'US'
+    try:
+        import urllib.request as _ur
+        req = _ur.Request('https://www.cloudflare.com/cdn-cgi/trace', headers={'User-Agent': f'DesktopControlNexus/{VERSION}'})
+        with _ur.urlopen(req, timeout=3) as gr:
+            txt = gr.read(2048).decode('utf-8', errors='ignore')
+        kv = dict(line.split('=', 1) for line in txt.splitlines() if '=' in line)
+        loc = str(kv.get('loc', '')).strip().upper()
+        warp = str(kv.get('warp', 'off')).strip().lower()
+        eu = {'AT','BE','CY','DE','EE','ES','FI','FR','GR','HR','IE','IT','LT','LU','LV','MT','NL','PT','SI','SK'}
+        if warp not in ('', 'off', 'false'):
+            market = 'US'
+        elif loc == 'BR':
+            market = 'BR'
+        elif loc in eu:
+            market = 'EUR_ZONE'
+        else:
+            market = 'US'
+        _GEO_CACHE['t'] = now
+        _GEO_CACHE['v'] = market
+    except Exception:
+        return 'US'
+    return market
+
+
 class _ReusableThreadingHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
@@ -3642,7 +3678,7 @@ def make_ui_server(
                             'edition': ed,
                             'expires_at': exp_ts,
                             'issued_at': now_ts,
-                            'market': str(d.get('market', 'BR')),
+                            'market': _geo_market_server(),
                             'trial': is_trial,
                         },
                         token,
@@ -3786,7 +3822,7 @@ def make_ui_server(
                     return self.emit(200, _generate_pix_charge(amt, txid_suffix=f'{tag}{secrets.token_hex(3).upper()}'))
                 if p == prefix + 'api/plan/checkout':
                     ed = str(d.get('edition', 'pro')).strip().lower()
-                    mkt = str(d.get('market', 'BR')).strip().upper()
+                    mkt = _geo_market_server()
                     cyc = str(d.get('cycle', 'month')).strip().lower()
                     pm = str(d.get('payment_method', 'pix')).strip().lower()
                     pdata = _load_pricing_data()

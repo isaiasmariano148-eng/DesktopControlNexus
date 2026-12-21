@@ -72,7 +72,7 @@ from nexus_gui_control import (
 from nexus_form_booster import FORM_TEMPLATES, build_playwright_dom_filler, detect_page_human_gates, run_form_booster_session
 from nexus_updater import AutoUpdater
 
-VERSION = '1.5.20'
+VERSION = '1.5.21'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
@@ -699,7 +699,9 @@ class NexusRemoteCore:
         if tool_name in GUI_REMOTE_TOOLS:
             if not ctx.screen_allowed:
                 raise CoreDenied('Screen, mouse, keyboard, and window remote control requires Owner Full, Pro, Ultra, or Business authorization with screen scope')
-        quota_info = self._quota_store().consume(ctx.account_id, ctx.monthly_limit, units=1)
+        _heavy_free = ('nexus_read_screen_text', 'nexus_form_booster', 'nexus_screen_capture', 'nexus_ui_turbo', 'nexus_start_process')
+        _units = 2 if (ctx.edition == 'local_free' and tool_name in _heavy_free) else 1  # Free/trial: heavy tools cost 2 actions
+        quota_info = self._quota_store().consume(ctx.account_id, ctx.monthly_limit, units=_units)
         if not quota_info['allowed']:
             raise CoreDenied(
                 f"Monthly quota exhausted for edition {ctx.edition} ({quota_info['used']}/{quota_info['limit']})"
