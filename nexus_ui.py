@@ -1189,7 +1189,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
     <h3 style="margin:0 0 6px">🛡️ Selo de Qualidade Nexus</h3>
     <p id="sealIntro" style="font-size:13px;opacity:.9;margin:0 0 10px"></p>
     <ul id="sealList" style="font-size:12.5px;line-height:1.55;padding-left:18px;margin:0 0 12px"></ul>
-    <p style="font-size:11.5px;opacity:.75;margin:0 0 12px">Este selo é atualizado a cada versão: novas verificações entram na lista abaixo e só valem se forem provadas em teste real. Um produto sem selo válido não é aprovado pelo sistema Nexus.</p>
+    <p id="sealNote" style="font-size:11.5px;opacity:.75;margin:0 0 12px">Este selo é atualizado a cada versão: novas verificações entram na lista abaixo e só valem se forem provadas em teste real. Um produto sem selo válido não é aprovado pelo sistema Nexus.</p>
     <button type="button" id="btnSealClose" class="btn primary">Fechar</button>
   </div>
 </div>
@@ -1388,18 +1388,63 @@ function showView(v){
   try{window.scrollTo({top:0,behavior:'smooth'})}catch{}
 }
 
+const TOOL_ESSENTIAL=new Set(['nexus_write_file','nexus_edit_block','nexus_create_directory','nexus_move_file','nexus_delete_file','nexus_start_process','nexus_read_process_output','nexus_interact_with_process','nexus_list_sessions','nexus_force_terminate']);
+function toolTier(t){ if(t.tier==='free') return 'free'; return TOOL_ESSENTIAL.has(t.name)?'essential':'pro'; }
+const TOOL_PT={
+ nexus_status:'Lê o status do conector Nexus: edição ativa, permissões, cota e saúde do agente. Zero telemetria.',
+ nexus_workspace:'Lista os arquivos da pasta de trabalho autorizada (busca de metadados).',
+ nexus_list_directory:'Lista pastas e arquivos com profundidade, ordenação e paginação.',
+ nexus_read_file:'Lê arquivo UTF-8 com linha inicial, leitura do final (ex.: -50), limite de tamanho e hash SHA-256.',
+ nexus_read_text:'Lê texto UTF-8 na pasta autorizada (modo legado, até 128 KiB).',
+ nexus_read_multiple_files:'Lê até 10 arquivos de texto autorizados em uma única chamada.',
+ nexus_file_info:'Mostra tamanho, datas, número de linhas e SHA-256 de um arquivo ou pasta.',
+ nexus_search_files:'Busca arquivos por nome ou padrão (glob), com paginação.',
+ nexus_search_content:'Busca texto ou regex nos arquivos autorizados, com filtro, contexto e exclusão de segredos.',
+ nexus_inspect_document:'Prévia estruturada (somente leitura) de JSON, CSV, TSV, TOML, PDF ou texto.',
+ nexus_get_config:'Lê a política de segurança ativa, a edição, os limites e o catálogo de planos (somente leitura).',
+ nexus_usage_stats:'Mostra estatísticas locais de auditoria e os recibos SHA-256 recentes.',
+ nexus_list_processes:'Lista os processos em execução e um resumo de CPU e disco.',
+ nexus_report_issue:'Gera um relato de erro ou sugestão sem dados pessoais, com link de 1 clique para o GitHub.',
+ nexus_system_telemetry:'Dados do computador em tempo real: RAM, CPU, disco, tempo ligado e resolução de tela.',
+ nexus_read_screen_text:'Lê todo o texto visível na tela e as coordenadas clicáveis em milissegundos (OCR do Windows + acessibilidade), sem imagens.',
+ nexus_form_booster:'Preenchimento ultrarrápido de cadastros e formulários (7 dias grátis; depois, complemento a partir do Pro). Exige confirmação humana em CAPTCHA e pagamentos.',
+ nexus_write_file:'Cria, sobrescreve ou acrescenta um arquivo UTF-8 com trava SHA-256 opcional e backup automático.',
+ nexus_edit_block:'Troca exata e cirúrgica de trecho, com SHA-256 opcional e prévia das diferenças (dry_run).',
+ nexus_create_directory:'Cria uma pasta dentro da raiz autorizada.',
+ nexus_move_file:'Move ou renomeia arquivo ou pasta dentro das raízes autorizadas.',
+ nexus_delete_file:'Envia um arquivo para a lixeira do Nexus (recuperável).',
+ nexus_start_process:'Inicia um processo controlado (argv ou PowerShell/cmd UTF-8) com proteção contra comandos destrutivos.',
+ nexus_read_process_output:'Lê a saída paginada de um processo controlado.',
+ nexus_interact_with_process:'Envia texto ao processo interativo em execução e lê a resposta.',
+ nexus_list_sessions:'Lista as sessões de processos ativas e recentes.',
+ nexus_force_terminate:'Encerra uma sessão de processo e toda a sua árvore de processos filhos.',
+ nexus_screen_capture:'Captura a tela do Windows (ou uma região) em PNG e salva na pasta autorizada.',
+ nexus_mouse_move:'Move o cursor do mouse para coordenadas exatas da tela.',
+ nexus_mouse_click:'Clica com o mouse (esquerdo, direito ou meio; 1 a 3 cliques) nas coordenadas indicadas.',
+ nexus_mouse_scroll:'Rola a roda do mouse na vertical.',
+ nexus_keyboard_type:'Digita texto Unicode (com acentos) no aplicativo em foco.',
+ nexus_keyboard_hotkey:'Pressiona atalhos de teclado (ex.: Ctrl+C, Alt+Tab, Enter).',
+ nexus_list_windows:'Lista as janelas visíveis com identificador, título e posição na tela.',
+ nexus_focus_window:'Traz uma janela para o primeiro plano pelo título ou identificador.',
+ nexus_open_url:'Abre com segurança um endereço http/https no navegador padrão.',
+ nexus_manage_apps:'Lista, busca, instala, desinstala ou atualiza apps do Windows (winget), com confirmação do ID.',
+ nexus_ui_turbo:'Automação turbo da interface: inspeciona botões e campos, clica e digita pelo nome ou preenche vários campos de uma vez.',
+ nexus_clipboard:'Lê, escreve ou limpa a área de transferência do Windows (até 64 KB).'
+};
+function toolDesc(t){ return (currentLang==='pt' && TOOL_PT[t.name])||t.description; }
 function renderTools(filter=''){
   const q=filter.trim().toLowerCase();
-  const list=allTools.filter(t=>!q||t.name.toLowerCase().includes(q)||t.description.toLowerCase().includes(q));
+  const list=allTools.filter(t=>!q||t.name.toLowerCase().includes(q)||toolDesc(t).toLowerCase().includes(q));
   $('toolList').replaceChildren(...list.map(t=>{
     const el=document.createElement('div');el.className='tool-item';
     const left=document.createElement('div');
     const b=document.createElement('b');b.textContent=t.name;
-    const s=document.createElement('small');s.textContent=t.description;
+    const s=document.createElement('small');s.textContent=toolDesc(t);
     left.append(b,s);
     const badge=document.createElement('span');
-    badge.className='badge '+(t.tier==='free'?'free':'pro');
-    badge.textContent=t.tier==='free'?'Free':'Pro / Owner';
+    const _tt=toolTier(t);
+    badge.className='badge '+(_tt==='free'?'free':'pro');
+    badge.textContent=(_tt==='free')?'Free (todos os planos)':(_tt==='essential'?'Essencial ou superior':'Pro ou superior (Pro e Ultra)');
     el.append(left,badge);
     return el;
   }));
@@ -1813,7 +1858,8 @@ async function refresh(){
     const st=d.status||{};
     const ok=!!st.read_authorized;
     const edLabels={owner_full:'Owner Full',local_free:'Free',essential:'Essencial',pro:'Pro',edu_student:'Estudante · Pro',edu_teacher:'Professor · Pro',edu_classroom_seat:'Turma · Pro',edu_federal_institution:'Univ. Federal · Prime',ultra:'Ultra',business_free:'Empresas Free',business:'Empresas Prime',business_platinum:'Empresas Platinum',business_black:'Empresas Black'};
-    const edHuman=edLabels[st.edition]||(st.edition||'Free');
+    const _paid=!['local_free','owner_full',undefined,null,''].includes(st.edition);
+    const edHuman=(st.edition==='owner_full'?'👑 ':(_paid?'👑 ':'✅ '))+(edLabels[st.edition]||(st.edition||'Free'));
     if(String(st.edition||'').startsWith('edu_')||st.edition==='owner_full'||String(st.edition||'').startsWith('business')) setEduVisibility(true);
     if($('brandPlanBadge')) $('brandPlanBadge').textContent=edHuman;
     const isTrulyOnline=ok && _lastSessionOnline;
@@ -1893,8 +1939,11 @@ const SEAL_ITEMS=[
   const b=document.getElementById('btnNexusSeal'),m=document.getElementById('nexusSealModal');
   if(!b||!m) return;
   b.addEventListener('click',()=>{
-    document.getElementById('sealIntro').textContent='Verificação Nexus v'+SEAL_VERSION+' · aplicativo v'+(document.querySelector('#appFooter')||{textContent:''}).textContent.replace(/^.*?v([0-9.]+).*$/,'$1')+'. O que este selo exige:';
-    document.getElementById('sealList').replaceChildren(...SEAL_ITEMS.map(t=>{const li=document.createElement('li');li.textContent=t;return li;}));
+    const isOwner=!!(currentState&&currentState.status&&currentState.status.edition==='owner_full');
+    const appV=(currentState&&currentState.status&&currentState.status.version)||'';
+    document.getElementById('sealIntro').textContent='Verificação Nexus v'+SEAL_VERSION+' · Aplicativo v'+appV+' · Última atualização do selo: 20/12/2026';
+    document.getElementById('sealList').replaceChildren(...(isOwner?SEAL_ITEMS:[]).map(t=>{const li=document.createElement('li');li.textContent=t;return li;}));
+    const note=document.getElementById('sealNote'); if(note) note.style.display=isOwner?'block':'none';
     m.style.display='flex';
   });
   const close=()=>{m.style.display='none';};
