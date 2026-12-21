@@ -2204,7 +2204,7 @@ function applyLang(code){
     const sp=el.querySelector('span'); if(sp && t.kpi[i]) sp.textContent=t.kpi[i];
     const sm=el.querySelector('small'); if(sm && t.kpiSub[i] && i!==1) sm.textContent=t.kpiSub[i];
   });
-  document.querySelectorAll('#view-settings .card').forEach((card,i)=>{
+  document.querySelectorAll('#view-settings .card:not(#myPlanCard)').forEach((card,i)=>{
     const ch=card.querySelector('h3');
     if(ch && t.setH3[i]){
       const cleanTxt=t.setH3[i].replace(/^[^\w\u00C0-\u024F\u4e00-\u9fff]+/,'').trim();

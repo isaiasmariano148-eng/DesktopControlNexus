@@ -1,4 +1,4 @@
-# Desktop Control Nexus v1.5.17 (Português — BR)
+# Desktop Control Nexus v1.5.18 (Português — BR)
 
 > [Read in English](README.md) · [AI Discovery Index (`llms.txt`)](llms.txt)
 
@@ -14,7 +14,7 @@
 ```bash
 npx -y desktop-control-nexus
 ```
-- **Instalador Windows Assinado com SLSA L3 + Cosign (`.exe`):** [Baixar v1.5.17 (Latest)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
+- **Instalador Windows Assinado com SLSA L3 + Cosign (`.exe`):** [Baixar v1.5.18 (Latest)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
 - **Glama MCP Store:** https://glama.ai/mcp/servers/isaiasmariano148-eng/DesktopControlNexus
 - **Conector Remoto HTTPS + OAuth 2.1:** `https://desktop-control-nexus-mcp.queziaanglo.workers.dev/mcp`
 
