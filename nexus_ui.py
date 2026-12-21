@@ -1956,6 +1956,7 @@ async function renderMyPlan(){
     const dt=inf.expires_at?new Date(inf.expires_at*1000).toLocaleDateString('pt-BR'):'';
     let sub='Sessões simultâneas do plano: até '+(PLAN_SESS[ed]||1)+'.';
     if(inf.has_license){ sub=(inf.cancel_at_period_end?'Renovação CANCELADA — acesso até '+dt+', depois volta ao Free sem nova cobrança. ':'Renova/vence em '+dt+'. ')+sub; }
+    else if(ed==='owner_full'){ sub='Conta de desenvolvedor: todos os recursos liberados. '+sub; }
     else if(!paid){ sub='Plano gratuito: nada a cancelar, sem cobrança. '+sub; }
     $('myPlanSub').textContent=sub;
     $('btnManagePlan').style.display=inf.has_license?'':'none';
@@ -2204,7 +2205,7 @@ function applyLang(code){
     const sp=el.querySelector('span'); if(sp && t.kpi[i]) sp.textContent=t.kpi[i];
     const sm=el.querySelector('small'); if(sm && t.kpiSub[i] && i!==1) sm.textContent=t.kpiSub[i];
   });
-  document.querySelectorAll('#view-settings .card:not(#myPlanCard)').forEach((card,i)=>{
+  Array.from(document.querySelectorAll('#view-settings .card:not(#myPlanCard)')).filter(c=>!c.querySelector('#sgTitle')).forEach((card,i)=>{
     const ch=card.querySelector('h3');
     if(ch && t.setH3[i]){
       const cleanTxt=t.setH3[i].replace(/^[^\w\u00C0-\u024F\u4e00-\u9fff]+/,'').trim();
