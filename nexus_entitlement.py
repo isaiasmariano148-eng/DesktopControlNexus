@@ -590,6 +590,8 @@ def verify_academic_email(email: str) -> dict[str, Any]:
         or bool(re.match(r'^(?:prof|docente|faculty|teacher)[._-]', local_part))
     )
 
+    researcher_hint = bool(re.match(r'^(?:pesq|pesquisador|researcher|research|lab|ppg|pos|phd|doutorando|mestrando|postdoc)[._-]?', local_part)) or domain.startswith(('lab.', 'ppg.', 'pesquisa.', 'research.'))
+
     return {
         'eligible': True,
         'domain': domain,
@@ -600,9 +602,13 @@ def verify_academic_email(email: str) -> dict[str, Any]:
         'federal_enterprise_free_eligible': is_federal,
         'is_public_school_teacher': is_public_school,
         'public_school_discount_pct': PUBLIC_SCHOOL_TEACHER_DISCOUNT_PCT if is_public_school else 0,
-        'detected_role': 'teacher' if teacher_hint else 'student_or_faculty',
+        'detected_role': 'teacher' if teacher_hint else ('researcher' if researcher_hint else 'student_or_faculty'),
+        'is_researcher': bool(researcher_hint) and not teacher_hint,
         'ultra_discount_pct': ULTRA_EDUCATION_DISCOUNT_PCT,
         'max_renewal_days': MAX_EDUCATION_TTL_DAYS,
+        'access_term': 'semester',
+        'access_term_days': MAX_EDUCATION_TTL_DAYS,
+        'reverify_required': True,
     }
 
 
@@ -1391,14 +1397,20 @@ def verify_commercial_license(record: dict[str, Any], secret: str, now: int | No
     ts = int(time.time() if now is None else now)
     if not isinstance(record, dict) or not isinstance(record.get('license'), dict):
         raise EntitlementDenied('Invalid license envelope')
-    sig = record.get('signature_hmac_sha256')
-    if not isinstance(sig, str) or not re.fullmatch(r'[a-f0-9]{64}', sig):
-        raise EntitlementDenied('Invalid license signature format')
     body = record['license']
-    encoded = json.dumps(body, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('ascii')
-    expected = hmac.new(secret.encode('utf8'), encoded, hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, sig):
-        raise EntitlementDenied('Invalid license signature')
+    if record.get('signature_ed25519'):
+        # Asymmetric license issued by the Nexus license server: only the public key ships in the app.
+        from nexus_license_ed import verify_ed25519_record
+        if not verify_ed25519_record(record):
+            raise EntitlementDenied('Invalid license signature')
+    else:
+        sig = record.get('signature_hmac_sha256')
+        if not isinstance(sig, str) or not re.fullmatch(r'[a-f0-9]{64}', sig):
+            raise EntitlementDenied('Invalid license signature format')
+        encoded = json.dumps(body, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('ascii')
+        expected = hmac.new(secret.encode('utf8'), encoded, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected, sig):
+            raise EntitlementDenied('Invalid license signature')
     edition = body.get('edition')
     if edition not in LICENSED_EDITIONS:
         raise EntitlementDenied('Unsupported license edition')
@@ -1655,13 +1667,20 @@ def resolve_policy(
         edition = 'local_free'
         account_id = 'local-free-owner'
         downgraded_from = None
-        if license_file and license_secret and license_file.is_file():
-            lic = verify_commercial_license(json.loads(no_links(license_file).read_text(encoding='utf8')), license_secret, now=ts)
-            edition = lic['edition']
-            account_id = lic['account_id']
-            downgraded_from = lic.get('downgraded_from')
+        if license_file and license_file.is_file() and license_file.stat().st_size < 16384:
+            try:
+                _rec1 = json.loads(no_links(license_file).read_text(encoding='utf8'))
+                if isinstance(_rec1, dict) and (_rec1.get('signature_ed25519') or license_secret):
+                    lic = verify_commercial_license(_rec1, license_secret or '', now=ts)
+                    edition = lic['edition']
+                    account_id = lic['account_id']
+                    downgraded_from = lic.get('downgraded_from')
+            except Exception:
+                edition = 'local_free'
         root = validate_project_root(Path(raw['root']), owner_mode=False)
         scopes = frozenset(('read', 'write', 'exec')) if edition in LICENSED_EDITIONS else frozenset(('read',))
+        if edition in LICENSED_EDITIONS and edition != 'essential':
+            scopes = frozenset(set(scopes) | {'screen'})
         return PolicyContext(
             edition=edition,
             account_id=account_id,
@@ -1692,6 +1711,21 @@ def resolve_policy(
             edition = lic['edition']
             account_id = lic['account_id']
             downgraded_from = lic.get('downgraded_from')
+
+    ed_upgraded = False
+    if edition == 'local_free' and license_file is not None:
+        try:
+            _lf = Path(license_file)
+            if _lf.is_file() and _lf.stat().st_size < 16384:
+                _rec = json.loads(no_links(_lf).read_text(encoding='utf8'))
+                if isinstance(_rec, dict) and _rec.get('signature_ed25519'):
+                    _lic = verify_commercial_license(_rec, '', now=ts)
+                    if _lic['edition'] in LICENSED_EDITIONS and not _lic.get('expired'):
+                        edition = _lic['edition']
+                        account_id = _lic['account_id']
+                        ed_upgraded = True
+        except Exception:
+            pass
 
     owner_mode = edition == 'owner_full'
     raw_roots = raw.get('roots')
@@ -1727,6 +1761,11 @@ def resolve_policy(
     scopes = frozenset(s for s in raw_scopes if s in ('read', 'write', 'exec', 'screen'))
     if edition == 'local_free':
         scopes = frozenset(('read',))
+    if ed_upgraded:
+        _extra = {'read', 'write', 'exec'}
+        if edition in ELEVATED_EDITIONS and edition != 'essential':
+            _extra.add('screen')
+        scopes = frozenset(set(scopes) | _extra)
 
     return PolicyContext(
         edition=edition,
@@ -1734,7 +1773,7 @@ def resolve_policy(
         grant_token=grant_token,
         roots=roots,
         scopes=scopes,
-        allow_process_exec=bool(raw.get('allow_process_exec', False)) and ('exec' in scopes) and edition != 'local_free',
+        allow_process_exec=(bool(raw.get('allow_process_exec', False)) or ed_upgraded) and ('exec' in scopes) and edition != 'local_free',
         rolling_daily_hours=rolling_hours if isinstance(rolling_hours, int) else None,
         expires_at=expires_at if isinstance(expires_at, int) else None,
         policy_file=p,

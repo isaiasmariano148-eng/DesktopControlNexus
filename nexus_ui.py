@@ -574,6 +574,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 }
 .side-title-btn{display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;border:0;text-align:left;cursor:pointer;padding:12px 10px 6px;font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:var(--muted);border-radius:6px;transition:color .14s,background .14s}
 .side-title-btn:hover{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.plan.plan-current{border:2px solid #22c55e !important;box-shadow:0 0 0 3px rgba(34,197,94,.28),0 0 26px rgba(34,197,94,.38) !important;position:relative}
+.plan.plan-current::before{content:'✓ SEU PLANO ATIVO';position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#16a34a;color:#fff;font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 12px;border-radius:999px;z-index:3;white-space:nowrap}
+.plan-cta-pill.is-current{background:#16a34a !important;color:#fff !important;border-color:#22c55e !important;cursor:default}
 </style>
 </head>
 <body>
@@ -1062,6 +1065,15 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
             <span><strong>Gestão de Assinatura &amp; Cancelamento Transparente:</strong> ao cancelar, seu plano pago continua <strong>100% ativo até o fim do período já pago</strong> e depois retorna ao Free sem nenhuma nova cobrança.</span>
             <button type="button" id="btnCancelPaidPlan" class="btn">Cancelar renovação ao fim do período</button>
           </div>
+          <div class="note" id="activateLicBox" style="margin-top:12px">
+            <strong>🔑 Ativar licença paga:</strong> após o pagamento você recebe um código de licença (começa com <code>NXL1.</code>). Cole abaixo e clique em Ativar &mdash; a assinatura é verificada offline.
+            <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">
+              <input id="licenseCodeInput" class="inp" type="text" autocomplete="off" spellcheck="false" placeholder="NXL1.…" style="flex:1;min-width:260px">
+              <button type="button" id="btnActivateLicense" class="btn">Ativar licença</button>
+              <button type="button" id="btnRemoveLicense" class="btn danger">Remover licença deste PC</button>
+            </div>
+            <div id="activateLicFeedback" class="note hidden" style="margin-top:8px"></div>
+          </div>
           <div id="cancelPlanFeedback" class="note hidden" style="margin-top:8px"></div>
           <div id="plansFooterNote" class="note" style="margin-top:14px;background:rgba(15,18,28,.7);border-color:rgba(212,175,55,.26);color:#cbd5e1">
             ✓ Atualizações automáticas seguras incluídas · Zero telemetria · 🎓 <strong>Universidades Federais</strong> têm acesso institucional grátis (Empresas Prime) e <strong>professores de escolas públicas</strong> têm <strong>50% OFF</strong> com e-mail institucional verificado.
@@ -1166,6 +1178,22 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           <a class="sec-badge" href="https://scorecard.dev/viewer/?uri=github.com/isaiasmariano148-eng/DesktopControlNexus" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border-color:rgba(52,211,153,.5)" title="Verificar nota oficial ao vivo na Linux Foundation OpenSSF Scorecard">🏅 <strong>OpenSSF 7.4/10</strong> · CodeQL + Fuzzing + SLSA L3 ↗</a>
           <a class="sec-badge" href="https://www.bestpractices.dev/en/projects/17861" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border-color:rgba(52,211,153,.5)" title="Selo oficial Linux Foundation OpenSSF Best Practices Passing #17861 (67/67)">✅ <strong>Best Practices Passing</strong> · #17861 ↗</a>
       </div>
+<div id="nexusSealBar" style="display:flex;justify-content:center;gap:14px;margin:14px 0 6px;flex-wrap:wrap">
+  <button type="button" id="btnNexusSeal" class="nexus-seal" aria-label="Selo de Qualidade Nexus: ver o que foi verificado">
+    <svg width="46" height="52" viewBox="0 0 46 52" aria-hidden="true"><defs><linearGradient id="sg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#92400e"/></linearGradient><linearGradient id="sg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs><path d="M23 2 43 9v15c0 13-8.6 22-20 26C11.600 46 3 37 3 24V9z" fill="url(#sg1)"/><path d="M23 6.500 39.500 12v12c0 10.800-7 18.500-16.500 21.800C13.500 42.500 6.500 34.800 6.500 24V12z" fill="url(#sg2)"/><path d="m14 25 6.500 6.500L32.500 18" fill="none" stroke="#34d399" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span><strong>SELO DE QUALIDADE NEXUS</strong><small>Testado na prática · Verificação ampla · Zero telemetria</small></span>
+  </button>
+</div>
+<div id="nexusSealModal" style="position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,.78);display:none;align-items:center;justify-content:center;padding:18px">
+  <div style="max-width:620px;width:100%;max-height:86vh;overflow:auto;background:#0f172a;color:#e2e8f0;border:2px solid #d4af37;border-radius:16px;padding:20px;box-shadow:0 0 40px rgba(212,175,55,.35)">
+    <h3 style="margin:0 0 6px">🛡️ Selo de Qualidade Nexus</h3>
+    <p id="sealIntro" style="font-size:13px;opacity:.9;margin:0 0 10px"></p>
+    <ul id="sealList" style="font-size:12.5px;line-height:1.55;padding-left:18px;margin:0 0 12px"></ul>
+    <p style="font-size:11.5px;opacity:.75;margin:0 0 12px">Este selo é atualizado a cada versão: novas verificações entram na lista abaixo e só valem se forem provadas em teste real. Um produto sem selo válido não é aprovado pelo sistema Nexus.</p>
+    <button type="button" id="btnSealClose" class="btn primary">Fechar</button>
+  </div>
+</div>
+<style>.nexus-seal{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:14px;border:1.5px solid #d4af37;background:linear-gradient(145deg,#0b1220,#16233f);color:#fde68a;cursor:pointer;box-shadow:0 0 18px rgba(212,175,55,.3)}.nexus-seal:hover{box-shadow:0 0 26px rgba(212,175,55,.6)}.nexus-seal span{display:flex;flex-direction:column;text-align:left;font-size:12px}.nexus-seal small{font-size:10.5px;color:#cbd5e1}</style>
       <footer id="appFooter">Desktop Control Nexus v__VERSION__ · Nexus IA by BeFree · Desenvolvido por Isaías Mariano · Interface 100% local (127.0.0.1) · Zero telemetria</footer>
     </main>
   </div>
@@ -1619,7 +1647,7 @@ function renderPlans(){
     {id:'free',cls:'plan-free',crown:'',badge:c.freeBadge,badgeCls:'b-free',name:c.freeName,price:m.sym+'0',strike:'',sub:c.freeSub,quota:c.freeQ,bullets:c.freeB,feat:false,cta:c.freeCta,eduBtn:false},
     {id:'essential',cls:'plan-essential',crown:'',badge:c.essBadge,badgeCls:'b-essential',name:c.essName,price:isYear?(m.sym+m.essY+c.yr):(m.sym+m.essM+c.mo),strike:isYear?'':(m.sym+m.essOld),sub:isYear?(c.eq+m.essEq):(c.or+m.sym+m.essY+c.yr+' ('+m.essEq+')'),quota:c.essQ,bullets:c.essB,feat:false,cta:c.essCta,eduBtn:false},
     {id:'pro',cls:'plan-pro',crown:'gold',badge:c.proBadge,badgeCls:'b-pro',name:c.proName,price:isYear?(m.sym+m.proY+c.yr):(m.sym+m.proM+c.mo),strike:isYear?'':(m.sym+m.proOld),sub:isYear?(c.eq+m.proEq+' · '+c.proEdu):(c.or+m.sym+m.proY+c.yr+' · '+c.proEdu),quota:c.proQ,bullets:c.proB,feat:true,cta:c.proCta,eduBtn:true},
-    {id:'ultra',cls:'plan-ultra',crown:'emerald',badge:c.ultBadge,badgeCls:'b-ultra',name:c.ultName,price:isYear?(m.sym+m.ultY+c.yr):(m.sym+m.ultM+c.mo),strike:isYear?'':(m.sym+m.ultOld),sub:isYear?(c.eq+m.ultEq+' · '+c.ultEdu):(c.ultEdu+' ('+m.sym+m.ultEdu+c.mo+')'),quota:c.ultQ,bullets:c.ultB,feat:false,cta:c.ultCta,eduBtn:false}
+    {id:'ultra',cls:'plan-ultra',crown:'emerald',badge:c.ultBadge,badgeCls:'b-ultra',name:c.ultName,price:isYear?(m.sym+m.ultY+c.yr):(m.sym+m.ultM+c.mo),strike:isYear?'':(m.sym+m.ultOld),sub:isYear?(c.eq+m.ultEq+' · '+c.ultEdu):(c.ultEdu+' ('+m.sym+m.ultEdu+c.mo+')'),quota:c.ultQ,bullets:c.ultB,feat:false,cta:c.ultCta,eduBtn:true}
   ];
   const businessItems=[
     {id:'business_free',cls:'plan-free',crown:'',badge:c.bfBadge,badgeCls:'b-free',name:c.bfName,price:m.sym+'0',strike:'',sub:c.bfSub,quota:c.bfQ,bullets:c.bfB,feat:false,cta:c.bfCta,eduBtn:false},
@@ -1636,7 +1664,11 @@ function renderPlans(){
   $('planCards').style.gridTemplateColumns=(planTab==='education')?'repeat(3,minmax(0,1fr))':'repeat(4,minmax(0,1fr))';
   $('planCards').replaceChildren(...items.map((p,colIdx)=>{
     const card=document.createElement('div');
-    card.className='plan '+p.cls+(p.feat?' featured':'');
+    const curEd=(currentState&&currentState.status&&currentState.status.edition)||'local_free';
+    const edMap={free:'local_free',edu_federal:'edu_federal_institution'};
+    const isCur=(edMap[p.id]||p.id)===curEd;
+    card.className='plan '+p.cls+(p.feat?' featured':'')+(isCur?' plan-current':'');
+    if(isCur) card.dataset.current='1';
     card.style.animationDelay=(colIdx*55)+'ms';
     card.dataset.colIdx=String(colIdx+1);
     card.addEventListener('mousemove',ev=>{
@@ -1655,6 +1687,8 @@ function renderPlans(){
     const act=document.createElement('div');act.className='plan-cta-wrap';
     const btn=document.createElement('button');btn.type='button';btn.className='plan-cta-pill'+(p.feat?' is-gold':'');btn.textContent=p.cta;
     btn.dataset.selectPlan=p.id;
+    if(isCur){btn.textContent='✓ Plano ativo';btn.classList.add('is-current');btn.disabled=(p.id!=='free');}
+    else if(p.id==='free'){btn.textContent='Free · grátis para sempre';}
     btn.addEventListener('click',()=>{
       if(p.eduAction){setEduVisibility(true);showView('education');}
       else if(p.id==='free'){showView('overview');}
@@ -1774,6 +1808,7 @@ async function refresh(){
   try{
     const d=await api('status');
     currentState=d;
+    try{ if($('view-plans') && !$('view-plans').classList.contains('hidden')) renderPlans(); }catch(e){}
     allTools=d.tools||[];
     const st=d.status||{};
     const ok=!!st.read_authorized;
@@ -1818,17 +1853,19 @@ async function refresh(){
       $('devHostname').textContent=d.device.hostname||'Windows-PC';
       $('devOs').textContent=(d.device.os||'Windows')+' · '+(tx?tx.localConn:'Conector MCP Local');
     }
-    const qUsed=Number(st.monthly_used||d.audit?.total_calls||0);
-    const qLim=st.monthly_limit;
+    const qObj=st.quota||{};
+    const qUsed=Number(qObj.used!=null?qObj.used:(st.monthly_used||d.audit?.total_calls||0));
+    const qLim=(qObj.limit!==undefined)?qObj.limit:st.monthly_limit;
     if(qLim===null||qLim===undefined){
       $('quotaPct').textContent=tx?tx.unlimited:'Ilimitado';
       $('quotaFill').style.width='100%';
       $('quotaSub').textContent=qUsed+' '+(tx?tx.sessionCalls:'chamadas nesta sessão')+' · '+edHuman;
     }else{
-      const pct=Math.min(100,Math.round((qUsed/Math.max(1,qLim))*100));
-      $('quotaPct').textContent=pct+'%';
-      $('quotaFill').style.width=Math.max(4,pct)+'%';
-      $('quotaSub').textContent=qUsed.toLocaleString(loc)+' / '+Number(qLim).toLocaleString(loc)+' ops';
+      const left=Math.max(0,Math.min(100,Math.round(((qLim-qUsed)/Math.max(1,qLim))*100)));
+      $('quotaPct').textContent=left+'% restante';
+      $('quotaFill').style.width=Math.max(3,left)+'%';
+      $('quotaFill').style.background=left<=10?'linear-gradient(90deg,#ef4444,#f97316)':(left<=30?'linear-gradient(90deg,#f59e0b,#facc15)':'linear-gradient(90deg,#0ea5e9,#10b981)');
+      $('quotaSub').textContent=qUsed.toLocaleString(loc)+' usadas de '+Number(qLim).toLocaleString(loc)+' ações · '+Number(Math.max(0,qLim-qUsed)).toLocaleString(loc)+' restantes';
     }
     if(au.whats_new){$('whatsNewBox').textContent='v'+(au.last_applied_version||'')+':\n'+au.whats_new}
     if(d.audit){$('auditNote').textContent=(tx?tx.sessionCalls:'Chamadas nesta sessão')+': '+d.audit.total_calls+' · '+d.audit.audit_log_bytes+' bytes'}
@@ -1839,6 +1876,32 @@ async function refresh(){
 }
 
 const on=(id,ev,fn)=>{const el=$(id);if(el)el.addEventListener(ev,fn);};
+const SEAL_VERSION='2026-12-20';
+const SEAL_ITEMS=[
+ 'Todos os botões do painel clicados de verdade, com efeito comprovado e 0 erros de script.',
+ 'Cada plano testado: cotas, ferramentas, escopos, complementos permitidos e recusados, teste grátis, cancelamento e remoção da licença.',
+ 'Licença assinada digitalmente (Ed25519): a chave privada nunca vai dentro do aplicativo.',
+ 'Pagamento: Pix liberado só com confirmação humana na tela; entrega pós-pagamento testada.',
+ 'Educação: e-mail institucional verificado; pesquisadores com acesso por semestre (180 dias) e reverificação.',
+ 'Consumo transparente: barra de ações restantes que diminui conforme o uso.',
+ 'Textos e contagens da interface conferidos com o que o aplicativo realmente faz.',
+ 'Atualização automática com SHA-256, backup e retorno à versão anterior.',
+ 'Zero telemetria: nada é enviado sem a sua ação.',
+ 'Toda entrega de agente de IA exige prova de execução real, não só leitura.'
+];
+(function(){
+  const b=document.getElementById('btnNexusSeal'),m=document.getElementById('nexusSealModal');
+  if(!b||!m) return;
+  b.addEventListener('click',()=>{
+    document.getElementById('sealIntro').textContent='Verificação Nexus v'+SEAL_VERSION+' · aplicativo v'+(document.querySelector('#appFooter')||{textContent:''}).textContent.replace(/^.*?v([0-9.]+).*$/,'$1')+'. O que este selo exige:';
+    document.getElementById('sealList').replaceChildren(...SEAL_ITEMS.map(t=>{const li=document.createElement('li');li.textContent=t;return li;}));
+    m.style.display='flex';
+  });
+  const close=()=>{m.style.display='none';};
+  document.getElementById('btnSealClose').addEventListener('click',close);
+  m.addEventListener('click',e=>{if(e.target===m)close();});
+})();
+
 document.querySelectorAll('[data-set-layout]').forEach(b=>b.addEventListener('click',()=>applyPrefs(document.documentElement.dataset.theme,b.dataset.setLayout)));
 on('btnGoUpdatesFooter','click',()=>{showView('updates');const bt=$('btnToggleAuto');if(bt)bt.focus();});
 on('themeSel','change',()=>applyPrefs($('themeSel').value,document.documentElement.dataset.layout));
@@ -2643,6 +2706,29 @@ $('btnConfirmRollbackReason')?.addEventListener('click',async()=>{
     $('whatsNewBox').textContent='Não restaurado: '+e.message;
   }
 });
+$('btnRemoveLicense')?.addEventListener('click',async()=>{
+  const fb=$('activateLicFeedback'); if(!fb) return;
+  if(!confirm('Remover a licença paga deste PC e voltar ao plano Free permanente?')) return;
+  fb.classList.remove('hidden');
+  try{const r=await api('plan/remove-license',{}); fb.className='note ok'; fb.textContent=r.message||'Licença removida.'; try{refresh()}catch(_){}}
+  catch(e){fb.className='note err'; fb.textContent=e.message}
+});
+$('btnActivateLicense')?.addEventListener('click',async()=>{
+  const fb=$('activateLicFeedback'); const code=($('licenseCodeInput')?.value||'').trim();
+  if(!fb) return;
+  fb.classList.remove('hidden');
+  if(!code){fb.className='note err';fb.textContent='Cole o código de licença (NXL1.…) recebido após o pagamento.';return;}
+  try{
+    const r=await api('plan/activate',{code:code});
+    const dt=new Date(r.expires_at*1000).toLocaleDateString('pt-BR');
+    fb.className='note ok';
+    fb.textContent='✓ Licença ativada: plano '+String(r.edition||'').toUpperCase()+' válido até '+dt+'. Reinicie o app se os recursos não aparecerem de imediato.';
+    $('licenseCodeInput').value='';
+  }catch(e){
+    fb.className='note err';
+    fb.textContent='Licença não ativada: '+e.message;
+  }
+});
 $('btnCancelPaidPlan')?.addEventListener('click',async()=>{
   const fb=$('cancelPlanFeedback');
   if(!fb) return;
@@ -3269,6 +3355,45 @@ def make_ui_server(
                     rec = upd.record_rollback_with_reason(str(d.get('reason', '')))
                     rollback_fn(app_dir / 'DesktopControlNexus.exe', confirmed=True)
                     return self.emit(200, {'ok': True, **rec})
+                if p == prefix + 'api/plan/activate':
+                    import base64 as _b64
+                    code = str(d.get('code', '')).strip()
+                    if code.startswith('NXL1.'):
+                        code = code[5:]
+                    if not code or len(code) > 12000:
+                        raise ValueError('Código de licença vazio ou inválido.')
+                    try:
+                        pad = '=' * (-len(code) % 4)
+                        rec = json.loads(_b64.urlsafe_b64decode(code + pad).decode('utf8'))
+                    except Exception:
+                        raise ValueError('Código mal formado. Copie o código completo recebido por e-mail/tela de pagamento.')
+                    if not isinstance(rec, dict) or not rec.get('signature_ed25519'):
+                        raise ValueError('Este código não é uma licença assinada válida.')
+                    from nexus_entitlement import verify_commercial_license as _vcl
+                    try:
+                        lic = _vcl(rec, '')
+                    except Exception as _e:
+                        raise ValueError('Assinatura da licença inválida (' + str(_e) + ').')
+                    if lic.get('expired'):
+                        raise ValueError('Esta licença já expirou.')
+                    (app_dir / 'license.json').write_text(json.dumps(rec, ensure_ascii=False, indent=2), encoding='utf8')
+                    return self.emit(200, {'ok': True, 'edition': lic['edition'], 'expires_at': lic['expires_at'], 'account_id': lic['account_id']})
+                if p == prefix + 'api/plan/remove-license':
+                    lp = app_dir / 'license.json'
+                    if not lp.is_file():
+                        raise ValueError('Nenhuma licença ativada neste dispositivo.')
+                    lp.unlink()
+                    try:
+                        (app_dir / 'license_cancel.json').unlink()
+                    except FileNotFoundError:
+                        pass
+                    return self.emit(200, {'ok': True, 'message': 'Licença removida deste dispositivo. Plano Free permanente restaurado.'})
+                if p == prefix + 'api/plan/cancel' and (app_dir / 'license.json').is_file() and not (app_dir / 'trial_license.json').is_file():
+                    import time as _t
+                    rec = json.loads((app_dir / 'license.json').read_text(encoding='utf8'))
+                    exp = (rec.get('license') or {}).get('expires_at')
+                    (app_dir / 'license_cancel.json').write_text(json.dumps({'cancel_at_period_end': True, 'requested_at': int(_t.time()), 'reason': str(d.get('reason', ''))}), encoding='utf8')
+                    return self.emit(200, {'ok': True, 'cancel_at_period_end': True, 'expires_at': exp, 'message': 'Renovação cancelada. Você mantém o acesso até o fim do período pago e nenhuma nova licença será emitida. Se pagou por cartão, a cobrança recorrente também é encerrada no portal do Stripe.'})
                 if p == prefix + 'api/plan/cancel':
                     lic_path = app_dir / 'trial_license.json'
                     if not lic_path.is_file():

@@ -166,8 +166,13 @@ def capture_screen(
     *,
     region: dict[str, int] | None = None,
     include_base64: bool = False,
+    max_width: int | None = None,
+    inline_limit: int = 2_000_000,
 ) -> dict[str, Any]:
-    """Capture desktop screen (or region) to lossless PNG via Win32 GDI BitBlt."""
+    """Capture desktop screen (or region) to lossless PNG via Win32 GDI BitBlt.
+
+    max_width: if smaller than the capture width, GDI downscales (HALFTONE) so live frames stay small.
+    """
     _require_windows()
     full_w, full_h = screen_size()
     if region is not None:
@@ -201,17 +206,33 @@ def capture_screen(
     gdi32.DeleteObject.argtypes = [wintypes.HGDIOBJ]
     gdi32.DeleteDC.argtypes = [wintypes.HDC]
 
+    out_w, out_h = w, h
+    if max_width and w > int(max_width):
+        out_w = max(1, int(max_width))
+        out_h = max(1, round(h * out_w / w))
+    scaled = (out_w, out_h) != (w, h)
+    gdi32.StretchBlt.argtypes = [wintypes.HDC, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.HDC, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.DWORD]
+    gdi32.StretchBlt.restype = wintypes.BOOL
+    gdi32.SetStretchBltMode.argtypes = [wintypes.HDC, ctypes.c_int]
+    gdi32.SetStretchBltMode.restype = ctypes.c_int
+
     hdc_screen = user32.GetDC(None)
     if not hdc_screen:
         raise GuiDenied('Unable to acquire screen DC')
     hdc_mem = gdi32.CreateCompatibleDC(hdc_screen)
-    hbmp = gdi32.CreateCompatibleBitmap(hdc_screen, w, h)
+    hbmp = gdi32.CreateCompatibleBitmap(hdc_screen, out_w, out_h)
     old = gdi32.SelectObject(hdc_mem, hbmp)
     try:
         CAPTUREBLT = 0x40000000
-        ok = gdi32.BitBlt(hdc_mem, 0, 0, w, h, hdc_screen, x, y, SRCCOPY | CAPTUREBLT)
-        if not ok:
-            ok = gdi32.BitBlt(hdc_mem, 0, 0, w, h, hdc_screen, x, y, SRCCOPY)
+        if scaled:
+            gdi32.SetStretchBltMode(hdc_mem, 4)  # HALFTONE
+            ok = gdi32.StretchBlt(hdc_mem, 0, 0, out_w, out_h, hdc_screen, x, y, w, h, SRCCOPY | CAPTUREBLT)
+            if not ok:
+                ok = gdi32.StretchBlt(hdc_mem, 0, 0, out_w, out_h, hdc_screen, x, y, w, h, SRCCOPY)
+        else:
+            ok = gdi32.BitBlt(hdc_mem, 0, 0, w, h, hdc_screen, x, y, SRCCOPY | CAPTUREBLT)
+            if not ok:
+                ok = gdi32.BitBlt(hdc_mem, 0, 0, w, h, hdc_screen, x, y, SRCCOPY)
         if not ok:
             err = ctypes.get_last_error()
             if err == 6:
@@ -219,16 +240,16 @@ def capture_screen(
             raise GuiDenied(f'Screen capture BitBlt failed (WinError {err})')
         bmi = _BITMAPINFO()
         bmi.bmiHeader.biSize = ctypes.sizeof(_BITMAPINFOHEADER)
-        bmi.bmiHeader.biWidth = w
-        bmi.bmiHeader.biHeight = -h  # negative = top-down DIB
+        bmi.bmiHeader.biWidth = out_w
+        bmi.bmiHeader.biHeight = -out_h  # negative = top-down DIB
         bmi.bmiHeader.biPlanes = 1
         bmi.bmiHeader.biBitCount = 32
         bmi.bmiHeader.biCompression = BI_RGB
-        buf = ctypes.create_string_buffer(w * h * 4)
-        lines = gdi32.GetDIBits(hdc_mem, hbmp, 0, h, buf, ctypes.byref(bmi), DIB_RGB_COLORS)
+        buf = ctypes.create_string_buffer(out_w * out_h * 4)
+        lines = gdi32.GetDIBits(hdc_mem, hbmp, 0, out_h, buf, ctypes.byref(bmi), DIB_RGB_COLORS)
         if lines == 0:
             raise GuiDenied('Screen capture GetDIBits failed')
-        png_bytes = encode_rgba_to_png(w, h, buf.raw)
+        png_bytes = encode_rgba_to_png(out_w, out_h, buf.raw)
     finally:
         gdi32.SelectObject(hdc_mem, old)
         gdi32.DeleteObject(hbmp)
@@ -244,8 +265,8 @@ def capture_screen(
 
     result: dict[str, Any] = {
         'ok': True,
-        'width': w,
-        'height': h,
+        'width': out_w,
+        'height': out_h,
         'screen_width': full_w,
         'screen_height': full_h,
         'region': {'x': x, 'y': y, 'width': w, 'height': h},
@@ -254,7 +275,7 @@ def capture_screen(
         'path': saved_path,
     }
     if include_base64:
-        if len(png_bytes) > 2_000_000:
+        if len(png_bytes) > inline_limit:
             result['base64_omitted'] = 'PNG exceeds 2MB inline limit; read from saved path'
         else:
             result['base64_png'] = base64.b64encode(png_bytes).decode('ascii')
