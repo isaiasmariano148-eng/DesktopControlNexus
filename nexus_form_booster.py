@@ -319,6 +319,15 @@ def evaluate_booster_access(
             discount_pct=0,
         )
 
+    # Ultra: Form Booster included in the plan (exclusive speed feature)
+    if ed == "ultra":
+        return BoosterAccessDecision(
+            allowed=True,
+            mode="ultra_included",
+            reason="Booster de Preenchimento incluso no plano Ultra.",
+            discount_pct=0,
+        )
+
     # Basic tiers cannot unlock this add-on after trial
     if ed not in ADDON_ELIGIBLE_EDITIONS:
         return BoosterAccessDecision(
