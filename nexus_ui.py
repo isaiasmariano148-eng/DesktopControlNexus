@@ -1102,6 +1102,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
                 <button type="button" id="btnMgRemove" class="btn danger">Remover licença deste PC</button>
               </div>
               <div id="managePlanMsg" class="note hidden" style="margin-top:8px"></div>
+              <div style="margin-top:10px"><strong>Computadores deste plano</strong> <span id="devCountTxt" class="sub"></span>
+                <div id="devListBox" style="margin-top:6px"></div>
+              </div>
             </div>
           </div>
                     <div class="card" style="grid-column:1/-1;border-color:color-mix(in srgb,var(--accent) 42%,var(--edge))">
@@ -1970,7 +1973,25 @@ async function renderMyPlan(){
     $('managePlanInfo').innerHTML='<strong>'+lbl+'</strong>'+(dt?' · válido até '+dt:'')+'<br>Ao cancelar, o plano continua ativo até o fim do período já pago e depois volta ao Free. <strong>Se você pagou por cartão (Stripe), confirme também o encerramento da assinatura no recibo/portal de pagamento</strong>; pagamentos por Pix não renovam sozinhos.';
   }catch(e){ if($('myPlanLine')) $('myPlanLine').textContent='Plano: '+e.message; }
 }
-$('btnManagePlan')?.addEventListener('click',()=>$('managePlanPanel').classList.toggle('hidden'));
+async function loadPlanDevices(){
+  const box=$('devListBox'); if(!box) return;
+  try{
+    const r=await api('plan/devices',{action:'list'});
+    $('devCountTxt').textContent='('+r.count+' de '+r.limit+' em uso)';
+    box.replaceChildren(...(r.devices||[]).map(d=>{
+      const row=document.createElement('div'); row.className='dev-row'; row.style.marginTop='4px';
+      const left=document.createElement('div');
+      left.textContent=(d.name||'PC')+(d.id===r.this_device?' · este computador':'')+' · visto '+new Date((d.last_seen||0)*1000).toLocaleString('pt-BR');
+      const b=document.createElement('button'); b.className='btn danger'; b.type='button'; b.textContent='Revogar';
+      b.addEventListener('click',async()=>{
+        if(!confirm('Revogar o computador "'+(d.name||'PC')+'"? Ele volta ao plano Free.')) return;
+        try{await api('plan/devices',{action:'revoke',revoke_id:d.id}); loadPlanDevices();}catch(e){alert(e.message);}
+      });
+      row.append(left,b); return row;
+    }));
+  }catch(e){ box.textContent=e.message; }
+}
+$('btnManagePlan')?.addEventListener('click',()=>{ $('managePlanPanel').classList.toggle('hidden'); loadPlanDevices(); });
 $('btnMgCancel')?.addEventListener('click',async()=>{
   const m=$('managePlanMsg'); m.classList.remove('hidden');
   if(!confirm('Cancelar a renovação deste plano ao fim do período pago?')) return;
@@ -3163,6 +3184,48 @@ refresh().then(()=>{
 FIXED_UI_PORT = 47820
 
 
+DEVICES_API = 'https://dcn-devices.vercel.app/api/devices'
+
+
+def _device_hash() -> str:
+    import hashlib as _h
+    mid = os.environ.get('NEXUS_TEST_MACHINE_ID', '')
+    try:
+        if mid:
+            raise OSError('test machine id')
+        import winreg as _wr
+        with _wr.OpenKey(_wr.HKEY_LOCAL_MACHINE, r'SOFTWARE\Microsoft\Cryptography', 0, _wr.KEY_READ | _wr.KEY_WOW64_64KEY) as k:
+            mid = str(_wr.QueryValueEx(k, 'MachineGuid')[0])
+    except Exception:
+        mid = mid or platform.node() or 'unknown'
+    return _h.sha256((mid + '|dcn-devices-v1').encode('utf8')).hexdigest()
+
+
+def _license_code_from_record(rec: dict) -> str:
+    import base64 as _b64
+    raw = json.dumps(rec, ensure_ascii=False, separators=(',', ':')).encode('utf8')
+    return 'NXL1.' + _b64.urlsafe_b64encode(raw).decode('ascii').rstrip('=')
+
+
+def _devices_call(rec: dict, action: str = 'register', **extra) -> tuple[int, dict]:
+    """Talk to the device-registry server. Returns (0, {}) when offline (callers degrade gracefully)."""
+    import urllib.request as _ur
+    import urllib.error as _ue
+    body = {'license': _license_code_from_record(rec), 'action': action, 'device_hash': _device_hash(), 'name': (platform.node() or 'PC')[:40]}
+    body.update(extra)
+    req = _ur.Request(DEVICES_API, data=json.dumps(body).encode('utf8'), headers={'Content-Type': 'application/json', 'User-Agent': f'DesktopControlNexus/{VERSION}'}, method='POST')
+    try:
+        with _ur.urlopen(req, timeout=8) as r:
+            return r.status, json.loads(r.read().decode('utf8') or '{}')
+    except _ue.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read().decode('utf8') or '{}')
+        except Exception:
+            return e.code, {}
+    except Exception:
+        return 0, {}
+
+
 _GEO_CACHE = {'t': 0.0, 'v': None}
 
 
@@ -3318,7 +3381,21 @@ def make_ui_server(
                 _lf = _ad / 'license.json'
                 if _lf.is_file():
                     try:
-                        _b = (json.loads(_lf.read_text(encoding='utf8')).get('license') or {})
+                        _rec0 = json.loads(_lf.read_text(encoding='utf8'))
+                        _b = (_rec0.get('license') or {})
+                        try:
+                            import time as _tm
+                            _ms = _ad / 'devices_last_sync.txt'
+                            if not _ms.is_file() or _tm.time() - _ms.stat().st_mtime > 1800:
+                                _hs, _hj = _devices_call(_rec0, 'register')
+                                if _hs in (200,):
+                                    _ms.write_text(str(int(_tm.time())), encoding='utf8')
+                                elif _hs == 403 and _hj.get('error') == 'device_limit_reached':
+                                    _lf.unlink()
+                                    _info['device_revoked'] = True
+                                    return self.emit(200, {'has_license': False, 'cancel_at_period_end': False, 'device_revoked': True, 'message': 'Este computador foi removido da licença (limite de computadores do plano). Voltou ao Free.'})
+                        except Exception:
+                            pass
                         _info.update({'has_license': True, 'edition': _b.get('edition'), 'expires_at': _b.get('expires_at'), 'market': _b.get('market'),
                                       'cancel_at_period_end': (_ad / 'license_cancel.json').is_file() or bool(_b.get('cancel_at_period_end'))})
                     except Exception:
@@ -3547,12 +3624,37 @@ def make_ui_server(
                         raise ValueError('Assinatura da licença inválida (' + str(_e) + ').')
                     if lic.get('expired'):
                         raise ValueError('Esta licença já expirou.')
+                    _st, _dj = _devices_call(rec, 'register')
+                    if _st == 403 and _dj.get('error') == 'device_limit_reached':
+                        _names = ', '.join(f"{d.get('name', 'PC')} ({d.get('id')})" for d in (_dj.get('devices') or []))
+                        raise ValueError(f"Limite de computadores deste plano atingido ({_dj.get('limit')}). Computadores ativos: {_names}. Em um deles, abra Configurações > Meu plano > Gerir plano e revogue um computador, ou remova a licença lá; depois ative aqui de novo.")
                     (app_dir / 'license.json').write_text(json.dumps(rec, ensure_ascii=False, indent=2), encoding='utf8')
+                    try:
+                        (app_dir / 'devices_last_sync.txt').write_text(str(int(__import__('time').time())), encoding='utf8')
+                    except Exception:
+                        pass
                     return self.emit(200, {'ok': True, 'edition': lic['edition'], 'expires_at': lic['expires_at'], 'account_id': lic['account_id']})
+                if p == prefix + 'api/plan/devices':
+                    _lf2 = app_dir / 'license.json'
+                    if not _lf2.is_file():
+                        raise ValueError('Nenhuma licença ativada neste dispositivo.')
+                    _rec2 = json.loads(_lf2.read_text(encoding='utf8'))
+                    _act = 'revoke' if str(d.get('action')) == 'revoke' else 'list'
+                    _s2, _j2 = _devices_call(_rec2, _act, **({'revoke_id': str(d.get('revoke_id', ''))} if _act == 'revoke' else {}))
+                    if _s2 == 0:
+                        raise ValueError('Sem conexão com o servidor de licenças. Tente novamente quando estiver online.')
+                    if _s2 >= 400:
+                        raise ValueError(str(_j2.get('error') or 'Falha ao consultar computadores.'))
+                    return self.emit(200, {**_j2, 'this_device': _device_hash()[:8]})
                 if p == prefix + 'api/plan/remove-license':
                     lp = app_dir / 'license.json'
                     if not lp.is_file():
                         raise ValueError('Nenhuma licença ativada neste dispositivo.')
+                    try:
+                        _rl = json.loads(lp.read_text(encoding='utf8'))
+                        _devices_call(_rl, 'revoke', revoke_id=_device_hash()[:8])
+                    except Exception:
+                        pass
                     lp.unlink()
                     try:
                         (app_dir / 'license_cancel.json').unlink()
