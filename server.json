@@ -3,16 +3,16 @@
   "name": "io.github.isaiasmariano148-eng/desktop-control-nexus",
   "title": "Desktop Control Nexus",
   "description": "Zero-telemetry Windows MCP (39 tools): Screen OCR, UIA, Live Remote, Form Booster & SHA-256 edits.",
-  "version": "1.5.24",
+  "version": "1.5.25",
   "repository": {
     "url": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
     "source": "github"
   },
   "packages": [
     {
-      "registryType": "mcpb",
-      "identifier": "https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/download/v1.5.24/DesktopControlNexus-win-x64.mcpb",
-      "fileSha256": "588420fa70f736cf66d20d1a0cc952123bf001a9d03b2ddaa0d06ce34ecc7615",
+      "registryType": "npm",
+      "identifier": "desktop-control-nexus",
+      "version": "1.5.25",
       "transport": {
         "type": "stdio"
       }
