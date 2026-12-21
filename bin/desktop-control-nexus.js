@@ -16,7 +16,7 @@ const REPO = 'isaiasmariano148-eng/DesktopControlNexus';
 const DOWNLOAD_BASE = `https://github.com/${REPO}/releases/latest/download`;
 
 function serveCrossPlatformIntrospection() {
-  let pkg = { version: '1.5.16' };
+  let pkg = { version: '1.5.17' };
   let tools = [];
   try {
     pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
@@ -45,7 +45,7 @@ function serveCrossPlatformIntrospection() {
       return ok({
         protocolVersion: ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'].includes(pv) ? pv : '2025-11-25',
         capabilities: { tools: { listChanged: false }, resources: {}, prompts: {} },
-        serverInfo: { name: 'desktop-control-nexus', version: pkg.version || '1.5.16' },
+        serverInfo: { name: 'desktop-control-nexus', version: pkg.version || '1.5.17' },
         instructions: 'Desktop Control Nexus (39 native Windows MCP tools): WinRT Screen OCR, UIA Turbo, Live Remote Viewer, SHA-256 surgical file edits, UTF-8 PowerShell, winget & Form-Fill Booster.'
       });
     }

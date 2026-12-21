@@ -1087,7 +1087,24 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <!-- VIEW: SETTINGS -->
       <section id="view-settings" class="view hidden">
         <div class="bento-grid">
-          <div class="card" style="grid-column:1/-1;border-color:color-mix(in srgb,var(--accent) 42%,var(--edge))">
+          <div class="card" id="myPlanCard" style="grid-column:1/-1;border-color:rgba(212,175,55,.5)">
+            <h3 style="display:flex;align-items:center;gap:8px;font-size:17.5px"><span id="myPlanIcon" class="plan-ic-free"></span><span>Meu plano</span></h3>
+            <div id="myPlanLine" style="font-size:15px;font-weight:700;margin:4px 0">Carregando…</div>
+            <div id="myPlanSub" class="sub" style="font-size:12.5px"></div>
+            <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+              <button type="button" id="btnManagePlan" class="btn primary">Gerir plano</button>
+              <button type="button" class="btn" data-jump="plans">Ver planos</button>
+            </div>
+            <div id="managePlanPanel" class="note hidden" style="margin-top:10px">
+              <div id="managePlanInfo" style="margin-bottom:8px;font-size:12.5px"></div>
+              <div class="row" style="gap:8px;flex-wrap:wrap">
+                <button type="button" id="btnMgCancel" class="btn">Cancelar renovação ao fim do período</button>
+                <button type="button" id="btnMgRemove" class="btn danger">Remover licença deste PC</button>
+              </div>
+              <div id="managePlanMsg" class="note hidden" style="margin-top:8px"></div>
+            </div>
+          </div>
+                    <div class="card" style="grid-column:1/-1;border-color:color-mix(in srgb,var(--accent) 42%,var(--edge))">
             <h3 style="display:flex;align-items:center;gap:8px;font-size:17.5px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/></svg> <span class="set-h3-txt" id="sgTitle">Conta &amp; Login (OAuth Real · GitHub &amp; Google)</span></h3>
             <p class="sub" id="sgSub" style="font-size:13px">Autenticação real no navegador oficial (GitHub OAuth / Device Flow e Google OAuth PKCE RFC 8252) com retorno verificado ao aplicativo — nunca simulamos login. Você também pode usar modo local com e-mail ou e-mail institucional para liberar Educação &amp; Equipe.</p>
             <p class="sub" id="sgEulaNote" style="font-size:11px;line-height:1.45;margin:8px 0 0;padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.25);background:rgba(15,23,42,.35);color:#cbd5e1"><strong>Termos de Uso / EULA:</strong> Ao iniciar ou fazer login, você declara ciência de que o Desktop Control Nexus está em evolução e atualização contínua (&ldquo;como está&rdquo; / <em>as-is</em>). Atualizações podem adicionar, alterar ou descontinuar ferramentas, recursos ou benefícios sem aviso prévio (inclusive sem custo adicional, conforme o plano ativo). Recomendamos manter sempre a versão mais recente.</p>
@@ -1178,7 +1195,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
         <span class="sec-badge">✅ <strong>SHA-256</strong> · Binário Verificado</span>
         <span class="sec-badge">🔐 <strong>Cofre .env</strong> · Segredos Bloqueados</span>
         <span class="sec-badge">📋 <strong>Auditoria Local</strong> · Auto-Update Ativo</span>
-          <a class="sec-badge" href="https://scorecard.dev/viewer/?uri=github.com/isaiasmariano148-eng/DesktopControlNexus" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border-color:rgba(52,211,153,.5)" title="Verificar nota oficial ao vivo na Linux Foundation OpenSSF Scorecard">🏅 <strong>OpenSSF 7.4/10</strong> · CodeQL + Fuzzing + SLSA L3 ↗</a>
+          <a class="sec-badge" href="https://scorecard.dev/viewer/?uri=github.com/isaiasmariano148-eng/DesktopControlNexus" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border-color:rgba(52,211,153,.5)" title="Verificar nota oficial ao vivo na Linux Foundation OpenSSF Scorecard">🏅 <strong>OpenSSF Scorecard</strong> · CodeQL + Fuzzing + SLSA L3 ↗</a>
           <a class="sec-badge" href="https://www.bestpractices.dev/en/projects/17861" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border-color:rgba(52,211,153,.5)" title="Selo oficial Linux Foundation OpenSSF Best Practices Passing #17861 (67/67)">✅ <strong>Best Practices Passing</strong> · #17861 ↗</a>
       </div>
 <div id="nexusSealBar" style="display:flex;justify-content:center;gap:14px;margin:14px 0 6px;flex-wrap:wrap">
@@ -1388,6 +1405,7 @@ function showView(v){
   const promo=$('homePlanPromoBanner');
   if(promo) promo.classList.toggle('hidden',v==='plans');
   if(v==='plans'){ renderPlans(); }else{ stopPlanCrownFx(); }
+  if(v==='settings'){ try{renderMyPlan()}catch(_){} }
   try{window.scrollTo({top:0,behavior:'smooth'})}catch{}
 }
 
@@ -1926,6 +1944,40 @@ async function refresh(){
 }
 
 const on=(id,ev,fn)=>{const el=$(id);if(el)el.addEventListener(ev,fn);};
+const PLAN_SESS={essential:2,pro:4,ultra:12,edu_student:4,edu_teacher:4,edu_classroom_seat:2,edu_federal_institution:16,business_free:2,business:12,business_platinum:24,business_black:48,local_free:1};
+async function renderMyPlan(){
+  try{
+    const st=(currentState&&currentState.status)||(await api('status')).status; const inf=await api('plan/info');
+    const ed=inf.has_license?inf.edition:(st.edition||'local_free');
+    const lbl={owner_full:'Owner (desenvolvedor)',local_free:'Free',essential:'Essencial',pro:'Pro',ultra:'Ultra',edu_student:'Estudante · Pro',edu_teacher:'Professor · Pro',edu_classroom_seat:'Turma · Pro',edu_federal_institution:'Univ. Federal · Prime',business_free:'Empresas Free',business:'Empresas Prime',business_platinum:'Empresas Platinum',business_black:'Empresas Black'}[ed]||ed;
+    const paid=!['local_free','owner_full'].includes(ed);
+    $('myPlanIcon').className=(paid||ed==='owner_full')?'plan-ic-crown':'plan-ic-free';
+    $('myPlanLine').textContent='Plano ativo: '+lbl;
+    const dt=inf.expires_at?new Date(inf.expires_at*1000).toLocaleDateString('pt-BR'):'';
+    let sub='Sessões simultâneas do plano: até '+(PLAN_SESS[ed]||1)+'.';
+    if(inf.has_license){ sub=(inf.cancel_at_period_end?'Renovação CANCELADA — acesso até '+dt+', depois volta ao Free sem nova cobrança. ':'Renova/vence em '+dt+'. ')+sub; }
+    else if(!paid){ sub='Plano gratuito: nada a cancelar, sem cobrança. '+sub; }
+    $('myPlanSub').textContent=sub;
+    $('btnManagePlan').style.display=inf.has_license?'':'none';
+    $('btnMgCancel').disabled=!!inf.cancel_at_period_end;
+    $('btnMgCancel').textContent=inf.cancel_at_period_end?'Renovação já cancelada':'Cancelar renovação ao fim do período';
+    $('managePlanInfo').innerHTML='<strong>'+lbl+'</strong>'+(dt?' · válido até '+dt:'')+'<br>Ao cancelar, o plano continua ativo até o fim do período já pago e depois volta ao Free. <strong>Se você pagou por cartão (Stripe), confirme também o encerramento da assinatura no recibo/portal de pagamento</strong>; pagamentos por Pix não renovam sozinhos.';
+  }catch(e){ if($('myPlanLine')) $('myPlanLine').textContent='Plano: '+e.message; }
+}
+$('btnManagePlan')?.addEventListener('click',()=>$('managePlanPanel').classList.toggle('hidden'));
+$('btnMgCancel')?.addEventListener('click',async()=>{
+  const m=$('managePlanMsg'); m.classList.remove('hidden');
+  if(!confirm('Cancelar a renovação deste plano ao fim do período pago?')) return;
+  try{const r=await api('plan/cancel',{reason:'user_requested_end_of_period'}); m.className='note ok'; m.textContent=r.message||'Renovação cancelada.'; renderMyPlan();}
+  catch(e){m.className='note err'; m.textContent=e.message;}
+});
+$('btnMgRemove')?.addEventListener('click',async()=>{
+  const m=$('managePlanMsg'); m.classList.remove('hidden');
+  if(!confirm('Remover a licença deste PC e voltar ao Free? (Isso NÃO cancela a cobrança; cancele a renovação antes se for o caso.)')) return;
+  try{const r=await api('plan/remove-license',{}); m.className='note ok'; m.textContent=r.message||'Licença removida.'; renderMyPlan(); try{refresh()}catch(_){}}
+  catch(e){m.className='note err'; m.textContent=e.message;}
+});
+
 const SEAL_VERSION='2026-12-20';
 const SEAL_ITEMS=[
  'Todos os botões do painel clicados de verdade, com efeito comprovado e 0 erros de script.',
@@ -2863,6 +2915,7 @@ $('btnEduVerify').addEventListener('click',async()=>{
       verifiedEduEmail=email;
       setEduVisibility(true);
       const isT=(r.detected_role==='teacher'||r.is_public_school_teacher);
+      const _rs=r.is_researcher?(' · Pesquisador: acesso por semestre ('+(r.access_term_days||180)+' dias), renovável com reverificação'):'';
       const badgeTxt=r.is_federal_institution
         ? ('✓ Instituição Federal Verificada · Empresas Prime Grátis ('+r.domain+')')
         : (r.is_public_school_teacher
@@ -2870,7 +2923,7 @@ $('btnEduVerify').addEventListener('click',async()=>{
             : ('✓ E-mail Institucional Verificado · Plano Pro Grátis ('+r.domain+')'));
       $('eduBadgeWrap').innerHTML='<div class="verified-badge'+(isT||r.is_federal_institution?' teacher':'')+'">'+badgeTxt+'</div>';
       $('eduNote').className='note ok';
-      $('eduNote').textContent='Elegível ('+r.institution_category+')! Renovação a cada '+r.max_renewal_days+' dias · Hash local: '+r.email_sha256.slice(0,16)+'…';
+      $('eduNote').textContent='Elegível ('+r.institution_category+')! Renovação a cada '+r.max_renewal_days+' dias'+_rs+' · Hash local: '+r.email_sha256.slice(0,16)+'…';
     }else{
       $('eduBadgeWrap').innerHTML='';
       $('eduNote').className='note err';
@@ -3206,6 +3259,18 @@ def make_ui_server(
                         },
                     },
                 )
+            if p == prefix + 'api/plan/info' and self.auth_ok():
+                _ad = policy_getter().parent
+                _info = {'has_license': False, 'cancel_at_period_end': False}
+                _lf = _ad / 'license.json'
+                if _lf.is_file():
+                    try:
+                        _b = (json.loads(_lf.read_text(encoding='utf8')).get('license') or {})
+                        _info.update({'has_license': True, 'edition': _b.get('edition'), 'expires_at': _b.get('expires_at'), 'market': _b.get('market'),
+                                      'cancel_at_period_end': (_ad / 'license_cancel.json').is_file() or bool(_b.get('cancel_at_period_end'))})
+                    except Exception:
+                        pass
+                return self.emit(200, _info)
             if p == prefix + 'api/mesh/overview' and self.auth_ok():
                 return self.emit(200, DeviceMeshStore(policy_getter().parent).overview())
             if p == prefix + 'api/remote-view/windows' and self.auth_ok():
