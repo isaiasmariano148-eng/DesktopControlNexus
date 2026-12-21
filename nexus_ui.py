@@ -3241,6 +3241,13 @@ def make_ui_server(
                 self.wfile.write(raw)
                 return
             if p == prefix + 'api/status' and self.auth_ok():
+                try:
+                    import time as _tt
+                    _mk = policy_getter().parent / 'ui_last_seen.txt'
+                    if not _mk.is_file() or _tt.time() - _mk.stat().st_mtime > 20:
+                        _mk.write_text(str(int(_tt.time())), encoding='utf8')
+                except Exception:
+                    pass
                 core = NexusRemoteCore(_active_policy())
                 tools = [
                     {'name': t['name'], 'description': t['description'], 'tier': 'free' if t['name'] in FREE_TOOLS else 'pro'}
@@ -3862,9 +3869,22 @@ def _is_fixed_ui_alive(port: int = FIXED_UI_PORT) -> bool:
     return False
 
 
+def _ui_tab_recently_alive(**kwargs) -> bool:
+    try:
+        import time as _tt
+        getter = kwargs.get('owner_policy_getter') or kwargs.get('policy_getter')
+        mk = Path(getter()).parent / 'ui_last_seen.txt'
+        return mk.is_file() and (_tt.time() - mk.stat().st_mtime) < 600
+    except Exception:
+        return False
+
+
 def launch_dashboard(**kwargs) -> None:
+    _skip_open = _ui_tab_recently_alive(**kwargs)
     if _is_fixed_ui_alive(FIXED_UI_PORT):
         url = f'http://127.0.0.1:{FIXED_UI_PORT}/'
+        if _skip_open:
+            return
         try:
             if os.name == 'nt':
                 os.startfile(url)  # type: ignore[attr-defined]
@@ -3889,8 +3909,8 @@ def launch_dashboard(**kwargs) -> None:
             report_anonymous_activation(app_dir, edition=ed, version=VERSION, provider='gui_launch')
     except Exception:
         pass
-    opened = False
-    if os.name == 'nt':
+    opened = bool(_skip_open)
+    if os.name == 'nt' and not opened:
         try:
             os.startfile(url)  # type: ignore[attr-defined]
             opened = True
