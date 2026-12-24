@@ -414,6 +414,11 @@ def install_exe(confirmed: bool = False) -> str:
     return str(target)
 
 
+def ps_quote(value: object) -> str:
+    """PowerShell literal string: accents, $ and quotes in a path stay as they are."""
+    return "'" + str(value).replace("'", "''") + "'"
+
+
 def create_windows_shortcuts(
     exe_path: str | Path,
     *,
@@ -437,11 +442,11 @@ def create_windows_shortcuts(
             lnk_path.parent.mkdir(parents=True, exist_ok=True)
             ps_script = (
                 "$ws = New-Object -ComObject WScript.Shell; "
-                f"$sc = $ws.CreateShortcut({json.dumps(str(lnk_path))}); "
-                f"$sc.TargetPath = {json.dumps(target_exe)}; "
-                f"$sc.WorkingDirectory = {json.dumps(workdir)}; "
+                f"$sc = $ws.CreateShortcut({ps_quote(lnk_path)}); "
+                f"$sc.TargetPath = {ps_quote(target_exe)}; "
+                f"$sc.WorkingDirectory = {ps_quote(workdir)}; "
                 "$sc.Description = 'Desktop Control Nexus — Privacy-First Windows MCP'; "
-                f"$sc.IconLocation = {json.dumps(target_exe + ',0')}; "
+                f"$sc.IconLocation = {ps_quote(target_exe + ',0')}; "
                 "$sc.Save()"
             )
             r = subprocess.run(

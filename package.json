@@ -1,7 +1,7 @@
 {
   "name": "desktop-control-nexus",
   "mcpName": "io.github.isaiasmariano148-eng/desktop-control-nexus",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Privacy-first Windows MCP server (39 tools): Screen Reading, Remote Desktop Viewer (TeamViewer Web alternative), Ultra-Fast Semantic Form-Fill Booster (7-day free trial), Clipboard, GUI automation, OAuth 2.1, SHA-256 edits & winget.",
   "license": "MIT",
   "author": "Isaias Mariano (Nexus IA by BeFree)",

@@ -2,6 +2,14 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.6.1] - 2026-12-24
+
+### Fixed
+- Updating from the app screen now really installs the new version and reopens the app. Before, the app closed, stayed on the old version and recorded the update as applied. **Coming from 1.6.0 or older, download 1.6.1 once from the releases page.**
+- If the update cannot be installed, the app says why and stays open.
+- A slow PC no longer fails the check of the new version after 30 seconds or leaves that check running.
+- Shortcuts are created when the Windows user folder has accents.
+
 ## [1.6.0] - 2026-12-23
 
 ### Added

@@ -203,6 +203,42 @@ def fetch_latest_release(current: str, *, include_prerelease: bool = False, time
     return candidate
 
 
+def _run_self_check(exe: Path, *, timeout: int = 120) -> bool:
+    """Run `exe --self-check`. On timeout ends the whole tree: the one-file EXE runs as a parent and a child."""
+    flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000) if os.name == 'nt' else 0
+    p = subprocess.Popen([str(exe), '--self-check'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=_clean_env(), creationflags=flags)
+    try:
+        out, _ = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        if os.name == 'nt':
+            subprocess.run(['taskkill', '/PID', str(p.pid), '/T', '/F'], capture_output=True, creationflags=flags)
+        p.kill()
+        p.communicate()
+        return False
+    return p.returncode == 0 and 'SELF_CHECK_OK' in out
+
+
+def _clean_env() -> dict[str, str]:
+    """Environment without this process's PyInstaller state, so another EXE unpacks its own files."""
+    env = {
+        k: v for k, v in os.environ.items()
+        if not k.upper().startswith(('_MEIPASS', '_PYI_')) and k.upper() not in ('TCL_LIBRARY', 'TK_LIBRARY')
+    }
+    env['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
+    return env
+
+
+def _start_app(exe: Path) -> None:
+    # Never add DETACHED_PROCESS here: console programs started with it can exit at once, with code 0.
+    flags = (
+        getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000) | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0x00000200)
+    ) if os.name == 'nt' else 0
+    subprocess.Popen(
+        [str(exe)], cwd=str(exe.parent), env=_clean_env(), creationflags=flags, close_fds=True,
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+
+
 class AutoUpdater:
     """Manages safe background download, SHA-256 staging, self-check apply, rollback, and changelog."""
 
@@ -241,6 +277,9 @@ class AutoUpdater:
             la = default.get('last_applied_version')
             if la and version_tuple(self.current_version) > version_tuple(str(la)):
                 default['last_applied_version'] = self.current_version
+            if default['last_result'] == 'applying_restart' and version_tuple(self.current_version) < version_tuple(str(la)):
+                # Up to 1.6.0 this was recorded before the swap, which never happened.
+                default.update(last_result='check_failed', last_applied_version=None, last_error=f'A atualização para v{la} não foi concluída.')
         except Exception:
             pass
         return default
@@ -249,84 +288,15 @@ class AutoUpdater:
         _atomic_write_json(self.state_file, state)
 
     def schedule_live_swap_and_relaunch(self, target_exe: Path, *, relaunch: bool = True) -> dict[str, Any]:
-        """Verify staged EXE (SHA-256 + --self-check) and launch a hidden helper to swap and relaunch."""
-        st = self.load_state()
-        staged_raw = st.get('staged_path')
-        expected_sha = st.get('staged_sha256')
-        staged_ver = st.get('staged_version')
-        if not staged_raw or not expected_sha or not staged_ver:
+        """Swap the running EXE for the staged one, then open the new version. Raises, with the app untouched, if it cannot."""
+        res = self.apply_staged(target_exe)
+        if not res.get('applied'):
+            if res.get('pending_restart'):
+                raise UpdateDenied('O Windows não deixou trocar o arquivo do aplicativo. A versão atual continua funcionando; feche os programas de IA que usam o Nexus e tente de novo.')
             raise UpdateDenied('Nenhuma atualização preparada para instalar. Clique em Verificar agora.')
-        staged_path = no_links(Path(staged_raw))
-        verify_exe_sha256(staged_path, expected_sha)
-        # Validate staged binary before replacing running EXE
-        chk = subprocess.run([str(staged_path), '--self-check'], capture_output=True, text=True, timeout=30, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000) if os.name == 'nt' else 0)
-        if chk.returncode != 0:
-            raise UpdateDenied('O binário baixado falhou no --self-check de segurança.')
-        target = no_links(Path(target_exe).resolve())
-        backup = target.with_name(target.stem + '.previous.exe')
-        aside = target.with_name(f'{target.stem}.replacing.{int(time.time())}.exe')
-        old_pid = os.getpid()
-        relaunch_cmd = f"Start-Process -FilePath $dst;" if relaunch else ""
-        ps_helper = (
-            "$ErrorActionPreference = 'Stop'; "
-            f"try {{ Wait-Process -Id {old_pid} -Timeout 6 -ErrorAction SilentlyContinue }} catch {{}}; "
-            "Start-Sleep -Milliseconds 400; "
-            f"$src = {json.dumps(str(staged_path))}; "
-            f"$dst = {json.dumps(str(target))}; "
-            f"$bak = {json.dumps(str(backup))}; "
-            f"$aside = {json.dumps(str(aside))}; "
-            f"$dir = {json.dumps(str(target.parent))}; "
-            "Get-ChildItem -LiteralPath $dir -Filter '*.replacing.*.exe' -ErrorAction SilentlyContinue | "
-            "  ForEach-Object { try { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop } catch {} }; "
-            "$swapped = $false; "
-            "for ($i=0; $i -lt 20; $i++) { "
-            "  try { "
-            "    if (Test-Path -LiteralPath $dst) { Copy-Item -LiteralPath $dst -Destination $bak -Force -ErrorAction Stop }; "
-            "    try { "
-            "      Copy-Item -LiteralPath $src -Destination $dst -Force -ErrorAction Stop; "
-            "    } catch { "
-            "      if (Test-Path -LiteralPath $dst) { "
-            "        Move-Item -LiteralPath $dst -Destination $aside -Force -ErrorAction Stop; "
-            "        try { "
-            "          Copy-Item -LiteralPath $src -Destination $dst -Force -ErrorAction Stop; "
-            "        } catch { "
-            "          if ((Test-Path -LiteralPath $aside) -and -not (Test-Path -LiteralPath $dst)) { "
-            "            Move-Item -LiteralPath $aside -Destination $dst -Force -ErrorAction SilentlyContinue "
-            "          }; "
-            "          throw "
-            "        } "
-            "      } else { throw } "
-            "    }; "
-            "    $swapped = $true; break "
-            "  } catch { Start-Sleep -Milliseconds 500 } "
-            "}; "
-            f"if ($swapped) {{ {relaunch_cmd} }}"
-        )
-        clean_env = {
-            k: v for k, v in os.environ.items()
-            if not k.upper().startswith('_MEIPASS') and k.upper() not in ('TCL_LIBRARY', 'TK_LIBRARY', 'PYINSTALLER_RESET_ENVIRONMENT')
-        }
-        clean_env['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
-        creationflags = (
-            getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000)
-            | getattr(subprocess, 'DETACHED_PROCESS', 0x00000008)
-            | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0x00000200)
-        ) if os.name == 'nt' else 0
-        subprocess.Popen(
-            ['powershell.exe', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps_helper],
-            creationflags=creationflags,
-            env=clean_env,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            close_fds=True,
-        )
-        st['last_applied_version'] = staged_ver
-        st['last_applied_at'] = int(time.time())
-        st['last_applied_changelog'] = st.get('staged_changelog', '')
-        st['last_result'] = 'applying_restart'
-        self.save_state(st)
-        return {'ok': True, 'applying_version': staged_ver, 'target': str(target), 'relaunch': relaunch}
+        if relaunch:
+            _start_app(Path(target_exe))
+        return {'ok': True, 'applying_version': res['version'], 'target': str(target_exe), 'relaunch': relaunch}
 
     def set_enabled(self, enabled: bool) -> dict[str, Any]:
         with self._lock:
@@ -413,20 +383,18 @@ class AutoUpdater:
             verify_exe_sha256(staged, expected_sha)
 
             if run_self_check:
-                chk = subprocess.run(
-                    [str(staged), '--self-check'],
-                    capture_output=True,
-                    text=True,
-                    timeout=30,
-                    creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000) if os.name == 'nt' else 0,
-                )
-                if chk.returncode != 0 or 'SELF_CHECK_OK' not in chk.stdout:
+                if not _run_self_check(staged):
                     st['last_result'] = 'self_check_failed'
                     st['last_error'] = f'Staged binary v{new_ver} failed --self-check'
                     self.save_state(st)
                     raise UpdateDenied(st['last_error'])
 
             backup = no_links(target.with_name(target.stem + '.previous.exe'))
+            for old in target.parent.glob(f'{target.stem}.replacing.*.exe'):
+                try:
+                    old.unlink()
+                except OSError:
+                    pass  # still in use by a copy that has not closed yet
             target.parent.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile('wb', dir=target.parent, suffix='.swap', delete=False) as tf:
                 tmp_new = Path(tf.name)
@@ -559,12 +527,6 @@ class AutoUpdater:
             applied = None
             if apply_to is not None:
                 applied = self.apply_staged(apply_to, run_self_check=True)
-                if (
-                    isinstance(applied, dict)
-                    and applied.get('pending_restart')
-                    and st.get('auto_update_enabled', True)
-                ):
-                    applied = self.schedule_live_swap_and_relaunch(apply_to, relaunch=True)
             return {'checked': True, 'update_available': True, 'release': rel, 'applied': applied, 'state': self.load_state()}
         except Exception as exc:
             st['last_check_at'] = now
