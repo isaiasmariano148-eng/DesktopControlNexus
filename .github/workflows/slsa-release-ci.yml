@@ -33,7 +33,7 @@ jobs:
           NEXUS_DISABLE_ACTIVATION_PING: '1'
           TEMP: ${{ github.workspace }}\.ci_tmp
           TMP: ${{ github.workspace }}\.ci_tmp
-        run: mkdir .ci_tmp 2>nul & python -m unittest test_session_guard_and_apps_v141.py test_v154_redesign.py test_oauth_and_device_mesh_v154.py test_license_sync_v155.py test_classroom_mode_and_antivpn_v1510.py test_form_booster_v156.py -v
+        run: mkdir .ci_tmp 2>nul & python -m unittest test_session_guard_and_apps_v141.py test_v154_redesign.py test_oauth_and_device_mesh_v154.py test_license_sync_v155.py test_classroom_mode_and_antivpn_v1510.py test_form_booster_v156.py test_remote_session_v160.py -v
 
   build-and-attest:
     name: Build, Package Release & SLSA Level 3 Provenance
@@ -60,7 +60,7 @@ jobs:
 
       - name: Build DesktopControlNexus.exe
         shell: cmd
-        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name DesktopControlNexus --icon nexus.ico --add-data "pricing.json;." --add-data "llms.txt;." --add-data "nexus.png;." --add-data "nexus.ico;." --add-data "LICENSE;." --add-data "PRIVACY.md;." --add-data "TERMS.md;." --hidden-import nexus_gui_control --hidden-import nexus_form_booster --hidden-import nexus_session_guard --hidden-import nexus_oauth --hidden-import nexus_device_mesh --hidden-import segno desktop_control.py
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name DesktopControlNexus --icon nexus.ico --add-data "pricing.json;." --add-data "llms.txt;." --add-data "nexus.png;." --add-data "nexus.ico;." --add-data "LICENSE;." --add-data "PRIVACY.md;." --add-data "TERMS.md;." --hidden-import nexus_gui_control --hidden-import nexus_form_booster --hidden-import nexus_session_guard --hidden-import nexus_oauth --hidden-import nexus_device_mesh --hidden-import nexus_remote_session --hidden-import nexus_remote_ui --hidden-import nexus_remote_report --hidden-import segno desktop_control.py
 
       - name: Self-check built binary & generate SHA256SUMS.txt
         shell: cmd

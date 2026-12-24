@@ -6,6 +6,13 @@ Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFre
 
 ### Added
 - Remote control between two computers: single-use code, acceptance on the controlled PC, full or partial permissions, time limit, permanent notice with an end button, files, clipboard and local record. Encrypted, direct between the two PCs.
+- The owner always comes first: their mouse and keyboard pause the visitor, Esc 3 times or the red bar ends access at once, and only the owner can add time.
+- Report at the end of each access: programs, startup items, services, tasks, settings and new files that appeared, marked safe, doubtful or to check now.
+- The visitor cannot open the app's own folder or change its settings during access.
+
+### Known limits
+- Works only with someone at the controlled PC; there is no unattended access. Windows administrator prompts must be answered there.
+- Some networks block direct connections; the app says so and access does not start.
 
 ### Changed
 - Privacy texts now say exactly what is sent. The "zero telemetry" wording was removed.
