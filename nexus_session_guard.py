@@ -19,7 +19,10 @@ import os
 import re
 import secrets
 import tempfile
+import threading
 import time
+from contextlib import contextmanager
+from functools import wraps
 from pathlib import Path
 from typing import Any
 
@@ -28,10 +31,90 @@ DEFAULT_IDLE_MINUTES = 30
 MIN_IDLE_MINUTES = 5
 MAX_IDLE_MINUTES = 1440
 CHALLENGE_TTL_SECONDS = 300
+_BUSY_RETRY_SECONDS = 1.5
+_LOCK_WAIT_SECONDS = 10.0
+_ACTIVITY_WRITE_SECONDS = 5  # touch grava no maximo a cada 5 s: a tranca por inatividade so pode vir ate 5 s antes, nunca depois
+
+
+def _retry_while_busy(action):
+    """Windows refuses to open/replace a file for the instant another copy holds it (WinError 5/32).
+
+    Retries only PermissionError, with a short random wait, and re-raises after a bounded time:
+    a file that is really blocked still fails exactly as before (fail closed).
+    """
+    deadline = time.monotonic() + _BUSY_RETRY_SECONDS
+    wait = 0.005
+    while True:
+        try:
+            return action()
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(wait * (0.5 + secrets.randbelow(1000) / 1000))
+            wait = min(wait * 1.6, 0.08)
 
 
 class SessionGuardDenied(ValueError):
     """Raised when session authentication, idle timeout, or human challenge fails."""
+
+
+_held = threading.local()
+
+
+@contextmanager
+def _exclusive(app_dir: Path):
+    """One writer at a time across every running copy (and thread) that shares this folder.
+
+    Without it a copy that read the state before a logout can write it back afterwards and undo the logout.
+    The OS releases the lock if the process dies. If it cannot be taken in time the operation fails (PermissionError).
+    """
+    key = os.path.normcase(os.path.abspath(app_dir))
+    depth = getattr(_held, 'depth', None)
+    if depth is None:
+        depth = _held.depth = {}
+    if depth.get(key):
+        depth[key] += 1
+        try:
+            yield
+        finally:
+            depth[key] -= 1
+        return
+    Path(app_dir).mkdir(parents=True, exist_ok=True)
+    fd = os.open(os.path.join(app_dir, '.session_guard.lock'), os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        deadline = time.monotonic() + _LOCK_WAIT_SECONDS
+        while True:
+            try:
+                if os.name == 'nt':
+                    import msvcrt
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise PermissionError('session state is busy in another running copy')
+                time.sleep(0.005 + secrets.randbelow(15) / 1000)
+        depth[key] = 1
+        try:
+            yield
+        finally:
+            depth[key] = 0
+            if os.name == 'nt':
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+    finally:
+        os.close(fd)
+
+
+def _one_writer(method):
+    @wraps(method)
+    def run(self, *args, **kwargs):
+        with _exclusive(self.app_dir):
+            return method(self, *args, **kwargs)
+    return run
 
 
 class SessionGuard:
@@ -48,7 +131,7 @@ class SessionGuard:
             return self._explicit_secret.encode('utf-8')
         self.app_dir.mkdir(parents=True, exist_ok=True)
         if self._secret_path.is_file():
-            raw = self._secret_path.read_text(encoding='utf-8').strip()
+            raw = _retry_while_busy(lambda: self._secret_path.read_text(encoding='utf-8')).strip()
             if len(raw) >= 32:
                 return raw.encode('utf-8')
         fresh = secrets.token_hex(32)
@@ -64,7 +147,7 @@ class SessionGuard:
             os.fsync(f.fileno())
             tmp = Path(f.name)
         try:
-            os.replace(tmp, target)
+            _retry_while_busy(lambda: os.replace(tmp, target))
         finally:
             tmp.unlink(missing_ok=True)
 
@@ -86,7 +169,7 @@ class SessionGuard:
                 'pending_challenge': None,
             }
         try:
-            data = json.loads(self.state_path.read_text(encoding='utf-8'))
+            data = json.loads(_retry_while_busy(lambda: self.state_path.read_text(encoding='utf-8')))
             if not isinstance(data, dict):
                 raise ValueError('corrupt')
             sig = str(data.get('signature_hmac_sha256') or '')
@@ -122,6 +205,7 @@ class SessionGuard:
         self._atomic_write(self.state_path, json.dumps(out, ensure_ascii=False, indent=2))
         return out
 
+    @_one_writer
     def login_account(
         self,
         provider: str,
@@ -158,6 +242,7 @@ class SessionGuard:
         }
         return self._save(state)
 
+    @_one_writer
     def logout(self) -> dict[str, Any]:
         state = {
             'authenticated': False,
@@ -171,6 +256,7 @@ class SessionGuard:
         }
         return self._save(state)
 
+    @_one_writer
     def set_idle_timeout(self, minutes: int) -> dict[str, Any]:
         idle = max(MIN_IDLE_MINUTES, min(MAX_IDLE_MINUTES, int(minutes)))
         st = self.load()
@@ -207,6 +293,13 @@ class SessionGuard:
         """Refresh activity timestamp if session is active and not idle-locked."""
         t = int(time.time()) if now is None else int(now)
         cur = self.status(now=t)
+        if not cur['authenticated'] or (not cur['locked_idle'] and 0 <= t - cur['last_activity_at'] < _ACTIVITY_WRITE_SECONDS):
+            return cur
+        return self._touch_and_save(t)
+
+    @_one_writer
+    def _touch_and_save(self, t: int) -> dict[str, Any]:
+        cur = self.status(now=t)  # read again: another copy may have logged out while we waited
         if cur['authenticated'] and cur['locked_idle']:
             st = self.load()
             st['locked_idle'] = True
@@ -214,12 +307,13 @@ class SessionGuard:
             raise SessionGuardDenied(
                 'Sessão entrou em modo OFFLINE por inatividade. Confirme presença humana no painel local para reativar.'
             )
-        if cur['authenticated']:
+        if cur['authenticated'] and not 0 <= t - cur['last_activity_at'] < _ACTIVITY_WRITE_SECONDS:
             st = self.load()
             st['last_activity_at'] = t
             self._save(st)
         return self.status(now=t)
 
+    @_one_writer
     def create_human_challenge(self, reason: str = 'unlock_session') -> dict[str, Any]:
         code = f'{secrets.randbelow(900000) + 100000:06d}'
         now = int(time.time())
@@ -234,6 +328,7 @@ class SessionGuard:
         self._save(st)
         return {'challenge_code': code, 'expires_at': exp, 'reason': st['pending_challenge']['reason']}
 
+    @_one_writer
     def verify_human_challenge(self, code: str, now: int | None = None) -> dict[str, Any]:
         t = int(time.time()) if now is None else int(now)
         st = self.load()
@@ -315,9 +410,10 @@ def sync_account_license(
     # Advance monotonic clock_hwm in signed session_guard.json
     server_ts = int(data.get('server_ts') or time.time())
     sg = SessionGuard(app_dir)
-    st = sg.load()
-    st['clock_hwm'] = max(int(st.get('clock_hwm') or 0), server_ts, int(time.time()))
-    sg._save(st)
+    with _exclusive(app_dir):
+        st = sg.load()
+        st['clock_hwm'] = max(int(st.get('clock_hwm') or 0), server_ts, int(time.time()))
+        sg._save(st)
     return data
 
 

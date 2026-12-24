@@ -2,6 +2,13 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.5.26] - 2026-12-23
+
+### Fixed
+- Several running copies no longer collide on the session state file (WinError 5): short bounded retry, fail closed.
+- One writer at a time across copies: a sign-out can no longer be undone by another copy saving activity.
+- Activity is written at most every 5 seconds; the idle lock may come up to 5 seconds earlier, never later.
+
 ## [1.5.4] - 2026-12-05
 ### Identidade Prateada, Novos Planos Empresas, Educação Global & Auto-Update Permanente
 - **Ícone & Borda Prateada:** Novo `nexus.ico` e cabeçalho com moldura metálica prateada envolvendo o emblema Nexus IA.
