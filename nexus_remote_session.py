@@ -353,13 +353,13 @@ class RemoteSessionManager:
         self._owner_factory = owner or (OwnerInput if os.name == 'nt' else None)
         self.reporter = reporter or Reporter()
         self.report: dict[str, Any] = {'state': 'none'}
-        self.base_file = self.app_dir / 'remote_before.json'
+        self.base_file = self.app_dir / 'remote_before.json'  # each access gets its own name
         self.peer_label = ''
         self._reset('idle')
-        if self.base_file.is_file():  # the app was closed in the middle of a session: still tell the owner what changed
+        for left in sorted(self.app_dir.glob('remote_before*.json')):  # the app was closed in the middle of an access: still tell the owner what changed
             try:
-                old = json.loads(self.base_file.read_text(encoding='utf-8'))
-                self._make_report(old['before'], {**old['session'], 'end': time.time(), 'reason': 'O aplicativo foi fechado durante o acesso.', 'files': []})
+                old = json.loads(left.read_text(encoding='utf-8'))
+                self._make_report(old['before'], {**old['session'], 'end': time.time(), 'reason': 'O aplicativo foi fechado durante o acesso.', 'files': []}, left)
             except (OSError, ValueError, KeyError):
                 pass
 
@@ -508,8 +508,17 @@ class RemoteSessionManager:
             self.owner, self.before, self.began = owner, box['data'], time.time()
             self.peer_label = label
             self.report = {'state': 'none'}
-            self.app_dir.mkdir(parents=True, exist_ok=True)
-            self.base_file.write_text(json.dumps({'before': self.before, 'session': self._session()}), encoding='utf-8')
+            # own file per access: the report of the previous one may still be finishing
+            self.base_file = self.app_dir / f'remote_before_{secrets.token_hex(6)}.json'
+            try:
+                self.app_dir.mkdir(parents=True, exist_ok=True)
+                self.base_file.write_text(json.dumps({'before': self.before, 'session': self._session()}), encoding='utf-8')
+            except OSError:
+                notice.close()
+                if owner is not None:
+                    owner.stop()
+                self._reset('idle', 'notice_failed')
+                raise RemoteSessionDenied('Não foi possível guardar o estado do computador antes do acesso, então ele não foi liberado. Tente de novo.') from None
             self.state = 'active'
             self._log('started', peer=peer, perms=sorted(wanted), minutes=minutes)
             if self.watch:
@@ -538,15 +547,15 @@ class RemoteSessionManager:
                 if closed:
                     session['reason'] += ' Programas criados durante o acesso foram fechados: ' + ', '.join(closed)
             self._log('ended', peer=peer, reason=reason, seconds=seconds, **counts)
-            self._make_report(before, session)
+            self._make_report(before, session, self.base_file)
             return {'ok': True}
 
     # what the owner does ------------------------------------------------------------------------------
     def _session(self) -> dict[str, Any]:
         return {'peer': self.peer, 'perms': self.peer_label, 'start': self.began}
 
-    def _make_report(self, before: dict[str, Any], session: dict[str, Any]) -> None:
-        self.report = {'state': 'building'}
+    def _make_report(self, before: dict[str, Any], session: dict[str, Any], base: Path) -> None:
+        mine = self.report = {'state': 'building'}
 
         def work() -> None:
             try:
@@ -555,10 +564,12 @@ class RemoteSessionManager:
             except Exception as exc:
                 done = {'state': 'failed', 'error': type(exc).__name__}
             try:
-                self.base_file.unlink()
+                base.unlink()
             except OSError:
                 pass
-            self.report = done
+            with self.lock:
+                if self.report is mine:  # a newer access already has its own report
+                    self.report = done
         threading.Thread(target=work, daemon=True).start()
 
     def _release(self) -> None:

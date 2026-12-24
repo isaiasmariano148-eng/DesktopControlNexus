@@ -160,6 +160,34 @@ class RemoteSessionTests(unittest.TestCase):
                 self.assertFalse(Notice.last.up)
         self.assertNotIn(('text', 'a'), self.sink.calls)
 
+    def test_new_access_while_the_last_report_is_still_being_made(self):
+        import threading
+        gate, slow = threading.Event(), FakeReporter.after
+
+        class Slow(FakeReporter):
+            def after(self, before, app_dir, session):
+                gate.wait(10)
+                return slow(self, before, app_dir, session)
+        self.m.reporter = Slow()
+        self.start()
+        self.m.end()
+        sid = self.start()
+        gate.set()
+        time.sleep(0.5)
+        self.assertEqual(self.m.report, {'state': 'none'})  # the old report does not show up as the new one
+        self.assertTrue(self.m.base_file.is_file())  # and does not delete the new starting picture
+        self.m.beat(sid)
+        self.m.end()
+
+    def test_no_starting_picture_no_access(self):
+        self.m.host_start()
+        self.m.host_request('Ana', 'NOTE')
+        self.m.app_dir = self.dir / 'fora.txt'  # a file: nothing can be saved inside it
+        self.assertRaises(RemoteSessionDenied, self.m.host_accept, ['control'], 15)
+        self.assertEqual(self.m.state, 'idle')
+        self.assertFalse(Notice.last.up)
+        self.m.app_dir = self.dir / 'app'
+
     def pass_time(self, s):
         self.now += s
 
