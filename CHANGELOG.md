@@ -2,6 +2,22 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.6.0] - 2026-12-23
+
+### Added
+- Remote control between two computers: single-use code, acceptance on the controlled PC, full or partial permissions, time limit, permanent notice with an end button, files, clipboard and local record. Encrypted, direct between the two PCs.
+
+### Changed
+- Privacy texts now say exactly what is sent. The "zero telemetry" wording was removed.
+- The command guard is described as a partial extra protection.
+
+### Fixed
+- `Format-Table` and similar are no longer refused as disk formatting; `format C:`, `Format-Volume` and others still are.
+- Opening the app several times on a slow PC starts one panel and at most one tab.
+
+### Removed
+- LAN search and "chained PC online" status, which did not reflect a real connection.
+
 ## [1.5.26] - 2026-12-23
 
 ### Fixed

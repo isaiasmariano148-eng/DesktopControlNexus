@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory(dir=base) as td:
     # 1. Free mode: default deny -> grant -> read/search/tail/sha256 -> block write/exec -> revoke
     st = unpack(call('nexus_status', {}))
     assert st['version'] == d.VERSION
-    assert st['telemetry'] == 'disabled_permanently'
+    assert st['telemetry'] == 'activation_ping_only'
     assert call('nexus_read_text', {'path': 'hello.txt'})['isError']
 
     # Verify bundled modern UI HTML template works cleanly from frozen binary!

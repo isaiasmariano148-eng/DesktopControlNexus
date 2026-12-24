@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="docs/media/cover.png" width="760" alt="Desktop Control Nexus — Zero-Telemetry Windows MCP Server">
+  <img src="docs/media/cover.png" width="760" alt="Desktop Control Nexus — Privacy-First Windows MCP Server">
 </p>
 
-<h1 align="center">Desktop Control Nexus — Zero-Telemetry Windows MCP Server (39 Tools: Screen Reading, Remote Desktop &amp; Ultra-Fast Form-Fill Booster)</h1>
+<h1 align="center">Desktop Control Nexus — Privacy-First Windows MCP Server (39 Tools: Screen Reading, Remote Desktop &amp; Ultra-Fast Form-Fill Booster)</h1>
 
 <p align="center">
   <strong>English</strong> | <a href="README.pt-BR.md">Português (BR)</a>
 </p>
 
 <p align="center">
-  Native Windows <strong>Desktop Commander &amp; TeamViewer Web alternative</strong> · <strong>v1.5.26</strong> · <strong>39 MCP Tools</strong> (Screen Reading, Live Remote Viewer, <strong>Ultra-Fast Semantic Form-Fill Booster</strong>, Clipboard, Mouse/Keyboard, Win32 UIA, <code>winget</code> Apps, SHA-256 File Edits &amp; UTF-8 PowerShell) · <strong>Remote Desktop MCP (HTTPS + OAuth 2.1)</strong> · <strong>Zero Telemetry</strong> · Works with <strong>Claude Desktop, ChatGPT, VS Code, Cursor, Windsurf, Antigravity &amp; Codex</strong> · AI Discovery Index: <a href="llms.txt"><code>llms.txt</code></a>
+  Native Windows <strong>Desktop Commander &amp; TeamViewer Web alternative</strong> · <strong>v1.6.0</strong> · <strong>39 MCP Tools</strong> (Screen Reading, Live Remote Viewer, <strong>Ultra-Fast Semantic Form-Fill Booster</strong>, Clipboard, Mouse/Keyboard, Win32 UIA, <code>winget</code> Apps, SHA-256 File Edits &amp; UTF-8 PowerShell) · <strong>Remote Desktop MCP (HTTPS + OAuth 2.1)</strong> · <strong>Local privacy</strong> · Works with <strong>Claude Desktop, ChatGPT, VS Code, Cursor, Windsurf, Antigravity &amp; Codex</strong> · AI Discovery Index: <a href="llms.txt"><code>llms.txt</code></a>
 </p>
 
 <p align="center">
@@ -102,7 +102,7 @@ npx -y desktop-control-nexus
 | **Remote Desktop MCP (HTTPS + OAuth 2.1)** | **Built-in** (Cloudflare Workers OAuth 2.1 bridge) | Local stdio only |
 | **Windows UTF-8 PowerShell (Zero Black Console Flashes)** | **Native Win32 + `CREATE_NO_WINDOW`** | Node child_process |
 | **Surgical Edits with SHA-256 Conflict Guard** | **Mandatory SHA-256 verification** | Line/block replace |
-| **Telemetry & Privacy** | **Zero telemetry** (100% local loopback `127.0.0.1`) | Telemetry enabled by default |
+| **Telemetry & Privacy** | **Local privacy** (100% local loopback `127.0.0.1`) | Telemetry enabled by default |
 | **Verified Auto-Updates** | **Permanent 2-layer SHA-256 + `--self-check` + rollback** | Manual `npm` / installer |
 | **Global Education Program (BR / US / ES / FR)** | **Free Pro for univ. students/teachers · Free Prime for Federal Univs · 50% OFF public school teachers** | No education program |
 | **Pricing** | **Free forever** (15k ops/mo + 7d auto Pro 30k ops) · Pro from **$4.90/mo** | Pro $20/mo |

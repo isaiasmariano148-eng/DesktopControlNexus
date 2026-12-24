@@ -1,0 +1,38 @@
+name: Remote control between two real computers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['controle-remoto-v1.6']
+
+permissions:
+  contents: read
+
+jobs:
+  machine:
+    name: ${{ matrix.side }}
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [host, guest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --quiet playwright pillow
+      - name: Run this side
+        shell: cmd
+        env:
+          PYTHONUTF8: '1'
+          NEXUS_DISABLE_ACTIVATION_PING: '1'
+        run: python -u test_remote_two_machines_v160.py ${{ matrix.side }} ${{ github.run_id }}-${{ github.run_attempt }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.side }}
+          path: two_machines_out

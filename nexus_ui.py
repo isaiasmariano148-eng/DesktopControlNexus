@@ -5,7 +5,7 @@ Features:
   plus 1-click Dia/Noite switch persisted locally.
 - 4 selectable dashboard layouts: Bento Operacional, Enxuto, Estúdio (Sidebar + Hero), Foco Comando.
 - Strictly loopback-only (`127.0.0.1:<ephemeral_port>/<csrf_token>/`) with CSP nonce, Host check,
-  Origin check, and `X-Nexus-Session` token — zero network exposure, zero telemetry, <40ms load.
+  Origin check, and `X-Nexus-Session` token — zero network exposure, local privacy, <40ms load.
 """
 from __future__ import annotations
 
@@ -665,7 +665,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
     <main>
       <section class="hero">
         <div>
-          <div class="hero-kicker">Zero Telemetria | Windows Nativo | MCP | Controle Preciso de Suas IAs</div>
+          <div class="hero-kicker">Privacidade Local | Windows Nativo | MCP | Controle Preciso de Suas IAs</div>
           <h2>Controle preciso para suas IAs, no seu ritmo.</h2>
           <p>39 ferramentas MCP nativas (Tela, Mouse, Teclado, Janelas, Apps, Edição SHA-256 e PowerShell UTF-8), acesso simples com plano Free automático e atualizações automáticas verificadas.</p>
         </div>
@@ -673,7 +673,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       </section>
 
       <div class="kpis">
-        <div class="kpi"><span>Edição Ativa</span><strong id="kEdition">—</strong><small id="kTelemetry">Zero telemetria</small></div>
+        <div class="kpi"><span>Edição Ativa</span><strong id="kEdition">—</strong><small id="kTelemetry">Privacidade local</small></div>
         <div class="kpi"><span>Ferramentas MCP</span><strong id="kTools">—</strong><small id="kScopes">Escopos ativos</small></div>
         <div class="kpi"><span>Pastas Autorizadas</span><strong id="kRoots">0</strong><small id="kPersist">Permissão local</small></div>
         <div class="kpi"><span>Auto-Update</span><strong id="kUpdate">Ativo</strong><small id="kUpdateSub">SHA-256 verificado</small></div>
@@ -736,8 +736,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           </div>
 
           <div class="card">
-            <h3 style="font-size:16.5px;letter-spacing:.15px">💻 Dispositivos Conectados &amp; Encadeamento</h3>
-            <p class="sub">Conecte e encadeie outros computadores sem usar terminal: gere um código de 1 clique, baixe o conector automático ou descubra PCs no mesmo Wi-Fi/LAN.</p>
+            <h3 style="font-size:16.5px;letter-spacing:.15px">💻 Computadores &amp; Controle Remoto</h3>
+            <p class="sub">Controle outro computador, ou deixe alguém controlar este, com código de uso único, aceite na tela, permissões e tempo limite.</p>
             <div class="dev-row" style="padding:12px 14px;border-width:1.5px">
               <div>
                 <div style="font-size:15.5px;font-weight:800;display:flex;align-items:center;gap:6px"><span class="presence-dot on"></span><strong id="devHostname" style="font-size:16px">Este Computador</strong> <span class="badge free" style="margin-left:4px;font-size:11.5px">Principal</span></div>
@@ -747,13 +747,12 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
             </div>
             <div id="meshDeviceList" style="margin-top:8px"></div>
             <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
-              <button id="btnOpenPairWizard" class="btn primary" type="button">+ Conectar / Encadear Outro PC</button>
-              <button id="btnDiscoverLan" class="btn" type="button">🔍 Procurar na Rede Wi-Fi/LAN</button>
+              <button id="btnOpenPairWizard" class="btn primary" type="button">🖥 Controlar outro PC / Permitir controle</button>
               <button id="btnToggleLiveRemote" class="btn" type="button" style="border-color:rgba(52,211,153,.55);color:#6ee7b7">📺 Acesso Visual Ao Vivo (Tela &amp; Mouse)</button>
             </div>
             <div id="liveRemoteViewerBox" class="note hidden" style="margin-top:10px;padding:12px;border:1px solid rgba(52,211,153,.45);border-radius:12px;background:rgba(15,23,42,.82)">
               <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-                <strong>📺 Controle Visual Ao Vivo (Estilo TeamViewer / RustDesk Web)</strong>
+                <strong>📺 Tela ao vivo deste computador</strong>
                 <div class="row" style="gap:6px;flex-wrap:wrap">
                   <select id="liveRemoteWin" class="sel" aria-label="O que transmitir" title="Tela inteira ou só uma janela (a janela é recortada da tela; se outra janela passar na frente, ela aparece)"><option value="0">🖥 Tela inteira</option></select>
                   <button id="btnLiveWinRefresh" class="btn" type="button" title="Atualizar lista de janelas">↻</button>
@@ -794,36 +793,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
                 Com <strong>🖱 Clique na tela envia clique real</strong> marcado, clicar na imagem move o mouse e clica de verdade no PC.
                 <strong>⌨ Digitar</strong> escreve o texto do campo no teclado do PC; <strong>↵ Enter</strong> pressiona Enter; <strong>⇄ Alt+Tab</strong> troca de janela;
                 <strong>📋 Ler / 📤 Enviar Clipboard</strong> copia texto entre o campo e a área de transferência do PC.
-                Para controlar <em>outro</em> PC, conecte-o antes em <em>+ Conectar / Encadear Outro PC</em>. Use somente em computadores seus ou com autorização.
+                Para controlar <em>outro</em> PC, use o botão <em>🖥 Controlar outro PC / Permitir controle</em>.
               </div>
             </div>
-            <div id="meshPairPanel" class="note hidden" style="margin-top:10px;padding:12px;border:1px solid rgba(56,189,248,.38);border-radius:10px">
-              <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-                <strong>🔗 Assistente 1-Clique: Conectar &amp; Encadear Dispositivo</strong>
-                <button id="btnClosePairPanel" class="btn" type="button" style="padding:3px 8px">✕</button>
-              </div>
-              <div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap">
-                <button id="btnGenPairCode" class="btn primary" type="button">1. Gerar Código Seguro (5 min)</button>
-                <button id="btnDownloadPairBat" class="btn hidden" type="button">⬇ Baixar Conector 1-Clique (.bat)</button>
-                <button id="btnCopyPairCode" class="btn hidden" type="button">📋 Copiar Código</button>
-              </div>
-              <div id="pairCodeOut" style="font-size:12px;margin-bottom:10px;color:var(--muted)">Clique em <strong>Gerar Código Seguro</strong> neste PC. No segundo computador, dê duplo clique no conector baixado ou digite o código abaixo.</div>
-              <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:6px">
-                <div style="font-size:12px;font-weight:600;margin-bottom:6px">Ou encadeie um dispositivo agora com o código gerado:</div>
-                <div class="row" style="gap:6px;flex-wrap:wrap">
-                  <input id="pairCodeInput" class="field" placeholder="Código (ex: NX-4829-K7PQ)" style="margin:0;flex:1;min-width:140px;text-transform:uppercase" />
-                  <input id="pairDevName" class="field" placeholder="Nome do 2º PC (ex: Notebook Escritório)" style="margin:0;flex:1;min-width:160px" />
-                  <select id="pairTransport" class="sel" aria-label="Tipo de conexão">
-                    <option value="lan_direct">Mesma Rede (Wi-Fi / LAN)</option>
-                    <option value="tailscale_mesh">Rede Remota (Tailscale / Mesh)</option>
-                    <option value="relay_tunnel">Túnel Seguro (Remoto)</option>
-                  </select>
-                  <button id="btnPairNow" class="btn primary" type="button">Encadear Agora</button>
-                </div>
-              </div>
-              <div id="meshPairStatus" style="margin-top:8px;font-size:12px"></div>
-            </div>
-            <div id="meshLanResults" class="note hidden" style="margin-top:8px"></div>
+__REMOTE_HTML__
           </div>
 
           <div class="card">
@@ -846,7 +819,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
               <button class="btn primary" data-jump="support">Relatar erro / melhoria</button>
               <button class="btn" data-jump="tools">Ver todas as ferramentas</button>
             </div>
-            <div id="auditNote" class="note">Auditoria local rotativa (máx 5 MiB × 3) · Zero telemetria.</div>
+            <div id="auditNote" class="note">Auditoria local rotativa (máx 5 MiB × 3) · Privacidade local.</div>
           </div>
         </div>
       </section>
@@ -872,7 +845,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
             <div class="row">
               <button id="btnEduVerify" class="btn primary">Verificar e-mail institucional</button>
             </div>
-            <div id="eduNote" class="note">Validação automática por domínio institucional real (SHA-256 local, zero telemetria). E-mails comuns (Gmail/Outlook) são bloqueados para evitar fraudes.</div>
+            <div id="eduNote" class="note">Validação automática por domínio institucional real (SHA-256 local, privacidade local). E-mails comuns (Gmail/Outlook) são bloqueados para evitar fraudes.</div>
           </div>
 
           <div class="card" id="teacherPanelCard">
@@ -937,7 +910,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           <div class="help-grid">
             <div class="help-card">
               <strong>1. Começando &amp; Visão Geral</strong>
-              <p class="sub">O Desktop Control Nexus conecta suas IAs ao seu computador Windows com <strong>zero telemetria</strong>, edição cirúrgica SHA-256 e proteção contra danos ao sistema (bloqueando disco C:\ inteiro e arquivos secretos).</p>
+              <p class="sub">O Desktop Control Nexus conecta suas IAs ao seu computador Windows com <strong>privacidade local</strong>, edição cirúrgica SHA-256 e proteção contra danos ao sistema (bloqueando disco C:\ inteiro e arquivos secretos).</p>
             </div>
             <div class="help-card">
               <strong>2. Como Conectar em cada IA &amp; Outro PC</strong>
@@ -963,7 +936,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
       <section id="view-donate" class="view hidden">
         <div class="card">
           <h3>♥ Apoiar o Projeto Nexus IA by BeFree</h3>
-          <p class="sub">Seu apoio financeiro voluntário ajuda a manter o <strong>Desktop Control Nexus</strong> com zero telemetria, atualizações contínuas e <strong>Plano Pro 100% gratuito para estudantes e professores de universidades públicas</strong>.</p>
+          <p class="sub">Seu apoio financeiro voluntário ajuda a manter o <strong>Desktop Control Nexus</strong> com privacidade local, atualizações contínuas e <strong>Plano Pro 100% gratuito para estudantes e professores de universidades públicas</strong>.</p>
 
           <div class="donate-grid" style="grid-template-columns:1.35fr .65fr">
             <div class="donate-card">
@@ -1079,7 +1052,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
           </div>
           <div id="cancelPlanFeedback" class="note hidden" style="margin-top:8px"></div>
           <div id="plansFooterNote" class="note" style="margin-top:14px;background:rgba(15,18,28,.7);border-color:rgba(212,175,55,.26);color:#cbd5e1">
-            ✓ Atualizações automáticas seguras incluídas · Zero telemetria · 🎓 <strong>Universidades Federais</strong> têm acesso institucional grátis (Empresas Prime) e <strong>professores de escolas públicas</strong> têm <strong>50% OFF</strong> com e-mail institucional verificado.
+            ✓ Atualizações automáticas seguras incluídas · Privacidade local · 🎓 <strong>Universidades Federais</strong> têm acesso institucional grátis (Empresas Prime) e <strong>professores de escolas públicas</strong> têm <strong>50% OFF</strong> com e-mail institucional verificado.
           </div>
         </div>
       </section>
@@ -1194,7 +1167,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 
       <div class="security-strip" id="securityStrip" aria-label="Verificações de Segurança">
         <span class="sec-badge">🔒 <strong>Loopback 127.0.0.1</strong> · CSP + HTTPS</span>
-        <span class="sec-badge">🛡️ <strong>Zero Telemetria</strong> · 100% Local</span>
+        <span class="sec-badge">🛡️ <strong>Privacidade Local*</strong> · 100% Local</span>
         <span class="sec-badge">✅ <strong>SHA-256</strong> · Binário Verificado</span>
         <span class="sec-badge">🔐 <strong>Cofre .env</strong> · Segredos Bloqueados</span>
         <span class="sec-badge">📋 <strong>Auditoria Local</strong> · Auto-Update Ativo</span>
@@ -1204,7 +1177,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
 <div id="nexusSealBar" style="display:flex;justify-content:center;gap:14px;margin:14px 0 6px;flex-wrap:wrap">
   <button type="button" id="btnNexusSeal" class="nexus-seal" aria-label="Selo de Qualidade Nexus: ver o que foi verificado">
     <svg width="46" height="52" viewBox="0 0 46 52" aria-hidden="true"><defs><linearGradient id="sg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#92400e"/></linearGradient><linearGradient id="sg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs><path d="M23 2 43 9v15c0 13-8.6 22-20 26C11.600 46 3 37 3 24V9z" fill="url(#sg1)"/><path d="M23 6.500 39.500 12v12c0 10.800-7 18.500-16.500 21.800C13.500 42.500 6.500 34.800 6.500 24V12z" fill="url(#sg2)"/><path d="m14 25 6.500 6.500L32.500 18" fill="none" stroke="#34d399" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <span><strong>SELO DE QUALIDADE NEXUS</strong><small>Testado na prática · Verificação ampla · Zero telemetria</small></span>
+    <span><strong>SELO DE QUALIDADE NEXUS</strong><small>Testado na prática · Verificação ampla · Privacidade local</small></span>
   </button>
 </div>
 <div id="nexusSealModal" style="position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,.78);display:none;align-items:center;justify-content:center;padding:18px">
@@ -1217,7 +1190,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px;paddi
   </div>
 </div>
 <style>.nexus-seal{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:14px;border:1.5px solid #d4af37;background:linear-gradient(145deg,#0b1220,#16233f);color:#fde68a;cursor:pointer;box-shadow:0 0 18px rgba(212,175,55,.3)}.nexus-seal:hover{box-shadow:0 0 26px rgba(212,175,55,.6)}.nexus-seal span{display:flex;flex-direction:column;text-align:left;font-size:12px}.nexus-seal small{font-size:10.5px;color:#cbd5e1}</style>
-      <footer id="appFooter">Desktop Control Nexus v__VERSION__ · Nexus IA by BeFree · Desenvolvido por Isaías Mariano · Interface 100% local (127.0.0.1) · Zero telemetria</footer>
+      __REMOTE_OVERLAYS__
+      <footer id="appFooter">Desktop Control Nexus v__VERSION__ · Nexus IA by BeFree · Desenvolvido por Isaías Mariano · Interface 100% local (127.0.0.1) · Privacidade local</footer>
+      <p id="privacyNote" data-rs="privacy" style="font-size:10.5px;color:var(--muted);text-align:center;margin:4px 12px 14px"></p>
     </main>
   </div>
 </div>
@@ -1415,7 +1390,7 @@ function showView(v){
 const TOOL_ESSENTIAL=new Set(['nexus_write_file','nexus_edit_block','nexus_create_directory','nexus_move_file','nexus_delete_file','nexus_start_process','nexus_read_process_output','nexus_interact_with_process','nexus_list_sessions','nexus_force_terminate','nexus_manage_apps']);
 function toolTier(t){ if(t.tier==='free') return 'free'; return TOOL_ESSENTIAL.has(t.name)?'essential':'pro'; }
 const TOOL_PT={
- nexus_status:'Lê o status do conector Nexus: edição ativa, permissões, cota e saúde do agente. Zero telemetria.',
+ nexus_status:'Lê o status do conector Nexus: edição ativa, permissões, cota e saúde do agente. Privacidade local.',
  nexus_workspace:'Lista os arquivos da pasta de trabalho autorizada (busca de metadados).',
  nexus_list_directory:'Lista pastas e arquivos com profundidade, ordenação e paginação.',
  nexus_read_file:'Lê arquivo UTF-8 com linha inicial, leitura do final (ex.: -50), limite de tamanho e hash SHA-256.',
@@ -1455,8 +1430,8 @@ const TOOL_PT={
  nexus_ui_turbo:'Automação turbo da interface: inspeciona botões e campos, clica e digita pelo nome ou preenche vários campos de uma vez.',
  nexus_clipboard:'Lê, escreve ou limpa a área de transferência do Windows (até 64 KB).'
 };
-const TOOL_ES={"nexus_status": "Lee el estado del conector Nexus: edición activa, permisos, cuota y salud del agente. Cero telemetría.", "nexus_workspace": "Lista los archivos de la carpeta de trabajo autorizada (búsqueda de metadatos).", "nexus_list_directory": "Lista carpetas y archivos con profundidad, orden y paginación.", "nexus_read_file": "Lee un archivo UTF-8 con línea inicial, lectura del final (ej.: -50), límite de tamaño y hash SHA-256.", "nexus_read_text": "Lee texto UTF-8 en la carpeta autorizada (modo heredado, hasta 128 KiB).", "nexus_read_multiple_files": "Lee hasta 10 archivos de texto autorizados en una sola llamada.", "nexus_file_info": "Muestra tamaño, fechas, número de líneas y SHA-256 de un archivo o carpeta.", "nexus_search_files": "Busca archivos por nombre o patrón (glob), con paginación.", "nexus_search_content": "Busca texto o regex en los archivos autorizados, con filtro, contexto y exclusión de secretos.", "nexus_inspect_document": "Vista previa estructurada (solo lectura) de JSON, CSV, TSV, TOML, PDF o texto.", "nexus_get_config": "Lee la política de seguridad activa, la edición, los límites y el catálogo de planes (solo lectura).", "nexus_usage_stats": "Muestra estadísticas locales de auditoría y los recibos SHA-256 recientes.", "nexus_list_processes": "Lista los procesos en ejecución y un resumen de CPU y disco.", "nexus_report_issue": "Genera un informe de error o sugerencia sin datos personales, con enlace de 1 clic a GitHub.", "nexus_system_telemetry": "Datos del equipo en tiempo real: RAM, CPU, disco, tiempo encendido y resolución de pantalla.", "nexus_read_screen_text": "Lee todo el texto visible en pantalla y las coordenadas clicables en milisegundos (OCR de Windows + accesibilidad), sin imágenes.", "nexus_form_booster": "Relleno ultrarrápido de registros y formularios (7 días gratis; después, complemento desde Pro, incluido en Ultra). Requiere confirmación humana en CAPTCHA y pagos.", "nexus_write_file": "Crea, sobrescribe o añade a un archivo UTF-8 con bloqueo SHA-256 opcional y copia de seguridad automática.", "nexus_edit_block": "Reemplazo exacto y quirúrgico de un fragmento, con SHA-256 opcional y vista previa de diferencias (dry_run).", "nexus_create_directory": "Crea una carpeta dentro de la raíz autorizada.", "nexus_move_file": "Mueve o renombra un archivo o carpeta dentro de las raíces autorizadas.", "nexus_delete_file": "Envía un archivo a la papelera de Nexus (recuperable).", "nexus_start_process": "Inicia un proceso controlado (argv o PowerShell/cmd UTF-8) con protección contra comandos destructivos.", "nexus_read_process_output": "Lee la salida paginada de un proceso controlado.", "nexus_interact_with_process": "Envía texto al proceso interactivo en ejecución y lee la respuesta.", "nexus_list_sessions": "Lista las sesiones de procesos activas y recientes.", "nexus_force_terminate": "Termina una sesión de proceso y todo su árbol de procesos hijos.", "nexus_screen_capture": "Captura la pantalla de Windows (o una región) en PNG y la guarda en la carpeta autorizada.", "nexus_mouse_move": "Mueve el cursor del ratón a coordenadas exactas de la pantalla.", "nexus_mouse_click": "Hace clic con el ratón (izquierdo, derecho o central; 1 a 3 clics) en las coordenadas indicadas.", "nexus_mouse_scroll": "Desplaza la rueda del ratón en vertical.", "nexus_keyboard_type": "Escribe texto Unicode (con acentos) en la aplicación en primer plano.", "nexus_keyboard_hotkey": "Pulsa atajos de teclado (ej.: Ctrl+C, Alt+Tab, Enter).", "nexus_list_windows": "Lista las ventanas visibles con identificador, título y posición en pantalla.", "nexus_focus_window": "Trae una ventana al primer plano por título o identificador.", "nexus_open_url": "Abre de forma segura una dirección http/https en el navegador predeterminado.", "nexus_manage_apps": "Lista, busca, instala, desinstala o actualiza aplicaciones de Windows (winget), con confirmación del ID.", "nexus_ui_turbo": "Automatización turbo de la interfaz: inspecciona botones y campos, hace clic y escribe por nombre o rellena varios campos a la vez.", "nexus_clipboard": "Lee, escribe o borra el portapapeles de Windows (hasta 64 KB)."};
-const TOOL_FR={"nexus_status": "Lit l'état du connecteur Nexus : édition active, permissions, quota et santé de l'agent. Zéro télémétrie.", "nexus_workspace": "Liste les fichiers du dossier de travail autorisé (recherche de métadonnées).", "nexus_list_directory": "Liste dossiers et fichiers avec profondeur, tri et pagination.", "nexus_read_file": "Lit un fichier UTF-8 avec ligne de départ, lecture de la fin (ex. : -50), limite de taille et hash SHA-256.", "nexus_read_text": "Lit du texte UTF-8 dans le dossier autorisé (mode hérité, jusqu'à 128 Kio).", "nexus_read_multiple_files": "Lit jusqu'à 10 fichiers texte autorisés en un seul appel.", "nexus_file_info": "Affiche taille, dates, nombre de lignes et SHA-256 d'un fichier ou dossier.", "nexus_search_files": "Recherche des fichiers par nom ou motif (glob), avec pagination.", "nexus_search_content": "Recherche du texte ou une regex dans les fichiers autorisés, avec filtre, contexte et exclusion des secrets.", "nexus_inspect_document": "Aperçu structuré (lecture seule) de JSON, CSV, TSV, TOML, PDF ou texte.", "nexus_get_config": "Lit la politique de sécurité active, l'édition, les limites et le catalogue des offres (lecture seule).", "nexus_usage_stats": "Affiche les statistiques d'audit locales et les reçus SHA-256 récents.", "nexus_list_processes": "Liste les processus en cours et un résumé CPU et disque.", "nexus_report_issue": "Génère un rapport de bug ou de suggestion sans données personnelles, avec lien GitHub en 1 clic.", "nexus_system_telemetry": "Données de l'ordinateur en temps réel : RAM, CPU, disque, durée de fonctionnement et résolution d'écran.", "nexus_read_screen_text": "Lit tout le texte visible à l'écran et les coordonnées cliquables en millisecondes (OCR Windows + accessibilité), sans images.", "nexus_form_booster": "Remplissage ultrarapide d'inscriptions et de formulaires (7 jours gratuits ; ensuite option dès Pro, inclus dans Ultra). Confirmation humaine requise pour CAPTCHA et paiements.", "nexus_write_file": "Crée, écrase ou complète un fichier UTF-8 avec verrou SHA-256 optionnel et sauvegarde automatique.", "nexus_edit_block": "Remplacement exact et chirurgical d'un extrait, avec SHA-256 optionnel et aperçu des différences (dry_run).", "nexus_create_directory": "Crée un dossier dans la racine autorisée.", "nexus_move_file": "Déplace ou renomme un fichier ou dossier dans les racines autorisées.", "nexus_delete_file": "Envoie un fichier dans la corbeille Nexus (récupérable).", "nexus_start_process": "Démarre un processus contrôlé (argv ou PowerShell/cmd UTF-8) avec protection contre les commandes destructrices.", "nexus_read_process_output": "Lit la sortie paginée d'un processus contrôlé.", "nexus_interact_with_process": "Envoie du texte au processus interactif en cours et lit la réponse.", "nexus_list_sessions": "Liste les sessions de processus actives et récentes.", "nexus_force_terminate": "Termine une session de processus et toute son arborescence de processus enfants.", "nexus_screen_capture": "Capture l'écran Windows (ou une région) en PNG et l'enregistre dans le dossier autorisé.", "nexus_mouse_move": "Déplace le curseur de la souris vers des coordonnées exactes de l'écran.", "nexus_mouse_click": "Clique avec la souris (gauche, droit ou milieu ; 1 à 3 clics) aux coordonnées indiquées.", "nexus_mouse_scroll": "Fait défiler la molette de la souris à la verticale.", "nexus_keyboard_type": "Saisit du texte Unicode (avec accents) dans l'application active.", "nexus_keyboard_hotkey": "Appuie sur des raccourcis clavier (ex. : Ctrl+C, Alt+Tab, Entrée).", "nexus_list_windows": "Liste les fenêtres visibles avec identifiant, titre et position à l'écran.", "nexus_focus_window": "Met une fenêtre au premier plan par titre ou identifiant.", "nexus_open_url": "Ouvre en toute sécurité une adresse http/https dans le navigateur par défaut.", "nexus_manage_apps": "Liste, recherche, installe, désinstalle ou met à jour des applications Windows (winget), avec confirmation de l'ID.", "nexus_ui_turbo": "Automatisation turbo de l'interface : inspecte boutons et champs, clique et saisit par nom ou remplit plusieurs champs d'un coup.", "nexus_clipboard": "Lit, écrit ou efface le presse-papiers Windows (jusqu'à 64 Ko)."};
+const TOOL_ES={"nexus_status": "Lee el estado del conector Nexus: edición activa, permisos, cuota y salud del agente. Privacidad local.", "nexus_workspace": "Lista los archivos de la carpeta de trabajo autorizada (búsqueda de metadatos).", "nexus_list_directory": "Lista carpetas y archivos con profundidad, orden y paginación.", "nexus_read_file": "Lee un archivo UTF-8 con línea inicial, lectura del final (ej.: -50), límite de tamaño y hash SHA-256.", "nexus_read_text": "Lee texto UTF-8 en la carpeta autorizada (modo heredado, hasta 128 KiB).", "nexus_read_multiple_files": "Lee hasta 10 archivos de texto autorizados en una sola llamada.", "nexus_file_info": "Muestra tamaño, fechas, número de líneas y SHA-256 de un archivo o carpeta.", "nexus_search_files": "Busca archivos por nombre o patrón (glob), con paginación.", "nexus_search_content": "Busca texto o regex en los archivos autorizados, con filtro, contexto y exclusión de secretos.", "nexus_inspect_document": "Vista previa estructurada (solo lectura) de JSON, CSV, TSV, TOML, PDF o texto.", "nexus_get_config": "Lee la política de seguridad activa, la edición, los límites y el catálogo de planes (solo lectura).", "nexus_usage_stats": "Muestra estadísticas locales de auditoría y los recibos SHA-256 recientes.", "nexus_list_processes": "Lista los procesos en ejecución y un resumen de CPU y disco.", "nexus_report_issue": "Genera un informe de error o sugerencia sin datos personales, con enlace de 1 clic a GitHub.", "nexus_system_telemetry": "Datos del equipo en tiempo real: RAM, CPU, disco, tiempo encendido y resolución de pantalla.", "nexus_read_screen_text": "Lee todo el texto visible en pantalla y las coordenadas clicables en milisegundos (OCR de Windows + accesibilidad), sin imágenes.", "nexus_form_booster": "Relleno ultrarrápido de registros y formularios (7 días gratis; después, complemento desde Pro, incluido en Ultra). Requiere confirmación humana en CAPTCHA y pagos.", "nexus_write_file": "Crea, sobrescribe o añade a un archivo UTF-8 con bloqueo SHA-256 opcional y copia de seguridad automática.", "nexus_edit_block": "Reemplazo exacto y quirúrgico de un fragmento, con SHA-256 opcional y vista previa de diferencias (dry_run).", "nexus_create_directory": "Crea una carpeta dentro de la raíz autorizada.", "nexus_move_file": "Mueve o renombra un archivo o carpeta dentro de las raíces autorizadas.", "nexus_delete_file": "Envía un archivo a la papelera de Nexus (recuperable).", "nexus_start_process": "Inicia un proceso controlado (argv o PowerShell/cmd UTF-8) con protección contra comandos destructivos.", "nexus_read_process_output": "Lee la salida paginada de un proceso controlado.", "nexus_interact_with_process": "Envía texto al proceso interactivo en ejecución y lee la respuesta.", "nexus_list_sessions": "Lista las sesiones de procesos activas y recientes.", "nexus_force_terminate": "Termina una sesión de proceso y todo su árbol de procesos hijos.", "nexus_screen_capture": "Captura la pantalla de Windows (o una región) en PNG y la guarda en la carpeta autorizada.", "nexus_mouse_move": "Mueve el cursor del ratón a coordenadas exactas de la pantalla.", "nexus_mouse_click": "Hace clic con el ratón (izquierdo, derecho o central; 1 a 3 clics) en las coordenadas indicadas.", "nexus_mouse_scroll": "Desplaza la rueda del ratón en vertical.", "nexus_keyboard_type": "Escribe texto Unicode (con acentos) en la aplicación en primer plano.", "nexus_keyboard_hotkey": "Pulsa atajos de teclado (ej.: Ctrl+C, Alt+Tab, Enter).", "nexus_list_windows": "Lista las ventanas visibles con identificador, título y posición en pantalla.", "nexus_focus_window": "Trae una ventana al primer plano por título o identificador.", "nexus_open_url": "Abre de forma segura una dirección http/https en el navegador predeterminado.", "nexus_manage_apps": "Lista, busca, instala, desinstala o actualiza aplicaciones de Windows (winget), con confirmación del ID.", "nexus_ui_turbo": "Automatización turbo de la interfaz: inspecciona botones y campos, hace clic y escribe por nombre o rellena varios campos a la vez.", "nexus_clipboard": "Lee, escribe o borra el portapapeles de Windows (hasta 64 KB)."};
+const TOOL_FR={"nexus_status": "Lit l'état du connecteur Nexus : édition active, permissions, quota et santé de l'agent. Données locales.", "nexus_workspace": "Liste les fichiers du dossier de travail autorisé (recherche de métadonnées).", "nexus_list_directory": "Liste dossiers et fichiers avec profondeur, tri et pagination.", "nexus_read_file": "Lit un fichier UTF-8 avec ligne de départ, lecture de la fin (ex. : -50), limite de taille et hash SHA-256.", "nexus_read_text": "Lit du texte UTF-8 dans le dossier autorisé (mode hérité, jusqu'à 128 Kio).", "nexus_read_multiple_files": "Lit jusqu'à 10 fichiers texte autorisés en un seul appel.", "nexus_file_info": "Affiche taille, dates, nombre de lignes et SHA-256 d'un fichier ou dossier.", "nexus_search_files": "Recherche des fichiers par nom ou motif (glob), avec pagination.", "nexus_search_content": "Recherche du texte ou une regex dans les fichiers autorisés, avec filtre, contexte et exclusion des secrets.", "nexus_inspect_document": "Aperçu structuré (lecture seule) de JSON, CSV, TSV, TOML, PDF ou texte.", "nexus_get_config": "Lit la politique de sécurité active, l'édition, les limites et le catalogue des offres (lecture seule).", "nexus_usage_stats": "Affiche les statistiques d'audit locales et les reçus SHA-256 récents.", "nexus_list_processes": "Liste les processus en cours et un résumé CPU et disque.", "nexus_report_issue": "Génère un rapport de bug ou de suggestion sans données personnelles, avec lien GitHub en 1 clic.", "nexus_system_telemetry": "Données de l'ordinateur en temps réel : RAM, CPU, disque, durée de fonctionnement et résolution d'écran.", "nexus_read_screen_text": "Lit tout le texte visible à l'écran et les coordonnées cliquables en millisecondes (OCR Windows + accessibilité), sans images.", "nexus_form_booster": "Remplissage ultrarapide d'inscriptions et de formulaires (7 jours gratuits ; ensuite option dès Pro, inclus dans Ultra). Confirmation humaine requise pour CAPTCHA et paiements.", "nexus_write_file": "Crée, écrase ou complète un fichier UTF-8 avec verrou SHA-256 optionnel et sauvegarde automatique.", "nexus_edit_block": "Remplacement exact et chirurgical d'un extrait, avec SHA-256 optionnel et aperçu des différences (dry_run).", "nexus_create_directory": "Crée un dossier dans la racine autorisée.", "nexus_move_file": "Déplace ou renomme un fichier ou dossier dans les racines autorisées.", "nexus_delete_file": "Envoie un fichier dans la corbeille Nexus (récupérable).", "nexus_start_process": "Démarre un processus contrôlé (argv ou PowerShell/cmd UTF-8) avec protection contre les commandes destructrices.", "nexus_read_process_output": "Lit la sortie paginée d'un processus contrôlé.", "nexus_interact_with_process": "Envoie du texte au processus interactif en cours et lit la réponse.", "nexus_list_sessions": "Liste les sessions de processus actives et récentes.", "nexus_force_terminate": "Termine une session de processus et toute son arborescence de processus enfants.", "nexus_screen_capture": "Capture l'écran Windows (ou une région) en PNG et l'enregistre dans le dossier autorisé.", "nexus_mouse_move": "Déplace le curseur de la souris vers des coordonnées exactes de l'écran.", "nexus_mouse_click": "Clique avec la souris (gauche, droit ou milieu ; 1 à 3 clics) aux coordonnées indiquées.", "nexus_mouse_scroll": "Fait défiler la molette de la souris à la verticale.", "nexus_keyboard_type": "Saisit du texte Unicode (avec accents) dans l'application active.", "nexus_keyboard_hotkey": "Appuie sur des raccourcis clavier (ex. : Ctrl+C, Alt+Tab, Entrée).", "nexus_list_windows": "Liste les fenêtres visibles avec identifiant, titre et position à l'écran.", "nexus_focus_window": "Met une fenêtre au premier plan par titre ou identifiant.", "nexus_open_url": "Ouvre en toute sécurité une adresse http/https dans le navigateur par défaut.", "nexus_manage_apps": "Liste, recherche, installe, désinstalle ou met à jour des applications Windows (winget), avec confirmation de l'ID.", "nexus_ui_turbo": "Automatisation turbo de l'interface : inspecte boutons et champs, clique et saisit par nom ou remplit plusieurs champs d'un coup.", "nexus_clipboard": "Lit, écrit ou efface le presse-papiers Windows (jusqu'à 64 Ko)."};
 function toolDesc(t){ const m={pt:TOOL_PT,es:TOOL_ES,fr:TOOL_FR}[currentLang]; return (m&&m[t.name])||t.description; }
 const TIER_LBL={pt:['Free (todos os planos)','Essencial ou superior','Pro ou superior (Pro e Ultra)'],en:['Free (all plans)','Essential or higher','Pro or higher (Pro and Ultra)'],es:['Free (todos los planes)','Esencial o superior','Pro o superior (Pro y Ultra)'],fr:['Free (toutes les offres)','Essentiel ou supérieur','Pro ou supérieur (Pro et Ultra)'],de:['Free (alle Tarife)','Essential oder höher','Pro oder höher (Pro und Ultra)'],zh:['Free（所有方案）','Essential 及以上','Pro 及以上（Pro 与 Ultra）']};
 const SEAL_L={pt:['Selo de Qualidade Nexus','Verificação Nexus','Aplicativo','Última atualização do selo','O selo é atualizado a cada versão, somente após testes reais comprovados. Um produto sem selo válido não é aprovado pelo sistema Nexus.','Fechar'],en:['Nexus Quality Seal','Nexus verification','App','Seal last updated','The seal is updated with every version, only after proven real-world tests. A product without a valid seal is not approved by the Nexus system.','Close'],es:['Sello de Calidad Nexus','Verificación Nexus','Aplicación','Última actualización del sello','El sello se actualiza en cada versión, solo tras pruebas reales comprobadas. Un producto sin sello válido no es aprobado por el sistema Nexus.','Cerrar'],fr:['Sceau de Qualité Nexus','Vérification Nexus','Application','Dernière mise à jour du sceau','Le sceau est mis à jour à chaque version, uniquement après des tests réels prouvés. Un produit sans sceau valide n’est pas approuvé par le système Nexus.','Fermer']};
@@ -1491,7 +1466,7 @@ const PLAN_COPY={
     tabPersonal:'👤 Pessoal (4 Planos)',tabBusiness:'🏢 Empresas & Instituições (4 Planos)',
     cycleM:'Mensal',cycleY:'Anual (até 33% OFF)',
     freeBadge:'GRÁTIS + 7D PRO',freeName:'Free',freeSub:'Ativo no cadastro · Inclui 7 dias do Pro (30.000 ações)',freeQ:'⚡ 15.000 ações/mês (30k nos 7d Pro)',
-    freeB:['17 ferramentas nativas permanentes (leitura, busca, PDF/DOCX)','7 dias automáticos do Pro (30.000 ações) ao criar conta','Conexão 1 clique com Antigravity, Claude, Codex e VS Code','Zero telemetria e atualização automática segura'],freeCta:'Plano Free Ativo',
+    freeB:['17 ferramentas nativas permanentes (leitura, busca, PDF/DOCX)','7 dias automáticos do Pro (30.000 ações) ao criar conta','Conexão 1 clique com Antigravity, Claude, Codex e VS Code','Privacidade local e atualização automática segura'],freeCta:'Plano Free Ativo',
     essBadge:'OFERTA LANÇAMENTO',essName:'Essencial',essQ:'⚡ Até 60.000 ações/mês',
     essB:['28 ferramentas (leitura + escrita segura SHA-256)','Terminal PowerShell UTF-8 e gestão de Apps','Até 2 sessões simultâneas no computador','Auto-Offline automático configurável'],essCta:'Assinar Essencial',
     proBadge:'★ MAIS POPULAR',proName:'Pro',proEdu:'🎓 Grátis p/ universidades',proQ:'⚡ Até 100.000 ações/mês',
@@ -1499,7 +1474,7 @@ const PLAN_COPY={
     ultBadge:'BOOSTER INTENSIVO ⚡',ultName:'Ultra',ultEdu:'🎓 Estudantes 30% OFF',ultQ:'⚡ Até 350.000 ações/mês',
     ultB:['Tudo do Pro com Modo Turbo em prioridade máxima','3,5× mais ações da IA por mês','Até 12 sessões paralelas + pastas ilimitadas','Booster de Cadastros incluso + execução prioritária mais rápida'],ultCta:'Assinar Ultra',
     bfBadge:'EMPRESA VERIFICADA',bfName:'Empresas Free',bfSub:'Permanente · E-mail corporativo / CNPJ verificado',bfQ:'⚡ 30.000 ações/mês · 20 ferramentas',
-    bfB:['20 ferramentas corporativas (6 extras sobre o Free pessoal)','Validação de e-mail corporativo / CNPJ','Política de pastas autorizadas da equipe','Zero telemetria e auditoria local'],bfCta:'Verificar Empresa (Grátis)',
+    bfB:['20 ferramentas corporativas (6 extras sobre o Free pessoal)','Validação de e-mail corporativo / CNPJ','Política de pastas autorizadas da equipe','Privacidade local e auditoria local'],bfCta:'Verificar Empresa (Grátis)',
     bpBadge:'EMPRESAS · PRIME',bpName:'Empresas Prime',bpSub:'por assento · 7d teste c/ CNPJ/e-mail corp.',bpQ:'⚡ Até 500.000 ações/mês',
     bpB:['Tudo do Ultra + gestão de assentos de equipe','Auditoria multi-dispositivo (SHA-256)','Política corporativa de pastas permitidas','🎓 Grátis p/ Universidades Federais'],bpCta:'Contratar Prime',
     bplBadge:'EMPRESAS · PLATINUM',bplName:'Empresas Platinum',bplSub:'por assento · equipes médias',bplQ:'⚡ Até 750.000 ações/mês',
@@ -1513,7 +1488,7 @@ const PLAN_COPY={
     tabPersonal:'👤 Personal (4 Plans)',tabBusiness:'🏢 Business & Institutions (4 Plans)',
     cycleM:'Monthly',cycleY:'Annual (up to 33% OFF)',
     freeBadge:'FREE + 7D PRO',freeName:'Free',freeSub:'Active on sign-in · Includes 7-day Pro (30,000 actions)',freeQ:'⚡ 15,000 actions/mo (30k in 7d Pro)',
-    freeB:['17 permanent native tools (read, regex search, PDF/DOCX)','Automatic 7-day Pro trial (30,000 actions) on sign-up','1-click connect with Antigravity, Claude, Codex & VS Code','Zero telemetry & verified auto-updates'],freeCta:'Free Plan Active',
+    freeB:['17 permanent native tools (read, regex search, PDF/DOCX)','Automatic 7-day Pro trial (30,000 actions) on sign-up','1-click connect with Antigravity, Claude, Codex & VS Code','Local privacy & verified auto-updates'],freeCta:'Free Plan Active',
     essBadge:'LAUNCH OFFER',essName:'Essential',essQ:'⚡ Up to 60,000 actions/mo',
     essB:['28 tools (read + SHA-256 surgical write)','Safe UTF-8 PowerShell & App management','Up to 2 concurrent sessions','Configurable Auto-Offline protection'],essCta:'Subscribe Essential',
     proBadge:'★ MOST POPULAR',proName:'Pro',proEdu:'🎓 Free for universities',proQ:'⚡ Up to 100,000 actions/mo',
@@ -1521,7 +1496,7 @@ const PLAN_COPY={
     ultBadge:'INTENSIVE BOOSTER ⚡',ultName:'Ultra',ultEdu:'🎓 Students 30% OFF',ultQ:'⚡ Up to 350,000 actions/mo',
     ultB:['Everything in Pro with top-priority Turbo Mode','3.5× more monthly AI actions','Up to 12 parallel sessions + unlimited folders','Form Booster included + faster priority execution'],ultCta:'Subscribe Ultra',
     bfBadge:'VERIFIED BUSINESS',bfName:'Business Free',bfSub:'Permanent · Verified corporate email',bfQ:'⚡ 30,000 actions/mo · 20 tools',
-    bfB:['20 business tools (6 extra over personal Free)','Corporate domain verification','Team folder allowlist policy','Zero telemetry & local audit'],bfCta:'Verify Business (Free)',
+    bfB:['20 business tools (6 extra over personal Free)','Corporate domain verification','Team folder allowlist policy','Local privacy & local audit'],bfCta:'Verify Business (Free)',
     bpBadge:'BUSINESS · PRIME',bpName:'Business Prime',bpSub:'per seat · 7d verified corporate trial',bpQ:'⚡ Up to 500,000 actions/mo',
     bpB:['Everything in Ultra + centralized seat management','Multi-device SHA-256 audit receipts','Corporate folder allowlist policy','🎓 Free for Federal Universities'],bpCta:'Get Prime',
     bplBadge:'BUSINESS · PLATINUM',bplName:'Business Platinum',bplSub:'per seat · growing teams',bplQ:'⚡ Up to 750,000 actions/mo',
@@ -1535,7 +1510,7 @@ const PLAN_COPY={
     tabPersonal:'👤 Personal (4 Planes)',tabBusiness:'🏢 Empresas e Instituciones (4 Planes)',
     cycleM:'Mensual',cycleY:'Anual (hasta 33% OFF)',
     freeBadge:'GRATIS + 7D PRO',freeName:'Free',freeSub:'Activo al iniciar sesión · Incluye 7 días Pro (30.000 acciones)',freeQ:'⚡ 15.000 acciones/mes (30k en 7d Pro)',
-    freeB:['17 herramientas nativas permanentes (lectura, regex, PDF/DOCX)','7 días automáticos de Pro (30.000 acciones) al registrarte','Conexión en 1 clic con Antigravity, Claude, Codex y VS Code','Cero telemetría y actualización automática segura'],freeCta:'Plan Free Activo',
+    freeB:['17 herramientas nativas permanentes (lectura, regex, PDF/DOCX)','7 días automáticos de Pro (30.000 acciones) al registrarte','Conexión en 1 clic con Antigravity, Claude, Codex y VS Code','Privacidad local y actualización automática segura'],freeCta:'Plan Free Activo',
     essBadge:'OFERTA LANZAMIENTO',essName:'Esencial',essQ:'⚡ Hasta 60.000 acciones/mes',
     essB:['28 herramientas (lectura + escritura segura SHA-256)','Terminal PowerShell UTF-8 y gestión de Apps','Hasta 2 sesiones simultáneas','Auto-Offline configurable'],essCta:'Suscribir Esencial',
     proBadge:'★ MÁS POPULAR',proName:'Pro',proEdu:'🎓 Gratis p/ universidades',proQ:'⚡ Hasta 100.000 acciones/mes',
@@ -1543,7 +1518,7 @@ const PLAN_COPY={
     ultBadge:'BOOSTER INTENSIVO ⚡',ultName:'Ultra',ultEdu:'🎓 Estudiantes 30% OFF',ultQ:'⚡ Hasta 350.000 acciones/mes',
     ultB:['Todo lo de Pro con Modo Turbo prioritario','3,5× más acciones de IA por mes','Hasta 12 sesiones paralelas + carpetas ilimitadas','Booster de formularios incluido + ejecución prioritaria más rápida'],ultCta:'Suscribir Ultra',
     bfBadge:'EMPRESA VERIFICADA',bfName:'Empresas Free',bfSub:'Permanente · Correo corporativo verificado',bfQ:'⚡ 30.000 acciones/mes · 20 herramientas',
-    bfB:['20 herramientas empresariales (6 extras sobre Free)','Verificación de dominio corporativo','Política de carpetas permitidas del equipo','Cero telemetría y auditoría local'],bfCta:'Verificar Empresa (Gratis)',
+    bfB:['20 herramientas empresariales (6 extras sobre Free)','Verificación de dominio corporativo','Política de carpetas permitidas del equipo','Privacidad local y auditoría local'],bfCta:'Verificar Empresa (Gratis)',
     bpBadge:'EMPRESAS · PRIME',bpName:'Empresas Prime',bpSub:'por asiento · 7d prueba corporativa',bpQ:'⚡ Hasta 500.000 acciones/mes',
     bpB:['Todo lo de Ultra + gestión de asientos','Auditoría multidispositivo (SHA-256)','Política corporativa de carpetas','🎓 Gratis para Universidades Federales'],bpCta:'Contratar Prime',
     bplBadge:'EMPRESAS · PLATINUM',bplName:'Empresas Platinum',bplSub:'por asiento · equipos medianos',bplQ:'⚡ Hasta 750.000 acciones/mes',
@@ -1557,7 +1532,7 @@ const PLAN_COPY={
     tabPersonal:'👤 Personnel (4 Offres)',tabBusiness:'🏢 Entreprises & Institutions (4 Offres)',
     cycleM:'Mensuel',cycleY:'Annuel (jusqu’à -33%)',
     freeBadge:'GRATUIT + 7J PRO',freeName:'Free',freeSub:'Actif dès la connexion · Inclut 7 jours Pro (30 000 actions)',freeQ:'⚡ 15 000 actions/mois (30k pendant 7j Pro)',
-    freeB:['17 outils natifs permanents (lecture, regex, PDF/DOCX)','7 jours Pro automatiques (30 000 actions) à l’inscription','Connexion 1 clic avec Antigravity, Claude, Codex et VS Code','Zéro télémétrie et mises à jour automatiques sécurisées'],freeCta:'Offre Free Active',
+    freeB:['17 outils natifs permanents (lecture, regex, PDF/DOCX)','7 jours Pro automatiques (30 000 actions) à l’inscription','Connexion 1 clic avec Antigravity, Claude, Codex et VS Code','Données locales et mises à jour automatiques sécurisées'],freeCta:'Offre Free Active',
     essBadge:'OFFRE DE LANCEMENT',essName:'Essentiel',essQ:'⚡ Jusqu’à 60 000 actions/mois',
     essB:['28 outils (lecture + écriture sécurisée SHA-256)','Terminal PowerShell UTF-8 et gestion d’apps','Jusqu’à 2 sessions simultanées','Auto-Offline configurable'],essCta:'Choisir Essentiel',
     proBadge:'★ PLUS POPULAIRE',proName:'Pro',proEdu:'🎓 Gratuit universités',proQ:'⚡ Jusqu’à 100 000 actions/mois',
@@ -1565,7 +1540,7 @@ const PLAN_COPY={
     ultBadge:'BOOSTER INTENSIF ⚡',ultName:'Ultra',ultEdu:'🎓 Étudiants -30%',ultQ:'⚡ Jusqu’à 350 000 actions/mois',
     ultB:['Tout le Pro avec Mode Turbo prioritaire','3,5× plus d’actions IA par mois','Jusqu’à 12 sessions parallèles + dossiers illimités','Booster de formulaires inclus + exécution prioritaire plus rapide'],ultCta:'Choisir Ultra',
     bfBadge:'ENTREPRISE VÉRIFIÉE',bfName:'Entreprises Free',bfSub:'Permanent · E-mail professionnel vérifié',bfQ:'⚡ 30 000 actions/mois · 20 outils',
-    bfB:['20 outils pro (6 en plus que le Free personnel)','Vérification du domaine professionnel','Politique de dossiers autorisés pour l’équipe','Zéro télémétrie et audit local'],bfCta:'Vérifier Entreprise (Gratuit)',
+    bfB:['20 outils pro (6 en plus que le Free personnel)','Vérification du domaine professionnel','Politique de dossiers autorisés pour l’équipe','Données locales et audit local'],bfCta:'Vérifier Entreprise (Gratuit)',
     bpBadge:'ENTREPRISES · PRIME',bpName:'Entreprises Prime',bpSub:'par siège · essai 7j pro vérifié',bpQ:'⚡ Jusqu’à 500 000 actions/mois',
     bpB:['Tout Ultra + gestion centralisée des sièges','Audit multi-appareils (SHA-256)','Politique de dossiers d’entreprise','🎓 Gratuit pour Universités Fédérales'],bpCta:'Choisir Prime',
     bplBadge:'ENTREPRISES · PLATINUM',bplName:'Entreprises Platinum',bplSub:'par siège · équipes en croissance',bplQ:'⚡ Jusqu’à 750 000 actions/mois',
@@ -1730,9 +1705,9 @@ function renderPlans(){
     {id:'business_black',cls:'plan-black',crown:'emerald',badge:c.bbBadge,badgeCls:'b-black',name:c.bbName,price:isYear?(m.sym+m.blkY+c.yr):(m.sym+m.blkM+c.mo),strike:isYear?'':(m.sym+m.blkOld),sub:isYear?(c.eq+m.blkEq):c.bbSub,quota:c.bbQ,bullets:c.bbB,feat:false,cta:c.bbCta,eduBtn:false}
   ];
   const educationItems=[
-    {id:'edu_student',cls:'plan-free',crown:'',badge:'🎓 ESTUDANTES · 100% GRÁTIS',badgeCls:'b-free',name:'Estudante (Pro Grátis)',price:m.sym+'0',strike:m.sym+m.proM+c.mo,sub:'E-mail institucional (.edu, .edu.br, @universidade) · + 30% OFF no Ultra',quota:'⚡ 100.000 ações/mês (Plano Pro)',bullets:['Todas as 39 ferramentas MCP + Modo Turbo UI Booster','30% OFF garantido caso queira fazer upgrade para Ultra','Até 4 sessões paralelas + múltiplas pastas','Renovação automática anual com validação local zero-telemetria'],feat:false,cta:'🎓 Verificar E-mail de Estudante',eduAction:true},
+    {id:'edu_student',cls:'plan-free',crown:'',badge:'🎓 ESTUDANTES · 100% GRÁTIS',badgeCls:'b-free',name:'Estudante (Pro Grátis)',price:m.sym+'0',strike:m.sym+m.proM+c.mo,sub:'E-mail institucional (.edu, .edu.br, @universidade) · + 30% OFF no Ultra',quota:'⚡ 100.000 ações/mês (Plano Pro)',bullets:['Todas as 39 ferramentas MCP + Modo Turbo UI Booster','30% OFF garantido caso queira fazer upgrade para Ultra','Até 4 sessões paralelas + múltiplas pastas','Renovação automática anual com validação local'],feat:false,cta:'🎓 Verificar E-mail de Estudante',eduAction:true},
     {id:'edu_teacher',cls:'plan-pro',crown:'gold',badge:'🎓 PROFESSORES · REDE PÚBLICA',badgeCls:'b-pro',name:'Professor & Turmas',price:m.sym+'0',strike:m.sym+m.proM+c.mo,sub:'Pro 100% Grátis + Painel de Turmas (até 3×30 alunos) + 50% OFF em upgrades',quota:'⚡ 100.000 ações/mês + 30 assentos/turma',bullets:['Criação de até 3 turmas com pasta compartilhada e presença Online','Convite HMAC seguro para alunos + revogação em 1 clique','50% OFF vitalício em planos superiores para rede pública','Compatível com BR (.gov.br/.edu.br), FR (ac-*), ES (educa.*) e EUA (.edu)'],feat:true,cta:'🎓 Verificar E-mail Docente',eduAction:true},
-    {id:'edu_federal',cls:'plan-black',crown:'emerald',badge:'🏛️ UNIVERSIDADES FEDERAIS & IFs',badgeCls:'b-black',name:'Institucional (Empresas Prime)',price:m.sym+'0',strike:m.sym+m.bizM+c.mo,sub:'Acesso institucional gratuito para laboratórios, pesquisa e extensão',quota:'⚡ Até 500.000 ações/mês por assento',bullets:['Tudo do Empresas Prime + gestão centralizada de laboratórios','Auditoria multi-dispositivo SHA-256 + encadeamento de PCs','Política institucional de pastas permitidas com zero telemetria','Suporte dedicado para projetos acadêmicos e pesquisa (SINAPAD / IFs)'],feat:false,cta:'🏛️ Validar Instituição Federal',eduAction:true}
+    {id:'edu_federal',cls:'plan-black',crown:'emerald',badge:'🏛️ UNIVERSIDADES FEDERAIS & IFs',badgeCls:'b-black',name:'Institucional (Empresas Prime)',price:m.sym+'0',strike:m.sym+m.bizM+c.mo,sub:'Acesso institucional gratuito para laboratórios, pesquisa e extensão',quota:'⚡ Até 500.000 ações/mês por assento',bullets:['Tudo do Empresas Prime + gestão centralizada de laboratórios','Auditoria multi-dispositivo SHA-256 + encadeamento de PCs','Política institucional de pastas permitidas com privacidade local','Suporte dedicado para projetos acadêmicos e pesquisa (SINAPAD / IFs)'],feat:false,cta:'🏛️ Validar Instituição Federal',eduAction:true}
   ];
   const items=(planTab==='business')?businessItems:((planTab==='education')?educationItems:personalItems);
   $('planCards').style.gridTemplateColumns=(planTab==='education')?'repeat(3,minmax(0,1fr))':'repeat(4,minmax(0,1fr))';
@@ -2015,7 +1990,7 @@ const SEAL_ITEMS=[
  'Consumo transparente: barra de ações restantes que diminui conforme o uso.',
  'Textos e contagens da interface conferidos com o que o aplicativo realmente faz.',
  'Atualização automática com SHA-256, backup e retorno à versão anterior.',
- 'Zero telemetria: nada é enviado sem a sua ação.',
+ 'Privacidade local: arquivos, telas, teclas e comandos não são enviados para nós.',
  'Toda entrega de agente de IA exige prova de execução real, não só leitura.'
 ];
 (function(){
@@ -2094,12 +2069,12 @@ if(_btnDon){
 // Multi-language UI switcher (PT-BR / EN / ES / FR / DE / ZH — complete UI coverage)
 const I18N={
   pt:{
-    kicker:'ZERO TELEMETRIA · WINDOWS NATIVO · MCP · GLAMA B (39/39)',h2:'Controle preciso para suas IAs, no seu ritmo.',p:'39 ferramentas MCP com edição cirúrgica SHA-256, PowerShell UTF-8 seguro, atualizações automáticas verificadas e relato sanitizado direto para o Nexus.',search:'Filtrar ferramentas MCP ou ações rápidas (ex: edit_block, process, search, report)...',
+    kicker:'PRIVACIDADE LOCAL · WINDOWS NATIVO · MCP · GLAMA B (39/39)',h2:'Controle preciso para suas IAs, no seu ritmo.',p:'39 ferramentas MCP com edição cirúrgica SHA-256, PowerShell UTF-8 seguro, atualizações automáticas verificadas e relato sanitizado direto para o Nexus.',search:'Filtrar ferramentas MCP ou ações rápidas (ex: edit_block, process, search, report)...',
     nav:{overview:'Painel',tools:'39 Ferramentas',education:'Educação & Equipe',updates:'Novidades',settings:'⚙️ Configurações',help:'Central de Ajuda',support:'Relatar Erro / Suporte',plans:'Planos'},
     topDonate:'♥ Apoiar',rate:'★ Avaliar',tour:'🧭 Iniciar Tour Guiado',
     sec:{local:'Controle Local',support:'Suporte & Planos',prefs:'Preferências',usage:'Uso mensal',upgrade:'Ver planos & upgrade'},
     kpi:['Edição Ativa','Ferramentas MCP','Pastas Autorizadas','Auto-Update'],
-    kpiSub:['Zero telemetria','Escopos ativos','Permissão local','SHA-256 verificado'],
+    kpiSub:['Privacidade local','Escopos ativos','Permissão local','SHA-256 verificado'],
     setH3:['🎨 Aparência & Tema','📐 Layout do Painel','🌐 Idioma / Language','🧭 Guia & Atualizações'],
     setP:['Escolha o tema visual do painel ou alterne rapidamente entre modo claro e escuro.','Ajuste a densidade e o formato de navegação do Desktop Control Nexus.','Altere o idioma da interface instantaneamente (salvo localmente).','Refaça o tour interativo ou acompanhe a data da última atualização verificada.'],
     themes:{'matte-dark':'Fosco Escuro','daylight':'Dia Claro','nexus-midnight':'Noite Nexus','matte-emerald':'Fosco Esmeralda'},
@@ -2108,12 +2083,12 @@ const I18N={
     ovH3:['Autorização de Pasta & Escopos','Onde você utiliza (IAs & Clientes MCP)','Dispositivos Conectados','Atualização Automática Segura','Qualidade & Relato Rápido']
   },
   en:{
-    kicker:'ZERO TELEMETRY · NATIVE WINDOWS · MCP',h2:'Precision desktop control for your AIs, at your pace.',p:'39 native MCP tools with SHA-256 surgical file edits, safe UTF-8 PowerShell, verified auto-updates, and privacy-sanitized issue reporting.',search:'Filter MCP tools or quick actions (e.g. edit_block, process, search, report)...',
+    kicker:'LOCAL PRIVACY · NATIVE WINDOWS · MCP',h2:'Precision desktop control for your AIs, at your pace.',p:'39 native MCP tools with SHA-256 surgical file edits, safe UTF-8 PowerShell, verified auto-updates, and privacy-sanitized issue reporting.',search:'Filter MCP tools or quick actions (e.g. edit_block, process, search, report)...',
     nav:{overview:'Dashboard',tools:'39 Tools',education:'Education & Team',updates:'Updates',settings:'⚙️ Settings',help:'Help Center',support:'Report Issue / Support',plans:'Plans'},
     topDonate:'♥ Support',rate:'★ Rate',tour:'🧭 Start Guided Tour',
     sec:{local:'Local Control',support:'Support & Plans',prefs:'Preferences',usage:'Monthly usage',upgrade:'View plans & upgrade'},
     kpi:['Active Edition','MCP Tools','Authorized Folders','Auto-Update'],
-    kpiSub:['Zero telemetry','Active scopes','Local permission','SHA-256 verified'],
+    kpiSub:['Local privacy','Active scopes','Local permission','SHA-256 verified'],
     setH3:['🎨 Appearance & Theme','📐 Dashboard Layout','🌐 Language','🧭 Guide & Updates'],
     setP:['Choose your visual theme or quickly switch between light and dark mode.','Adjust the density and navigation layout of Desktop Control Nexus.','Change the interface language instantly (saved locally).','Replay the interactive tour or check the latest verified update date.'],
     themes:{'matte-dark':'Matte Dark','daylight':'Daylight','nexus-midnight':'Nexus Midnight','matte-emerald':'Matte Emerald'},
@@ -2122,12 +2097,12 @@ const I18N={
     ovH3:['Folder Authorization & Scopes','Where You Use It (AI Clients)','Connected Devices','Verified Auto-Update','Quality & Quick Report']
   },
   es:{
-    kicker:'CERO TELEMETRÍA · WINDOWS NATIVO · MCP',h2:'Control preciso para tus IAs, a tu ritmo.',p:'39 herramientas MCP con edición quirúrgica SHA-256, PowerShell UTF-8 seguro, actualizaciones automáticas verificadas y soporte sanitizado.',search:'Filtrar herramientas MCP o acciones rápidas (ej: edit_block, process, search)...',
+    kicker:'PRIVACIDAD LOCAL · WINDOWS NATIVO · MCP',h2:'Control preciso para tus IAs, a tu ritmo.',p:'39 herramientas MCP con edición quirúrgica SHA-256, PowerShell UTF-8 seguro, actualizaciones automáticas verificadas y soporte sanitizado.',search:'Filtrar herramientas MCP o acciones rápidas (ej: edit_block, process, search)...',
     nav:{overview:'Panel',tools:'39 Herramientas',education:'Educación y Equipo',updates:'Novedades',settings:'⚙️ Ajustes',help:'Centro de Ayuda',support:'Reportar Error / Soporte',plans:'Planes'},
     topDonate:'♥ Apoyar',rate:'★ Evaluar',tour:'🧭 Iniciar Tour Guiado',
     sec:{local:'Control Local',support:'Soporte y Planes',prefs:'Preferencias',usage:'Uso mensual',upgrade:'Ver planes y mejorar'},
     kpi:['Edición Activa','Herramientas MCP','Carpetas Autorizadas','Auto-Update'],
-    kpiSub:['Cero telemetría','Permisos activos','Permiso local','SHA-256 verificado'],
+    kpiSub:['Privacidad local','Permisos activos','Permiso local','SHA-256 verificado'],
     setH3:['🎨 Apariencia y Tema','📐 Diseño del Panel','🌐 Idioma','🧭 Guía y Actualizaciones'],
     setP:['Elige el tema visual o cambia rápidamente entre modo claro y oscuro.','Ajusta la densidad y el diseño de navegación de Desktop Control Nexus.','Cambia el idioma de la interfaz al instante (guardado localmente).','Repite el tour interactivo o revisa la fecha de la última actualización.'],
     themes:{'matte-dark':'Oscuro Mate','daylight':'Día Claro','nexus-midnight':'Noche Nexus','matte-emerald':'Esmeralda Mate'},
@@ -2136,12 +2111,12 @@ const I18N={
     ovH3:['Autorización de Carpetas','Dónde lo utilizas (Clientes IA)','Dispositivos Conectados','Actualización Automática Segura','Calidad y Reporte Rápido']
   },
   fr:{
-    kicker:'ZÉRO TÉLÉMÉTRIE · WINDOWS NATIF · MCP',h2:'Contrôle précis pour vos IAs, à votre rythme.',p:'39 outils MCP natifs avec édition chirurgicale SHA-256, PowerShell UTF-8 sécurisé, mises à jour automatiques vérifiées et support privé.',search:'Filtrer les outils MCP ou actions rapides (ex: edit_block, process, search)...',
+    kicker:'DONNÉES LOCALES · WINDOWS NATIF · MCP',h2:'Contrôle précis pour vos IAs, à votre rythme.',p:'39 outils MCP natifs avec édition chirurgicale SHA-256, PowerShell UTF-8 sécurisé, mises à jour automatiques vérifiées et support privé.',search:'Filtrer les outils MCP ou actions rapides (ex: edit_block, process, search)...',
     nav:{overview:'Tableau de bord',tools:'39 Outils',education:'Éducation & Équipe',updates:'Nouveautés',settings:'⚙️ Paramètres',help:'Centre d’Aide',support:'Signaler un Bug / Support',plans:'Offres'},
     topDonate:'♥ Soutenir',rate:'★ Noter',tour:'🧭 Démarrer la Visite',
     sec:{local:'Contrôle Local',support:'Support & Offres',prefs:'Préférences',usage:'Utilisation mensuelle',upgrade:'Voir les offres'},
     kpi:['Édition Active','Outils MCP','Dossiers Autorisés','Mise à jour auto'],
-    kpiSub:['Zéro télémétrie','Portées actives','Permission locale','Vérifié SHA-256'],
+    kpiSub:['Données locales','Portées actives','Permission locale','Vérifié SHA-256'],
     setH3:['🎨 Apparence & Thème','📐 Mise en page','🌐 Langue','🧭 Guide & Mises à jour'],
     setP:['Choisissez le thème visuel ou basculez rapidement entre mode clair et sombre.','Ajustez la densité et le format de navigation de Desktop Control Nexus.','Changez la langue de l’interface instantanément (enregistré localement).','Relancez la visite guidée ou consultez la date de la dernière mise à jour.'],
     themes:{'matte-dark':'Sombre Mat','daylight':'Jour Clair','nexus-midnight':'Nuit Nexus','matte-emerald':'Émeraude Mat'},
@@ -2150,12 +2125,12 @@ const I18N={
     ovH3:['Autorisation des Dossiers','Où vous l’utilisez (Clients IA)','Appareils Connectés','Mise à jour Automatique Sécurisée','Qualité & Signalement Rapide']
   },
   de:{
-    kicker:'NULL TELEMETRIE · NATIVES WINDOWS · MCP',h2:'Präzise Steuerung für Ihre KIs, in Ihrem Tempo.',p:'39 native MCP-Tools mit SHA-256-Dateibearbeitung, sicherem UTF-8-PowerShell, verifizierten Auto-Updates und datenschutzfreundlichem Support.',search:'MCP-Tools oder Schnellaktionen filtern (z. B. edit_block, process, search)...',
+    kicker:'LOKALE DATEN · NATIVES WINDOWS · MCP',h2:'Präzise Steuerung für Ihre KIs, in Ihrem Tempo.',p:'39 native MCP-Tools mit SHA-256-Dateibearbeitung, sicherem UTF-8-PowerShell, verifizierten Auto-Updates und datenschutzfreundlichem Support.',search:'MCP-Tools oder Schnellaktionen filtern (z. B. edit_block, process, search)...',
     nav:{overview:'Übersicht',tools:'39 Tools',education:'Bildung & Team',updates:'Neuigkeiten',settings:'⚙️ Einstellungen',help:'Hilfecenter',support:'Fehler melden / Support',plans:'Tarife'},
     topDonate:'♥ Unterstützen',rate:'★ Bewerten',tour:'🧭 Tour starten',
     sec:{local:'Lokale Steuerung',support:'Support & Tarife',prefs:'Einstellungen',usage:'Monatliche Nutzung',upgrade:'Tarife ansehen'},
     kpi:['Aktive Edition','MCP-Tools','Autorisierte Ordner','Auto-Update'],
-    kpiSub:['Null Telemetrie','Aktive Bereiche','Lokale Freigabe','SHA-256 geprüft'],
+    kpiSub:['Lokale Daten','Aktive Bereiche','Lokale Freigabe','SHA-256 geprüft'],
     setH3:['🎨 Erscheinungsbild & Thema','📐 Dashboard-Layout','🌐 Sprache','🧭 Anleitung & Updates'],
     setP:['Wählen Sie das visuelle Thema oder wechseln Sie zwischen Hell und Dunkel.','Passen Sie Dichte und Navigationslayout von Desktop Control Nexus an.','Ändern Sie die Sprache sofort (lokal gespeichert).','Starten Sie die Tour erneut oder prüfen Sie das letzte Update-Datum.'],
     themes:{'matte-dark':'Matt Dunkel','daylight':'Tageslicht','nexus-midnight':'Nexus Mitternacht','matte-emerald':'Matt Smaragd'},
@@ -2164,12 +2139,12 @@ const I18N={
     ovH3:['Ordner-Autorisierung','Wo Sie es nutzen (KI-Clients)','Verbundene Geräte','Sicheres Auto-Update','Qualität & Schnellmeldung']
   },
   zh:{
-    kicker:'零遥测 · 原生 WINDOWS · MCP',h2:'按你的节奏，精准掌控所有 AI 助手。',p:'内置 39 个原生 MCP 工具，支持 SHA-256 精确编辑、安全 UTF-8 PowerShell、签名自动更新与隐私脱敏反馈。',search:'筛选 MCP 工具或快捷操作（如 edit_block, process, search）...',
+    kicker:'本地隐私 · 原生 WINDOWS · MCP',h2:'按你的节奏，精准掌控所有 AI 助手。',p:'内置 39 个原生 MCP 工具，支持 SHA-256 精确编辑、安全 UTF-8 PowerShell、签名自动更新与隐私脱敏反馈。',search:'筛选 MCP 工具或快捷操作（如 edit_block, process, search）...',
     nav:{overview:'主面板',tools:'39 个工具',education:'教育与团队',updates:'更新日志',settings:'⚙️ 设置',help:'帮助中心',support:'反馈与支持',plans:'方案与价格'},
     topDonate:'♥ 支持项目',rate:'★ 评分',tour:'🧭 开始引导',
     sec:{local:'本地控制',support:'支持与方案',prefs:'偏好设置',usage:'本月用量',upgrade:'查看方案与升级'},
     kpi:['当前版本','MCP 工具','已授权文件夹','自动更新'],
-    kpiSub:['零遥测','生效权限','本地授权','SHA-256 校验'],
+    kpiSub:['本地隐私','生效权限','本地授权','SHA-256 校验'],
     setH3:['🎨 外观与主题','📐 面板布局','🌐 语言 / Language','🧭 引导与更新'],
     setP:['选择界面主题或一键切换浅色/深色模式。','调整 Desktop Control Nexus 的导航与布局密度。','立即切换界面语言（本地保存）。','重新查看引导或检查最近一次已验证更新的时间。'],
     themes:{'matte-dark':'磨砂深灰','daylight':'明亮浅色','nexus-midnight':'暗夜 Nexus','matte-emerald':'磨砂翡翠'},
@@ -2251,6 +2226,7 @@ function applyLang(code){
   const ul=document.querySelector('#view-settings [data-jump="updates"]'); if(ul) ul.textContent=t.updLink;
   document.querySelectorAll('#view-overview .card h3').forEach((ch,i)=>{ if(t.ovH3[i]) ch.textContent=t.ovH3[i]; });
   try{localStorage.setItem('dcn_lang',currentLang);}catch{}
+  try{RS.label();}catch{}
   if(currentState) refresh();
 }
 const _langSel=document.getElementById('langSel');
@@ -2359,7 +2335,6 @@ $('btnCreateShortcuts').addEventListener('click',async()=>{
 });
 // C4: Removed server-killing shutdown trigger so closing UI never drops local MCP port 47820.
 let _oauthPollTimer=null;
-let _lastPairInvite=null;
 
 async function refreshMeshDevices(){
   try{
@@ -2368,16 +2343,16 @@ async function refreshMeshDevices(){
     if(!box) return;
     const devs=r.devices||[];
     if(!devs.length){
-      box.innerHTML='<div style="font-size:12px;color:var(--muted);padding:4px 2px">Nenhum computador secundário encadeado ainda. Clique em <strong>+ Conectar / Encadear Outro PC</strong> abaixo.</div>';
+      box.replaceChildren();
       return;
     }
     box.replaceChildren(...devs.map(dev=>{
       const row=document.createElement('div');row.className='dev-row';row.style.marginTop='6px';
       const left=document.createElement('div');
-      const dot=document.createElement('span');dot.className='presence-dot'+(dev.status==='online'?' on':'');
+      const dot=document.createElement('span');dot.className='presence-dot';
       const title=document.createElement('strong');title.textContent=dev.name;
       const meta=document.createElement('div');meta.style.cssText='font-size:11px;color:var(--muted)';
-      meta.textContent=(dev.os||'Windows')+' · '+dev.transport+' · Encadeado (HMAC '+String(dev.hmac_fingerprint||'').slice(0,8)+'…)';
+      meta.textContent=(dev.os||'Windows')+' · '+dev.transport+' · cadastrado';
       const line1=document.createElement('div');line1.append(dot,title);
       left.append(line1,meta);
       const btn=document.createElement('button');btn.className='btn danger';btn.type='button';btn.textContent='Desconectar';
@@ -2398,62 +2373,6 @@ on('btnOpenPairWizard','click',()=>{
 on('btnClosePairPanel','click',()=>{
   const p=$('meshPairPanel'); if(p) p.classList.add('hidden');
 });
-on('btnGenPairCode','click',async()=>{
-  try{
-    const r=await api('mesh/create-invite',{role:'chained_node',scopes:['read','exec']});
-    _lastPairInvite=r;
-    if($('pairCodeOut')){
-      $('pairCodeOut').innerHTML='✅ <strong>Código Seguro gerado (válido por 5 min):</strong> <code style="font-size:15px;padding:2px 8px;border-radius:6px;background:rgba(56,189,248,.16);color:#38bdf8">'+r.code+'</code> · IP LAN: <code>'+r.lan_ip+'</code><br/><span style="font-size:11px">No 2º computador: baixe e dê duplo clique no <strong>Conector 1-Clique (.bat)</strong> ou digite o código acima no app.</span>';
-    }
-    if($('btnDownloadPairBat')) $('btnDownloadPairBat').classList.remove('hidden');
-    if($('btnCopyPairCode')) $('btnCopyPairCode').classList.remove('hidden');
-    if($('pairCodeInput')) $('pairCodeInput').value=r.code;
-  }catch(e){
-    if($('meshPairStatus')){$('meshPairStatus').className='note err';$('meshPairStatus').textContent=e.message;}
-  }
-});
-on('btnCopyPairCode','click',async()=>{
-  if(!_lastPairInvite) return;
-  try{await navigator.clipboard.writeText(_lastPairInvite.code); $('btnCopyPairCode').textContent='✓ Código Copiado';}catch{}
-});
-on('btnDownloadPairBat','click',()=>{
-  if(!_lastPairInvite || !_lastPairInvite.one_click_bat) return;
-  const blob=new Blob([_lastPairInvite.one_click_bat],{type:'text/plain;charset=utf-8'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='Conectar_DesktopControlNexus_'+_lastPairInvite.code+'.bat';
-  document.body.appendChild(a);a.click();a.remove();
-});
-on('btnPairNow','click',async()=>{
-  try{
-    const code=($('pairCodeInput')?.value||'').trim().toUpperCase();
-    const name=($('pairDevName')?.value||'').trim();
-    const tr=($('pairTransport')?.value||'lan_direct');
-    const r=await api('mesh/pair',{code,device_name:name,transport:tr});
-    if($('meshPairStatus')){$('meshPairStatus').className='note ok';$('meshPairStatus').textContent='✓ Dispositivo "'+r.device.name+'" encadeado com sucesso (HMAC '+r.device.hmac_fingerprint.slice(0,10)+'…).';}
-    if($('pairDevName')) $('pairDevName').value='';
-    refreshMeshDevices();
-  }catch(e){
-    if($('meshPairStatus')){$('meshPairStatus').className='note err';$('meshPairStatus').textContent=e.message;}
-  }
-});
-on('btnDiscoverLan','click',async()=>{
-  const box=$('meshLanResults');
-  if(box){box.classList.remove('hidden');box.className='note';box.textContent='🔍 Procurando outros computadores com Desktop Control Nexus na mesma rede Wi-Fi/LAN…';}
-  try{
-    const r=await api('mesh/discover-lan',{});
-    const peers=r.peers||[];
-    if(!peers.length){
-      if(box){box.className='note';box.textContent='Nenhum outro PC com Desktop Control Nexus aberto foi detectado neste Wi-Fi agora. Abra o app no outro PC ou clique em "+ Conectar / Encadear Outro PC" para gerar um código 1-clique.';}
-      return;
-    }
-    if(box){
-      box.className='note ok';
-      box.innerHTML='<strong>PCs encontrados na sua rede:</strong> '+peers.map(p=>'<code>'+p.hostname+' ('+p.lan_ip+')</code>').join(' · ');
-    }
-  }catch(e){if(box){box.className='note err';box.textContent=e.message;}}
-});
-
 // --- Interactive Live Remote Viewer (TeamViewer / RustDesk Web Style) ---
 let _liveStreamTimer=null;
 let _liveRealW=1920, _liveRealH=1080, _liveBusy=false;
@@ -3148,6 +3067,7 @@ function initSeasonalNexus(){
 
 try{applyPrefs(localStorage.getItem('dcn_theme')||'matte-dark',localStorage.getItem('dcn_layout')||'bento')}catch(e){applyPrefs('matte-dark','bento')}
 renderPlans();
+__REMOTE_JS__
 initSeasonalNexus();
 refresh().then(()=>{
   if(currentState?.status?.auto_update?.enabled!==false && !window.__dcnBgChecked){
@@ -3163,7 +3083,7 @@ refresh().then(()=>{
   window.__nxsAutoReloadInit = true;
   let baseLen = null;
   async function check(){
-    if (document.hidden) return;
+    if (document.hidden || window.__dcnRemoteBusy) return;
     try {
       const r = await fetch('/', { cache: 'no-store' });
       if (!r.ok) return;
@@ -3180,6 +3100,9 @@ refresh().then(()=>{
 </html>
 """
 
+
+from nexus_remote_session import RemoteSessionManager, meeting_call
+from nexus_remote_ui import REMOTE_HTML, REMOTE_JS, REMOTE_OVERLAYS
 
 FIXED_UI_PORT = 47820
 
@@ -3283,6 +3206,9 @@ def make_ui_server(
     prefix = '/' if stable_root else ('/' + token + '/')
     page_bytes = (
         HTML_TEMPLATE
+        .replace('__REMOTE_HTML__', REMOTE_HTML)
+        .replace('__REMOTE_OVERLAYS__', REMOTE_OVERLAYS)
+        .replace('__REMOTE_JS__', REMOTE_JS)
         .replace('__TOKEN__', token)
         .replace('__NONCE__', nonce)
         .replace('__VERSION__', VERSION)
@@ -3290,6 +3216,14 @@ def make_ui_server(
     )
 
     oauth_mgr = RealOAuthManager(policy_getter().parent)
+
+    def _remote_roots() -> list[Path]:
+        try:
+            return [Path(r) for r in NexusRemoteCore(_active_policy())._resolve(touch_rolling=False).roots]
+        except Exception:
+            return []
+
+    remote = RemoteSessionManager(policy_getter().parent, roots=_remote_roots)
 
     def _active_policy() -> Path:
         op = owner_policy_getter()
@@ -3401,6 +3335,10 @@ def make_ui_server(
                     except Exception:
                         pass
                 return self.emit(200, _info)
+            if p == prefix + 'api/remote-session/status' and self.auth_ok():
+                return self.emit(200, remote.status())
+            if p == prefix + 'api/remote-session/report' and self.auth_ok():
+                return self.emit(200, remote.report)
             if p == prefix + 'api/mesh/overview' and self.auth_ok():
                 return self.emit(200, DeviceMeshStore(policy_getter().parent).overview())
             if p == prefix + 'api/remote-view/windows' and self.auth_ok():
@@ -3520,6 +3458,33 @@ def make_ui_server(
                     return self.emit(400, html_fail.encode('utf8'), 'text/html; charset=utf-8')
             return self.emit(404, {'error': 'Not found'})
 
+        def remote_session(self, step: str, d: dict) -> dict:
+            if step == 'host-start':
+                return remote.host_start()
+            if step == 'host-request':
+                return remote.host_request(d.get('name'), d.get('pc'))
+            if step == 'host-refuse':
+                return remote.host_refuse()
+            if step == 'host-accept':
+                return remote.host_accept(d.get('perms'), d.get('minutes'))
+            if step == 'screen':
+                return remote.set_screen(d.get('sid'), d.get('width'), d.get('height'))
+            if step == 'apply':
+                return remote.apply(d.get('sid'), d.get('events'))
+            if step == 'beat':
+                return remote.beat(d.get('sid'))
+            if step == 'end':
+                return remote.end()
+            if step == 'meeting':
+                return meeting_call(d)
+            if step == 'guest-start':
+                st = NexusRemoteCore(_active_policy()).tool_status()
+                lim = get_plan_operational_limits(str(st.get('edition', 'local_free')), trial_active=bool(st.get('trial_active', False)))
+                if int(lim['max_chained_pcs']) < 1 and not st.get('trial_active'):
+                    raise ValueError('Controlar outro PC faz parte dos planos Pro, Ultra e Empresas. Receber ajuda neste PC é grátis.')
+                return {'ok': True, 'pc': platform.node() or 'PC'}
+            raise ValueError('Pedido desconhecido')
+
         def do_POST(self):
             p = urlsplit(self.path).path
             origin = f'http://127.0.0.1:{self.server.server_port}'
@@ -3527,7 +3492,7 @@ def make_ui_server(
                 n = int(self.headers.get('Content-Length', '0'))
             except ValueError:
                 return self.emit(400, {'error': 'Invalid length'})
-            if not 0 <= n <= 16384:
+            if not 0 <= n <= (200_000 if p == prefix + 'api/remote-session/apply' else 40_000 if p == prefix + 'api/remote-session/meeting' else 16384):
                 return self.emit(400, {'error': 'Body too large'})
             raw = self.rfile.read(n)
             if not self.auth_ok() or self.headers.get('Origin') != origin or self.headers.get('Content-Type') != 'application/json':
@@ -3537,6 +3502,11 @@ def make_ui_server(
                 if not isinstance(d, dict):
                     raise ValueError('Invalid JSON')
                 app_dir = policy_getter().parent
+                if p.startswith(prefix + 'api/remote-session/'):
+                    return self.emit(200, self.remote_session(p.rsplit('/', 1)[1], d))
+                if remote.busy() and p != prefix + 'api/session/status':
+                    # whoever is controlling the mouse must not be able to change plans, folders or permissions here
+                    raise ValueError('Bloqueado durante o controle remoto. Encerre a sessão para usar esta função.')
                 if p == prefix + 'api/choose-folder':
                     chosen = ''
                     if isinstance(d.get('path'), str) and d['path'].strip():
@@ -3985,30 +3955,25 @@ def make_ui_server(
     server = None
     if bind_port > 0:
         import time as _bind_time
-        for _attempt in range(6):
+        for _attempt in range(20):
             try:
                 server = _ReusableThreadingHTTPServer(('127.0.0.1', bind_port), Handler)
                 break
             except OSError:
-                if _attempt < 5:
+                if _attempt < 19:
                     _bind_time.sleep(0.5)
-        if server is None:
-            for candidate in range(bind_port + 1, bind_port + 10):
-                try:
-                    server = _ReusableThreadingHTTPServer(('127.0.0.1', candidate), Handler)
-                    break
-                except OSError:
-                    continue
-    if server is None:
+        if server is None:  # never a second panel on another port
+            raise OSError(f'Panel port {bind_port} is in use')
+    else:
         server = _ReusableThreadingHTTPServer(('127.0.0.1', 0), Handler)
     server.daemon_threads = True
     return server, f'http://127.0.0.1:{server.server_port}{prefix}', token
 
 
-def _is_fixed_ui_alive(port: int = FIXED_UI_PORT) -> bool:
+def _is_fixed_ui_alive(port: int = FIXED_UI_PORT, timeout: float = 5.0) -> bool:
     try:
         import urllib.request as _ur
-        with _ur.urlopen(f'http://127.0.0.1:{port}/api/health', timeout=0.6) as r:
+        with _ur.urlopen(f'http://127.0.0.1:{port}/api/health', timeout=timeout) as r:
             if r.status == 200:
                 data = json.loads(r.read().decode('utf8'))
                 return bool(data.get('ok')) and str(data.get('version') or '') == VERSION
@@ -4027,21 +3992,65 @@ def _ui_tab_recently_alive(**kwargs) -> bool:
         return False
 
 
+def _panel_lock(app_dir: Path) -> Any:
+    """Windows named lock: a handle when this process owns the panel, None when another one does."""
+    if os.name != 'nt':
+        return True
+    import ctypes as _ct
+    import hashlib as _h
+    k32 = _ct.WinDLL('kernel32', use_last_error=True)
+    k32.CreateMutexW.restype = _ct.c_void_p
+    k32.CloseHandle.argtypes = [_ct.c_void_p]
+    name = 'Local\\DesktopControlNexusPanel_' + _h.sha256(str(app_dir).lower().encode('utf8')).hexdigest()[:16]
+    handle = k32.CreateMutexW(None, False, name)
+    if handle and _ct.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
+        k32.CloseHandle(handle)
+        return None
+    return handle
+
+
+def _open_panel_tab(url: str, app_dir: Path) -> None:
+    try:
+        (app_dir / 'ui_last_seen.txt').write_text('opening', encoding='utf8')  # other copies starting now will not open another tab
+    except OSError:
+        pass
+    try:
+        if os.name == 'nt':
+            os.startfile(url)  # type: ignore[attr-defined]
+        else:
+            webbrowser.open(url)
+    except Exception:
+        pass
+
+
 def launch_dashboard(**kwargs) -> None:
-    _skip_open = _ui_tab_recently_alive(**kwargs)
-    if _is_fixed_ui_alive(FIXED_UI_PORT):
-        url = f'http://127.0.0.1:{FIXED_UI_PORT}/'
-        if _skip_open:
+    import time as _tl
+    app_dir = Path((kwargs.get('owner_policy_getter') or kwargs.get('policy_getter'))()).parent
+    app_dir.mkdir(parents=True, exist_ok=True)
+    url = f'http://127.0.0.1:{FIXED_UI_PORT}/'
+    deadline = _tl.time() + 15
+    while True:
+        lock = _panel_lock(app_dir)
+        if lock:
+            break
+        if _is_fixed_ui_alive(FIXED_UI_PORT):
+            if not _ui_tab_recently_alive(**kwargs):
+                _open_panel_tab(url, app_dir)
             return
-        try:
-            if os.name == 'nt':
-                os.startfile(url)  # type: ignore[attr-defined]
-            else:
-                webbrowser.open(url)
-        except Exception:
-            pass
+        if _tl.time() > deadline:
+            return  # another copy is still starting: never a second server
+        _tl.sleep(0.5)
+    if _is_fixed_ui_alive(FIXED_UI_PORT):  # a copy older than this lock already serves the panel
+        if not _ui_tab_recently_alive(**kwargs):
+            _open_panel_tab(url, app_dir)
         return
-    server, url, _ = make_ui_server(port=FIXED_UI_PORT, stable_root=True, **kwargs)
+    _skip_open = _ui_tab_recently_alive(**kwargs)
+    try:
+        server, url, _ = make_ui_server(port=FIXED_UI_PORT, stable_root=True, **kwargs)
+    except OSError:
+        if not _skip_open:
+            _open_panel_tab(url, app_dir)
+        return
     # Auto-register active Free (or Paid/Edu) account immediately on GUI launch (zero PII)
     try:
         from nexus_session_guard import report_anonymous_activation
@@ -4057,18 +4066,8 @@ def launch_dashboard(**kwargs) -> None:
             report_anonymous_activation(app_dir, edition=ed, version=VERSION, provider='gui_launch')
     except Exception:
         pass
-    opened = bool(_skip_open)
-    if os.name == 'nt' and not opened:
-        try:
-            os.startfile(url)  # type: ignore[attr-defined]
-            opened = True
-        except Exception:
-            opened = False
-    if not opened:
-        try:
-            webbrowser.open(url)
-        except Exception:
-            pass
+    if not _skip_open:
+        _open_panel_tab(url, app_dir)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

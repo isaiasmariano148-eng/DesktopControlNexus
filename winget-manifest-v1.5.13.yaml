@@ -5,7 +5,7 @@ Publisher: Nexus IA by BeFree (Isaias Mariano)
 PackageName: Desktop Control Nexus
 PackageUrl: https://github.com/isaiasmariano148-eng/DesktopControlNexus
 License: MIT
-ShortDescription: Zero-telemetry Windows MCP server (38 tools): Screen Reading, Remote Desktop Live Viewer, and Ultra-Fast Form-Fill Booster.
+ShortDescription: Privacy-first Windows MCP server (38 tools): Screen Reading, Remote Desktop Live Viewer, and Ultra-Fast Form-Fill Booster.
 Tags:
 - mcp
 - remote-desktop

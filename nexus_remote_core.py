@@ -2,7 +2,7 @@
 
 Designed to match and surpass Desktop Commander MCP on Windows while eliminating
 every documented user complaint:
-- ZERO telemetry (100% local, privacy-first).
+- Local privacy (100% local, privacy-first).
 - Rotating bounded JSONL audit log with SHA-256 receipts (max 5 MiB x 3 -> never freezes).
 - Fast <150ms cold start (pure Python stdlib, lazy optional extras).
 - Safe surgical `nexus_edit_block`: exact match + optional expected_sha256 + dry_run +
@@ -72,7 +72,7 @@ from nexus_gui_control import (
 from nexus_form_booster import FORM_TEMPLATES, build_playwright_dom_filler, detect_page_human_gates, run_form_booster_session
 from nexus_updater import AutoUpdater
 
-VERSION = '1.5.26'
+VERSION = '1.6.0'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
@@ -102,7 +102,9 @@ DESTRUCTIVE_COMMAND_PATTERNS = (
     re.compile(r'\b(rd|rmdir)\s+(?=.*\/s)(?=.*\/q).*([a-z]:\\?\s*$|\\windows\b|\\users\s*$)', re.I),
     re.compile(r'\bdel\s+(?=.*\/f)(?=.*\/s).*([a-z]:\\?\s*$|\\windows\b)', re.I),
     re.compile(r'\bRemove-Item\b(?=.*\s-Recurse\b)(?=.*\s-Force\b).*([\'"]?[a-z]:[\\/][\'"]?\s*$|\\windows\b)', re.I),
-    re.compile(r'\b(format|diskpart|bcdedit|vssadmin\s+delete|wbadmin\s+delete)\b', re.I),
+    re.compile(r'(?<![\w-])format(\.com|\.exe)?["\']?\s+(/\S+\s+)*["\']?([a-z]:|\\\\)', re.I),
+    re.compile(r'\b(Format-Volume|Clear-Disk|Initialize-Disk|Remove-Partition)\b', re.I),
+    re.compile(r'\b(diskpart|bcdedit|vssadmin\s+delete|wbadmin\s+delete)\b', re.I),
     re.compile(r'\bcipher\s+/w\b', re.I),
     re.compile(r'\breg\s+delete\s+hklm\b', re.I),
     re.compile(r'\b(shutdown|restart-computer|stop-computer)\b', re.I),
@@ -195,7 +197,7 @@ class RotatingAuditLog:
         with self._lock:
             size = self.path.stat().st_size if self.path.exists() else 0
             return {
-                'telemetry': 'disabled_permanently',
+                'telemetry': 'activation_ping_only',
                 'audit_log_bytes': size,
                 'audit_log_cap_bytes': self.max_bytes,
                 'audit_backups': self.keep,
@@ -750,7 +752,7 @@ class NexusRemoteCore:
                 'quota': quota,
                 'active_process_sessions': sum(1 for s in self.processes.list_sessions() if s['running']),
                 'ripgrep_accelerated': bool(self._rg_bin),
-                'telemetry': 'disabled_permanently',
+                'telemetry': 'activation_ping_only',
                 'auto_update': {
                     'enabled': bool(self.updater.load_state().get('auto_update_enabled', True)),
                     'last_result': self.updater.load_state().get('last_result'),
@@ -771,7 +773,7 @@ class NexusRemoteCore:
                 'exec_authorized': False,
                 'scopes': [],
                 'roots_count': 0,
-                'telemetry': 'disabled_permanently',
+                'telemetry': 'activation_ping_only',
                 'auto_update': {
                     'enabled': bool(upd.get('auto_update_enabled', True)),
                     'last_result': upd.get('last_result'),
@@ -1219,7 +1221,7 @@ class NexusRemoteCore:
             'roots': [str(r) for r in ctx.roots] if ctx.is_owner else ['<owner_selected_folder>'],
             'rolling_daily_hours': ctx.rolling_daily_hours,
             'expires_at': ctx.expires_at,
-            'telemetry': 'disabled_permanently',
+            'telemetry': 'activation_ping_only',
             'llm_can_mutate_permissions': False,
             'max_read_bytes': MAX_READ_BYTES,
             'max_write_bytes': MAX_WRITE_BYTES,
@@ -1509,7 +1511,7 @@ class NexusRemoteCore:
         schemas: list[dict[str, Any]] = [
             {
                 'name': 'nexus_status',
-                'description': 'Read Nexus native remote status, active edition, permissions, quota, and signed agent health; zero telemetry.',
+                'description': 'Read Nexus native remote status, active edition, permissions, quota, and signed agent health; local privacy.',
                 'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False},
                 'annotations': {'readOnlyHint': True},
             },
@@ -2467,7 +2469,7 @@ class NexusRemoteCore:
                 'capabilities': {'tools': {'listChanged': False}, 'resources': {}, 'prompts': {}},
                 'serverInfo': {'name': 'desktop-control-nexus', 'version': VERSION},
                 'instructions': (
-                    'Desktop Control Nexus (39 native Windows MCP tools): Zero-telemetry screen reading & WinRT OCR (nexus_read_screen_text + nexus_screen_capture + nexus_ui_turbo), '
+                    'Desktop Control Nexus (39 native Windows MCP tools): Privacy-first screen reading & WinRT OCR (nexus_read_screen_text + nexus_screen_capture + nexus_ui_turbo), '
                     'remote desktop control (Live Remote Viewer + mouse/keyboard + nexus_clipboard), surgical SHA-256 file edits (nexus_edit_block), '
                     'UTF-8 PowerShell sessions, winget app install/uninstall (nexus_manage_apps), and Ultra-Fast Semantic Form-Fill Booster (nexus_form_booster: 7-day free trial '
                     'for all users; paid Remote Form-Fill Booster add-on on Pro/Ultra/Business thereafter).'

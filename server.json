@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.isaiasmariano148-eng/desktop-control-nexus",
   "title": "Desktop Control Nexus",
-  "description": "Zero-telemetry Windows MCP (39 tools): Screen OCR, UIA, Live Remote, Form Booster & SHA-256 edits.",
-  "version": "1.5.26",
+  "description": "Privacy-first Windows MCP (39 tools): Screen OCR, UIA, Live Remote, Form Booster & SHA-256 edits.",
+  "version": "1.6.0",
   "repository": {
     "url": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
     "source": "github"
@@ -12,7 +12,7 @@
     {
       "registryType": "npm",
       "identifier": "desktop-control-nexus",
-      "version": "1.5.26",
+      "version": "1.6.0",
       "transport": {
         "type": "stdio"
       }

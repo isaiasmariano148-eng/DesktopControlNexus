@@ -103,7 +103,7 @@ class RedesignV154Tests(unittest.TestCase):
                 self.assertNotIn('data-market="BR"', html)
                 self.assertNotIn('id="btnToggleAuto"', html)
                 self.assertNotIn('id="accountLoginBanner"', html)
-                self.assertIn('Zero Telemetria | Windows Nativo | MCP', html)
+                self.assertIn('Privacidade Local | Windows Nativo | MCP', html)
 
                 # Personal paid trial refused on start-trial
                 origin = url.split('/' + token + '/')[0]

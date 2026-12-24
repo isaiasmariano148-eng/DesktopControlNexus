@@ -1,6 +1,6 @@
 # Desktop Control Nexus (`uvx desktop-control-nexus`)
 
-Zero-telemetry native Windows MCP server (35 tools): surgical SHA-256 edits, UTF-8 PowerShell, native Win32 GUI + Warm UIA Turbo Booster (**1.8 ms p50**), WinGet/Registry app management, Auto-Offline & Human Verification.
+Privacy-first native Windows MCP server (35 tools): surgical SHA-256 edits, UTF-8 PowerShell, native Win32 GUI + Warm UIA Turbo Booster (**1.8 ms p50**), WinGet/Registry app management, Auto-Offline & Human Verification.
 
 ## Quick Start (Claude Desktop, Cursor, Windsurf, Antigravity, VS Code)
 

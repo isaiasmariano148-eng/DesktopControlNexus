@@ -5,7 +5,7 @@
   "brand": "Nexus IA by BeFree",
   "developer": "Isaías Mariano",
   "status": "production_ready_commercial_live",
-  "telemetry": "disabled_permanently",
+  "telemetry": "activation_ping_only",
   "pricing_strategy": "penetration_education_and_mass_adoption",
   "competitive_benchmarks_usd_month": {
     "anydesk_solo": 28.90,

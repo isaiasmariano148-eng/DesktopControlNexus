@@ -440,7 +440,7 @@ def create_windows_shortcuts(
                 f"$sc = $ws.CreateShortcut({json.dumps(str(lnk_path))}); "
                 f"$sc.TargetPath = {json.dumps(target_exe)}; "
                 f"$sc.WorkingDirectory = {json.dumps(workdir)}; "
-                "$sc.Description = 'Desktop Control Nexus — Zero-Telemetry Windows MCP'; "
+                "$sc.Description = 'Desktop Control Nexus — Privacy-First Windows MCP'; "
                 f"$sc.IconLocation = {json.dumps(target_exe + ',0')}; "
                 "$sc.Save()"
             )
@@ -585,7 +585,7 @@ def gui_tk() -> None:
     except tk.TclError:
         pass
     ttk.Label(frame, text='Desktop Control Nexus', font=('Segoe UI', 19, 'bold')).pack()
-    ttk.Label(frame, text=f'Nexus IA by BeFree · v{VERSION} · Desenvolvido por Isaías Mariano · Zero Telemetria').pack()
+    ttk.Label(frame, text=f'Nexus IA by BeFree · v{VERSION} · Desenvolvido por Isaías Mariano · Privacidade Local').pack()
 
     app_dir = policy_path().parent
     updater = AutoUpdater(app_dir, VERSION)
@@ -746,7 +746,7 @@ def gui_tk() -> None:
     ttk.Button(frame, text='Restaurar versão anterior', command=rollback_local).pack(fill='x', pady=2)
     ttk.Label(
         frame,
-        text='Free: R$0 permanente (15k ops/mês, 14 ferramentas). Pro: R$14,90/mês ou R$119/ano (US$4,90/mês · US$39/ano). Zero telemetria.',
+        text='Free: R$0 permanente (15k ops/mês, 14 ferramentas). Pro: R$14,90/mês ou R$119/ano (US$4,90/mês · US$39/ano). Privacidade local.',
         wraplength=580,
     ).pack(pady=10)
     refresh()
@@ -778,6 +778,9 @@ if __name__ == '__main__':
     elif sys.argv[1:] == ['--tk']:
         _hide_console_window()
         gui_tk()
+    elif len(sys.argv) == 7 and sys.argv[1] == '--remote-notice':
+        from nexus_remote_session import notice_main
+        raise SystemExit(notice_main(sys.argv[2:]))
     elif len(sys.argv) == 3 and sys.argv[1] == '--mcp-policy':
         serve(Path(sys.argv[2]))
     else:

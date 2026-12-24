@@ -26,5 +26,5 @@
 
 ### Linha Pronta para PR (`awesome-mcp-servers`)
 ```markdown
-- [Desktop Control Nexus](https://github.com/isaiasmariano148-eng/DesktopControlNexus) 🪟 - Zero-telemetry native Windows MCP server (39 tools): GUI automation, remote desktop (HTTPS + OAuth 2.1), SHA-256 surgical edits, UTF-8 PowerShell & winget app management.
+- [Desktop Control Nexus](https://github.com/isaiasmariano148-eng/DesktopControlNexus) 🪟 - Privacy-first native Windows MCP server (39 tools): GUI automation, remote desktop (HTTPS + OAuth 2.1), SHA-256 surgical edits, UTF-8 PowerShell & winget app management.
 ```

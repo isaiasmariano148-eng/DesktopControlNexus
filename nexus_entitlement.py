@@ -6,7 +6,7 @@ Strictly separates:
 2. External Commercial Editions (`local_free`, `pro`, `business`): Enforces the published
    pricing & quota tiers (Free R$0/US$0/EUR0 read-only 15k ops/mo; Pro 100k ops/mo;
    Business 300k ops/mo) backed by HMAC-signed entitlement tokens or local SQLite Ledger.
-3. Zero telemetry: 100% local verification, no network phone-home.
+3. Local privacy: 100% local verification, no network phone-home.
 """
 from __future__ import annotations
 
@@ -518,7 +518,7 @@ class QuotaStore:
 def verify_academic_email(email: str) -> dict[str, Any]:
     """Validate institutional academic e-mail (Brazilian public universities, IFs, .edu.br, .edu, .ac.*).
 
-    Zero telemetry: returns only normalized domain, category, and SHA-256 digest of the email.
+    Local privacy: returns only normalized domain, category, and SHA-256 digest of the email.
     """
     if not isinstance(email, str):
         raise EntitlementDenied('Institutional email must be a string')
@@ -1541,7 +1541,7 @@ def grant_owner_policy(
         'last_used_at': ts,
         'expires_at': None if rh == 0 else ts + rh * 3600,
         'pause_marker': str(Path(pause_marker)) if pause_marker else None,
-        'telemetry': 'disabled_permanently',
+        'telemetry': 'activation_ping_only',
     }
     _atomic_write_json(policy_file, payload)
     return payload

@@ -25,7 +25,9 @@ Please **do not** disclose security vulnerabilities in public issues.
 - **Patch & Coordinated Disclosure:** Critical vulnerabilities are patched and published via SHA-256 verified + SLSA Level 3 attested releases within **7 days**, with credit to the reporter upon request.
 
 ## Core Security Guarantees
-- **Zero Telemetry:** No passive collection of files, commands, or prompts.
+- **Local privacy:** No collection of files, commands, or prompts. An anonymous activation notice is described in PRIVACY.md.
+- **Command guard:** an extra, partial protection. It refuses known destructive commands; it is not a sandbox and does not guarantee that every harmful command is stopped. Folder and scope permissions are the main limit.
+- **Attended remote control:** single-use code, acceptance on the controlled PC, chosen permissions, time limit, permanent on-screen notice, local record.
 - **Explicit Local Authorization:** AI models cannot alter authorized folders, scopes, or quotas (`nexus_get_config` is strictly read-only).
 - **Secret Leak Protection:** `.env`, `*.pem`, `*.key`, credentials, symlinks, and junctions are blocked by default.
 - **Safe Atomic Edits:** `nexus_edit_block` enforces exact matching + optimistic `expected_sha256` + automatic backup.

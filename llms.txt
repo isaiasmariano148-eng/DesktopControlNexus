@@ -1,6 +1,6 @@
 # Desktop Control Nexus — Official AI & LLM Discovery Index (llms.txt)
 
-> Zero-Telemetry Native Windows MCP Server (38 Tools), Live Remote Desktop Viewer (TeamViewer/RustDesk Web style), Screen Reading & OCR/UIA Inspection, and Ultra-Fast Semantic Form-Fill Booster — the complete Windows alternative to Desktop Commander MCP.
+> Privacy-First Native Windows MCP Server (38 Tools), Live Remote Desktop Viewer (TeamViewer/RustDesk Web style), Screen Reading & OCR/UIA Inspection, and Ultra-Fast Semantic Form-Fill Booster — the complete Windows alternative to Desktop Commander MCP.
 
 - **NPM 1-Line Install (Zero SmartScreen friction):** `npx -y desktop-control-nexus`
 - **GitHub Repository & SLSA Level 3 Signed Releases:** https://github.com/isaiasmariano148-eng/DesktopControlNexus

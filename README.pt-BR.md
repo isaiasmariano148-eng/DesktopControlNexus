@@ -1,4 +1,4 @@
-# Desktop Control Nexus v1.5.26 (Português — BR)
+# Desktop Control Nexus v1.6.0 (Português — BR)
 
 > [Read in English](README.md) · [AI Discovery Index (`llms.txt`)](llms.txt)
 
@@ -8,13 +8,13 @@
 [![ClusterFuzzLite Fuzzing](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/cflite_pr.yml/badge.svg)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/cflite_pr.yml)
 [![CI & SLSA Level 3](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/slsa-release-ci.yml/badge.svg)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/slsa-release-ci.yml)
 
-**Alternativa nativa para Windows ao Desktop Commander MCP e TeamViewer Web** — **39 ferramentas MCP** (Leitura de Tela, Controle Visual Ao Vivo no navegador, **Booster Ultrarrápido de Preenchimento de Formulários**, Clipboard Unicode, Mouse, Teclado, Janelas Win32, Telemetria de Sistema, Apps `winget`, Edição cirúrgica `SHA-256` e PowerShell UTF-8), **Remote Desktop MCP (HTTPS + OAuth 2.1)** e **zero telemetria**.
+**Alternativa nativa para Windows ao Desktop Commander MCP e TeamViewer Web** — **39 ferramentas MCP** (Leitura de Tela, Controle Visual Ao Vivo no navegador, **Booster Ultrarrápido de Preenchimento de Formulários**, Clipboard Unicode, Mouse, Teclado, Janelas Win32, Telemetria de Sistema, Apps `winget`, Edição cirúrgica `SHA-256` e PowerShell UTF-8), **Remote Desktop MCP (HTTPS + OAuth 2.1)** e **privacidade local**.
 
 ## Instalação Instantânea (1 linha · Zero bloqueio SmartScreen)
 ```bash
 npx -y desktop-control-nexus
 ```
-- **Instalador Windows Assinado com SLSA L3 + Cosign (`.exe`):** [Baixar v1.5.26 (Latest)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
+- **Instalador Windows Assinado com SLSA L3 + Cosign (`.exe`):** [Baixar v1.6.0 (Latest)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
 - **Glama MCP Store:** https://glama.ai/mcp/servers/isaiasmariano148-eng/DesktopControlNexus
 - **Conector Remoto HTTPS + OAuth 2.1:** `https://desktop-control-nexus-mcp.queziaanglo.workers.dev/mcp`
 

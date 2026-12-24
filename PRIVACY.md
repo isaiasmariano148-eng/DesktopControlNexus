@@ -4,17 +4,18 @@
 **Publisher:** Nexus IA by BeFree (Developer: Isaías Mariano)  
 **Repository:** https://github.com/isaiasmariano148-eng/DesktopControlNexus
 
-## 1. Zero Telemetry Architecture
-Desktop Control Nexus runs **100% locally** on the user's Windows computer over `stdio` MCP and loopback `127.0.0.1` UI.
-- We do **not** collect usage telemetry, keystrokes, screenshots, file contents, or terminal commands.
-- All folder grants, session guards, HMAC licenses, audit receipts, and ratings are stored exclusively in `%LOCALAPPDATA%\DesktopControlNexus`.
+## 1. What stays on your computer
+Desktop Control Nexus runs on your Windows computer over `stdio` MCP and a `127.0.0.1` panel.
+- We do **not** receive file contents, screenshots, keystrokes, prompts or terminal commands.
+- Folder grants, session state, audit receipts and remote control records are stored in `%LOCALAPPDATA%\DesktopControlNexus`.
 
-## 2. Optional Network Calls (User-Initiated Only)
-The application only accesses the network when explicitly permitted or triggered by the user:
-1. **Verified Auto-Updates:** Checks official GitHub Releases (`isaiasmariano148-eng/DesktopControlNexus`) and verifies SHA-256 checksums before applying updates.
-2. **Issue Reporting:** When the user clicks *Report Issue*, personal paths (`C:\Users\...`), emails, and API tokens are automatically masked before opening a pre-filled GitHub Issue draft.
-3. **App Management (`winget`):** When the user explicitly authorizes installing/searching Windows apps via `nexus_manage_apps`, Windows Package Manager (`winget`) connects to Microsoft's official package repository.
-4. **Anonymous Activation Counter (Zero PII):** On startup/login, the app sends a minimal anonymous count (`install_id_hash`, `edition` tier, and `version`) to `desktop-control-nexus-telemetry.nexus-befree.workers.dev` so we can detect broken releases or installation anomalies. Zero filenames, commands, emails, or personal data are ever transmitted. You may opt out anytime via `NEXUS_DISABLE_ACTIVATION_PING=1`.
+## 2. What uses the internet
+1. **Anonymous activation notice (automatic):** installation identifier (random hash), plan, version and origin (for example `gui_launch`), to `desktop-control-nexus-telemetry.nexus-befree.workers.dev`. Sent at most every 12 hours, or when the account or plan changes. Used to count installations per plan and detect broken releases. No name, email, file or command. Turn it off with `NEXUS_DISABLE_ACTIVATION_PING=1`.
+2. **Paid license (only with a license or account):** the license, a hash that identifies the computer and the computer name are sent to our license servers to check the plan and its device limit.
+3. **Price region:** the country seen by Cloudflare is used to choose the currency.
+4. **Updates:** checks official GitHub Releases and verifies SHA-256 before applying.
+5. **Remote control between two PCs (only when both people start it):** a meeting point receives notes encrypted with a key derived from the single-use code, which it cannot read, and deletes them within minutes. Public STUN servers (Cloudflare and Google) see the IP addresses so the two computers can find each other. Screen, mouse, keyboard and files go directly between the two computers, encrypted (WebRTC). Each side sees the other's IP address.
+6. **Issue reports and app installation (`winget`):** only when you ask.
 
 ## 3. Data Deletion
 Uninstalling or deleting `%LOCALAPPDATA%\DesktopControlNexus` permanently removes 100% of local configuration, audit logs, and session state.

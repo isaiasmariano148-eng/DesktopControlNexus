@@ -2,7 +2,7 @@
 
 Covers:
 1. Full Desktop Commander MCP feature parity (23 tools).
-2. Fixes for all documented user complaints (zero telemetry, rotating audit logs,
+2. Fixes for all documented user complaints (local privacy, rotating audit logs,
    optimistic SHA-256 locking, no silent fuzzy-edit corruption, UTF-8 PowerShell
    EncodedCommand, destructive-command guard, soft-trash delete, no LLM self-escalation).
 3. Commercial tier enforcement (Free / Pro / Business / Expiry Downgrade / Quota Cap).
@@ -73,7 +73,7 @@ class NexusRemoteCoreHomologationTests(unittest.TestCase):
             st, err = self._call(core, 'nexus_status', {})
             self.assertFalse(err)
             self.assertEqual(st['edition'], 'owner_full')
-            self.assertEqual(st['telemetry'], 'disabled_permanently')
+            self.assertEqual(st['telemetry'], 'activation_ping_only')
             self.assertTrue(st['write_authorized'])
             self.assertTrue(st['exec_authorized'])
             self.assertEqual(st['roots_count'], 2)

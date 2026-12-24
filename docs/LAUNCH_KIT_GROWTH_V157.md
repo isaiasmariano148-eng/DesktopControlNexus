@@ -6,7 +6,7 @@ Use these ready-to-publish English posts backed by our real verified benchmarks 
 
 ## 1. Reddit (`r/mcp`, `r/ClaudeAI`, `r/LocalLLaMA`)
 **Title:**
-> I built a zero-telemetry Windows MCP server (35 tools) with a persistent Warm UI Automation worker — 1.8 ms p50 inspect vs 4–8s Computer Use vision loops
+> I built a privacy-first Windows MCP server (35 tools) with a persistent Warm UI Automation worker — 1.8 ms p50 inspect vs 4–8s Computer Use vision loops
 
 **Body:**
 > I got tired of Windows MCP tools flashing black PowerShell windows, corrupting UTF-8 accents, taking 4–8 seconds per screenshot loop, or shipping telemetry.
@@ -18,7 +18,7 @@ Use these ready-to-publish English posts backed by our real verified benchmarks 
 >   - Works even when `SetCursorPos` is blocked by UAC or background sessions
 > - **Surgical SHA-256 optimistic-lock file edits** (never silently corrupts files)
 > - **Instant Windows Registry app inventory (`16.6 ms p50`)** + guarded `winget` install/upgrade (`confirm_app_id` anti-prompt-injection)
-> - **Zero telemetry** + configurable **Idle Auto-Offline & 6-digit Human Verification**
+> - **Local privacy** + configurable **Idle Auto-Offline & 6-digit Human Verification**
 >
 > **Try it in 10 seconds:**
 > - **npm:** `npx -y desktop-control-nexus`
@@ -32,7 +32,7 @@ Use these ready-to-publish English posts backed by our real verified benchmarks 
 
 ## 2. Hacker News (`Show HN`)
 **Title:**
-> Show HN: Desktop Control Nexus – Zero-telemetry Windows MCP server with 1.8ms Warm UIA
+> Show HN: Desktop Control Nexus – Privacy-first Windows MCP server with 1.8ms Warm UIA
 
 **URL:**
 > `https://github.com/isaiasmariano148-eng/DesktopControlNexus`
@@ -43,7 +43,7 @@ Use these ready-to-publish English posts backed by our real verified benchmarks 
 - **App Name:** Desktop Control Nexus
 - **Website:** `https://github.com/isaiasmariano148-eng/DesktopControlNexus`
 - **Alternative to:** Desktop Commander MCP, Claude Computer Use, AnyDesk
-- **Short Summary:** Zero-telemetry native Windows MCP server (35 tools) for AI agents — SHA-256 surgical edits, UTF-8 PowerShell, 1.8ms Warm UI Automation GUI control, and WinGet app management. Permanent Free tier + free Pro for public universities.
+- **Short Summary:** Privacy-first native Windows MCP server (35 tools) for AI agents — SHA-256 surgical edits, UTF-8 PowerShell, 1.8ms Warm UI Automation GUI control, and WinGet app management. Permanent Free tier + free Pro for public universities.
 
 ---
 

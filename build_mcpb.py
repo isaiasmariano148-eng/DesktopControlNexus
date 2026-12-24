@@ -15,8 +15,8 @@ manifest = {
     'name': 'desktop-control-nexus',
     'display_name': 'Desktop Control Nexus',
     'version': version,
-    'description': 'Zero-telemetry Windows MCP with Desktop Commander parity, SHA-256 surgical edits, verified auto-updates, and Free/Pro/Business tiers.',
-    'long_description': 'Desktop Control Nexus v1.0.0 by Nexus IA by BeFree (Developer: Isaías Mariano). Free local edition provides 14 read/search/document/process/issue-report tools with zero telemetry, verified SHA-256 auto-updates, and rotating audit receipts. Pro ($4.90/mo or $39/yr; BR R$14.90/mo or R$119/yr) and Business unlock surgical SHA-256 edit_block, atomic writes, soft-trash delete, and guarded Windows process sessions.',
+    'description': 'Privacy-first Windows MCP with Desktop Commander parity, SHA-256 surgical edits, verified auto-updates, and Free/Pro/Business tiers.',
+    'long_description': 'Desktop Control Nexus v1.0.0 by Nexus IA by BeFree (Developer: Isaías Mariano). Free local edition provides 14 read/search/document/process/issue-report tools with local privacy, verified SHA-256 auto-updates, and rotating audit receipts. Pro ($4.90/mo or $39/yr; BR R$14.90/mo or R$119/yr) and Business unlock surgical SHA-256 edit_block, atomic writes, soft-trash delete, and guarded Windows process sessions.',
     'author': {'name': 'Isaías Mariano — Nexus IA by BeFree'},
     'repository': {'type': 'git', 'url': url + '.git'},
     'homepage': url,
@@ -33,7 +33,7 @@ manifest = {
     },
     'tools': free_tools,
     'compatibility': {'platforms': ['win32']},
-    'keywords': ['files', 'windows', 'productivity', 'mcp', 'zero-telemetry', 'desktop-control'],
+    'keywords': ['files', 'windows', 'productivity', 'mcp', 'privacy-first', 'desktop-control'],
 }
 
 asset = root / 'dist' / 'DesktopControlNexus-win-x64.mcpb'
@@ -66,7 +66,7 @@ server = {
     '$schema': 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json',
     'name': name,
     'title': 'Desktop Control Nexus',
-    'description': 'Zero-telemetry Windows MCP (39 tools): Screen OCR, UIA, Live Remote, Form Booster & SHA-256 edits.',
+    'description': 'Privacy-first Windows MCP (39 tools): Screen OCR, UIA, Live Remote, Form Booster & SHA-256 edits.',
     'version': version,
     'repository': {'url': url, 'source': 'github'},
     'packages': [
