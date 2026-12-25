@@ -1,0 +1,9 @@
+{
+  "name": "desktop-control-nexus",
+  "version": "1.6.2",
+  "description": "Control a Windows PC from your AI assistant: files, search, documents, processes and screen, inside the folders you allow.",
+  "author": { "name": "Nexus IA by BeFree" },
+  "homepage": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
+  "repository": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
+  "keywords": ["windows", "mcp", "desktop", "files", "automation"]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "nexus-ia",
+  "owner": { "name": "Nexus IA by BeFree" },
+  "metadata": { "description": "Desktop Control Nexus for Claude Code and compatible tools" },
+  "plugins": [
+    { "name": "desktop-control-nexus", "source": "./plugin", "description": "Control a Windows PC from your AI assistant: files, search, documents, processes and screen, inside the folders you allow." }
+  ]
+}
