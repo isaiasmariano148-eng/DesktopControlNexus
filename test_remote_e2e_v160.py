@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 os.environ['NEXUS_DISABLE_ACTIVATION_PING'] = '1'
+import desktop_control
 import nexus_entitlement as ent
 import nexus_remote_session as rs
 import nexus_ui
@@ -50,13 +51,16 @@ navigator.mediaDevices.getDisplayMedia = async () => {
 
 
 class Side:
-    def __init__(self, base, name, browser, fake=False):
+    def __init__(self, base, name, browser, fake=False, free=False):
         self.dir = base / name
         self.ws = self.dir / 'pasta'
         self.ws.mkdir(parents=True)
         (self.dir / 'app').mkdir()
         pol = self.dir / 'app' / 'owner_policy.json'
-        ent.grant_owner_policy(pol, [self.ws])
+        if free:
+            desktop_control.grant(self.dir / 'app' / 'access.json', self.ws)
+        else:
+            ent.grant_owner_policy(pol, [self.ws])
         self.sink = Sink()
         real = rs.RemoteSessionManager
         nexus_ui.RemoteSessionManager = lambda d, roots: setattr(self, 'mgr', real(d, roots=roots, sink=self.sink, notice=Notice, owner=Owner, reporter=rs.FakeReporter())) or self.mgr
@@ -254,9 +258,28 @@ def main():
         passed('o ponto de encontro so viu mensagens cifradas, nunca o codigo')
         assert not h.errors and not g.errors, (h.errors, g.errors)
         passed('nenhum erro de JavaScript nos dois paineis')
+        fh, fg = Side(Path(td), 'host_free', b1, True, free=True), Side(Path(td), 'guest_free', b2, free=True)
+        for host, guest, who in ((fh, g, 'quem controla'), (h, fg, 'quem libera')):
+            host.page.evaluate("window.__surface='monitor'")
+            connect(host, guest, 'view', 'Dani')
+            host.page.click('#rsAccept')
+            guest.page.wait_for_selector('#rsView:not(.hidden)', timeout=40000)
+            click(guest.page, '#rsLeave')
+            until(lambda: host.mgr.status()['state'] == 'idle', 10, 'sair')
+            passed('basta um lado com plano: ' + who)
+        click(fh.page, '#rsHostStart')
+        c2 = until(lambda: text(fh.page, '#rsCode'), what='codigo')
+        fg.page.fill('#rsGuestName', 'Eva')
+        fg.page.fill('#rsGuestCode', c2)
+        click(fg.page, '#rsGuestGo')
+        until(lambda: 'Basta um' in text(fg.page, '#rsGuestMsg'), 20, 'aviso de plano')
+        until(lambda: 'Basta um' in text(fh.page, '#rsHostMsg'), 20, 'aviso de plano no outro lado')
+        assert fh.mgr.status()['state'] == 'idle' and fh.page.evaluate("document.getElementById('rsAsk').classList.contains('hidden')")
+        passed('nenhum dos dois com plano: recusa clara nos dois lados, sem pedir aceite')
+        assert not fh.errors and not fg.errors, (fh.errors, fg.errors)
         b1.close()
         b2.close()
-    print(f'RESULTADO: {len(ok)} de 16 verificacoes aprovadas')
+    print(f'RESULTADO: {len(ok)} de 19 verificacoes aprovadas')
     return 0
 
 

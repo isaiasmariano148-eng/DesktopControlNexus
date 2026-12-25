@@ -1400,8 +1400,8 @@ def verify_commercial_license(record: dict[str, Any], secret: str, now: int | No
     body = record['license']
     if record.get('signature_ed25519'):
         # Asymmetric license issued by the Nexus license server: only the public key ships in the app.
-        from nexus_license_ed import verify_ed25519_record
-        if not verify_ed25519_record(record):
+        from nexus_plan import signed
+        if not signed(record):
             raise EntitlementDenied('Invalid license signature')
     else:
         sig = record.get('signature_hmac_sha256')
@@ -1437,6 +1437,7 @@ def verify_commercial_license(record: dict[str, Any], secret: str, now: int | No
         'cancel_at_period_end': bool(body.get('cancel_at_period_end', False)),
         'auto_renew': not bool(body.get('cancel_at_period_end', False)),
         'canceled_at': body.get('canceled_at'),
+        'addons': body.get('addons') if isinstance(body.get('addons'), dict) else {},
     }
 
 
@@ -1581,8 +1582,10 @@ class PolicyContext:
         downgraded_from: str | None = None,
         boosters: tuple[str, ...] | list[str] | frozenset[str] = (),
         trial_active: bool = False,
+        extra_action_packs: int = 0,
     ):
         self.edition = edition
+        self.extra_action_packs = int(extra_action_packs)
         self.account_id = account_id
         self.grant_token = grant_token
         self.roots = roots
@@ -1628,7 +1631,26 @@ class PolicyContext:
 
     @property
     def monthly_limit(self) -> int | None:
-        return COMMERCIAL_PLANS[self.edition]['monthly_operations']
+        base = COMMERCIAL_PLANS[self.edition]['monthly_operations']
+        if not base or not self.extra_action_packs:
+            return base
+        lim = PLAN_ADDON_AND_MESH_LIMITS[self.edition]
+        packs = min(self.extra_action_packs, int(lim['max_extra_action_packs']))
+        return max(base, min(base + packs * 100_000, int(lim['hard_monthly_ceiling'])))
+
+
+def _server_license(license_file: Path, record: dict[str, Any], now: int) -> dict[str, Any]:
+    """License from the license server: valid only on a PC that the main PC authorized."""
+    from nexus_plan import receipt_ok
+    lic = verify_commercial_license(record, '', now=now)
+    if not lic.get('expired') and not receipt_ok(Path(license_file).parent, lic['account_id'], now):
+        raise EntitlementDenied('This PC is not authorized for this license')
+    return lic
+
+
+def _paid_extras(lic: dict[str, Any]) -> dict[str, Any]:
+    addons = lic.get('addons') or {}
+    return {'boosters': ('remote_form_booster',) if addons.get('booster_turbo_forms') else (), 'extra_action_packs': int(addons.get('extra_actions') or 0)}
 
 
 def resolve_policy(
@@ -1667,12 +1689,14 @@ def resolve_policy(
         edition = 'local_free'
         account_id = 'local-free-owner'
         downgraded_from = None
+        extras: dict[str, Any] = {}
         if license_file and license_file.is_file() and license_file.stat().st_size < 16384:
             try:
                 _rec1 = json.loads(no_links(license_file).read_text(encoding='utf8'))
                 if isinstance(_rec1, dict) and (_rec1.get('signature_ed25519') or license_secret):
-                    lic = verify_commercial_license(_rec1, license_secret or '', now=ts)
+                    lic = _server_license(license_file, _rec1, ts) if _rec1.get('signature_ed25519') else verify_commercial_license(_rec1, license_secret or '', now=ts)
                     edition = lic['edition']
+                    extras = _paid_extras(lic)
                     account_id = lic['account_id']
                     downgraded_from = lic.get('downgraded_from')
             except Exception:
@@ -1692,6 +1716,7 @@ def resolve_policy(
             expires_at=None,
             policy_file=p,
             downgraded_from=downgraded_from,
+            **extras,
         )
 
     # Schema v2 owner_full or commercial multi-root policy
@@ -1713,16 +1738,18 @@ def resolve_policy(
             downgraded_from = lic.get('downgraded_from')
 
     ed_upgraded = False
+    extras = {'boosters': tuple(raw.get('boosters') or ())}
     if edition == 'local_free' and license_file is not None:
         try:
             _lf = Path(license_file)
             if _lf.is_file() and _lf.stat().st_size < 16384:
                 _rec = json.loads(no_links(_lf).read_text(encoding='utf8'))
                 if isinstance(_rec, dict) and _rec.get('signature_ed25519'):
-                    _lic = verify_commercial_license(_rec, '', now=ts)
+                    _lic = _server_license(_lf, _rec, ts)
                     if _lic['edition'] in LICENSED_EDITIONS and not _lic.get('expired'):
                         edition = _lic['edition']
                         account_id = _lic['account_id']
+                        extras = _paid_extras(_lic)
                         ed_upgraded = True
         except Exception:
             pass
@@ -1778,7 +1805,7 @@ def resolve_policy(
         expires_at=expires_at if isinstance(expires_at, int) else None,
         policy_file=p,
         downgraded_from=downgraded_from,
-        boosters=tuple(raw.get('boosters') or ()),
+        **extras,
         trial_active=bool(raw.get('trial_active', False)),
     )
 

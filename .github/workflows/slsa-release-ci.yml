@@ -66,11 +66,16 @@ jobs:
         shell: cmd
         run: python -c "import hashlib, pathlib, subprocess, sys; p = pathlib.Path(r'dist\DesktopControlNexus.exe'); r = subprocess.run([str(p), '--self-check'], capture_output=True, text=True, timeout=45); print(r.stdout.strip()); h = hashlib.sha256(p.read_bytes()).hexdigest(); pathlib.Path(r'dist\SHA256SUMS.txt').write_text(f'{h}  DesktopControlNexus.exe\n', encoding='ascii'); sys.exit(0 if (r.returncode == 0 and 'SELF_CHECK_OK' in r.stdout) else 1)"
 
+      - name: Build and check the Claude Desktop extension (.mcpb)
+        run: python build_mcpb.py
+
       - name: Generate SLSA Level 3 Build Provenance Attestation
         id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: 'dist/DesktopControlNexus.exe'
+          subject-path: |
+            dist/DesktopControlNexus.exe
+            dist/DesktopControlNexus-win-x64.mcpb
 
       - name: Install Sigstore Cosign (Keyless Signing)
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -87,6 +92,7 @@ jobs:
           name: DesktopControlNexus-attested-win-x64
           path: |
             dist/DesktopControlNexus.exe
+            dist/DesktopControlNexus-win-x64.mcpb
             dist/DesktopControlNexus.exe.sigstore.json
             dist/SHA256SUMS.txt
             dist/SHA256SUMS.txt.sigstore.json
@@ -98,7 +104,7 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Desktop Control Nexus $TAG (SLSA Level 3 + Sigstore Signed)" --notes "Official automated build verified by Windows CI, CodeQL SAST, ClusterFuzzLite Fuzzing, Sigstore Cosign Keyless Signatures, and SLSA Level 3 Build Provenance."
-          gh release upload "$TAG" dist/DesktopControlNexus.exe dist/DesktopControlNexus.exe.sigstore.json dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sigstore.json --clobber
+          gh release upload "$TAG" dist/DesktopControlNexus.exe dist/DesktopControlNexus-win-x64.mcpb dist/DesktopControlNexus.exe.sigstore.json dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sigstore.json --clobber
 
   publish-container:
     name: Package & Publish Container Image (GHCR)

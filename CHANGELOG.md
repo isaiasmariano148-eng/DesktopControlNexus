@@ -2,6 +2,19 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.6.2] - 2026-12-25
+
+### Changed
+- The first computer activated with a paid plan is the main one. Another computer needs a 6-digit number shown only on the main one; it changes every minute and works once. Activation now needs internet; after that the plan works offline for 14 days.
+- Remote control needs the Pro, Ultra or Business plan on only one of the two computers.
+- The plan renews by itself in the app after each payment. No new code to paste.
+
+### Fixed
+- Canceling in the app now really cancels the card subscription. The app only says it is canceled after the payment company confirms, and the plan works until the end of the paid period.
+- The computer limit holds even when several computers activate at the same time.
+- A paid add-on turns on by itself in the plan. Add-ons not yet on sale say so and no longer open the Pro checkout.
+- The Claude Desktop extension (`.mcpb`) is published with every release again.
+
 ## [1.6.1] - 2026-12-24
 
 ### Fixed
