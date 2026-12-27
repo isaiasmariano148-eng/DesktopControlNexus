@@ -20,7 +20,7 @@
     {
       "registryType": "npm",
       "identifier": "desktop-control-nexus",
-      "version": "1.6.2",
+      "version": "1.5.26",
       "transport": {
         "type": "stdio"
       }
