@@ -69,21 +69,13 @@ class UpdaterAndDiagnosticsTests(unittest.TestCase):
         })
 
         # Self-check failure MUST refuse apply and preserve old binary
-        class FakeBad:
-            returncode = 1
-            stdout = 'FAIL'
-
-        with patch('nexus_updater.subprocess.run', return_value=FakeBad()):
+        with patch('nexus_updater._run_self_check', return_value=False):
             with self.assertRaises(UpdateDenied):
                 upd.apply_staged(target, run_self_check=True)
         self.assertEqual(target.read_bytes(), b'MZold_version_binary')
 
         # Passing self-check applies atomically, preserves backup, and saves changelog!
-        class FakeGood:
-            returncode = 0
-            stdout = '{"status":"SELF_CHECK_OK"}'
-
-        with patch('nexus_updater.subprocess.run', return_value=FakeGood()):
+        with patch('nexus_updater._run_self_check', return_value=True):
             res = upd.apply_staged(target, run_self_check=True)
         self.assertTrue(res['applied'])
         self.assertEqual(res['version'], '1.1.0')

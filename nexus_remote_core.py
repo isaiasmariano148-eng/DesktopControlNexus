@@ -39,6 +39,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from nexus_plan import refresh_if_due
 from nexus_entitlement import (
     ALL_TOOLS,
     COMMERCIAL_PLANS,
@@ -72,7 +73,7 @@ from nexus_gui_control import (
 from nexus_form_booster import FORM_TEMPLATES, build_playwright_dom_filler, detect_page_human_gates, run_form_booster_session
 from nexus_updater import AutoUpdater
 
-VERSION = '1.6.0'
+VERSION = '1.6.3'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
@@ -683,6 +684,7 @@ class NexusRemoteCore:
         return self._quota
 
     def _resolve(self, *, touch_rolling: bool = True) -> PolicyContext:
+        refresh_if_due(self.license_file.parent)
         return resolve_policy(
             self.policy_file,
             license_file=self.license_file,

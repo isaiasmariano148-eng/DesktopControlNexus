@@ -1,0 +1,36 @@
+name: Publish to the MCP Registry
+
+# server.json holds the hash of the released .mcpb, so it changes only after the release exists.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main', 'cancelar-complementos-v1.6.3']
+    paths: ['server.json', '.github/workflows/mcp-registry.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that the released file matches server.json
+        run: |
+          curl -fsSL "$(jq -r '.packages[0].identifier' server.json)" -o release.mcpb
+          echo "$(jq -r '.packages[0].fileSha256' server.json)  release.mcpb" | sha256sum -c -
+      - name: Publish, unless this version is already there
+        run: |
+          name=$(jq -r .name server.json); version=$(jq -r .version server.json)
+          live=$(curl -fsSL "https://registry.modelcontextprotocol.io/v0/servers?version=latest&search=$name" | jq -r '.servers[0].server.version')
+          if [ "$live" = "$version" ]; then echo "$version already published"; exit 0; fi
+          curl -fsSL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.41/mcp-publisher_linux_amd64.tar.gz -o p.tgz
+          echo "19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821  p.tgz" | sha256sum -c -
+          tar xzf p.tgz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

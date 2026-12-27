@@ -2,6 +2,10 @@ name: Remote control between two real computers
 
 on:
   workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Whole session of 15, 30, 60, 120 or 240 minutes (empty: quick test)'
+        default: ''
   push:
     branches: ['controle-remoto-v1.6']
 
@@ -12,7 +16,7 @@ jobs:
   machine:
     name: ${{ matrix.side }}
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       matrix:
@@ -30,7 +34,10 @@ jobs:
         env:
           PYTHONUTF8: '1'
           NEXUS_DISABLE_ACTIVATION_PING: '1'
-        run: python -u test_remote_two_machines_v160.py ${{ matrix.side }} ${{ github.run_id }}-${{ github.run_attempt }}
+          SIDE: ${{ matrix.side }}
+          WORD: ${{ github.run_id }}-${{ github.run_attempt }}
+          MINUTES: ${{ inputs.minutes }}
+        run: if defined MINUTES (python -u test_remote_long_v162.py %SIDE% %WORD% %MINUTES%) else (python -u test_remote_two_machines_v160.py %SIDE% %WORD%)
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

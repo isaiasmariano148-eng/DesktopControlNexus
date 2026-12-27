@@ -1042,9 +1042,10 @@ __REMOTE_HTML__
             <button type="button" id="btnCancelPaidPlan" class="btn">Cancelar renovação ao fim do período</button>
           </div>
           <div class="note" id="activateLicBox" style="margin-top:12px">
-            <strong>🔑 Ativar licença paga:</strong> após o pagamento você recebe um código de licença (começa com <code>NXL1.</code>). Cole abaixo e clique em Ativar &mdash; a assinatura é verificada offline.
+            <strong>🔑 Ativar licença paga:</strong> após o pagamento você recebe um código de licença (começa com <code>NXL1.</code>). Cole abaixo e clique em Ativar, com internet. O primeiro computador vira o <strong>principal</strong>; para usar em outro, é preciso um número que só aparece no principal.
             <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">
               <input id="licenseCodeInput" class="inp" type="text" autocomplete="off" spellcheck="false" placeholder="NXL1.…" style="flex:1;min-width:260px">
+              <input id="licenseAuthInput" class="inp hidden" type="text" inputmode="numeric" autocomplete="off" maxlength="7" aria-label="Número do computador principal" placeholder="000000" style="width:110px">
               <button type="button" id="btnActivateLicense" class="btn">Ativar licença</button>
               <button type="button" id="btnRemoveLicense" class="btn danger">Remover licença deste PC</button>
             </div>
@@ -1073,7 +1074,10 @@ __REMOTE_HTML__
               <div class="row" style="gap:8px;flex-wrap:wrap">
                 <button type="button" id="btnMgCancel" class="btn">Cancelar renovação ao fim do período</button>
                 <button type="button" id="btnMgRemove" class="btn danger">Remover licença deste PC</button>
+                <button type="button" id="btnMgAuth" class="btn hidden">Autorizar outro computador</button>
               </div>
+              <div id="mgAuthBox" class="note hidden" role="status" aria-live="polite" style="margin-top:8px"></div>
+              <div id="mgAddons" class="hidden" style="margin-top:8px"></div>
               <div id="managePlanMsg" class="note hidden" style="margin-top:8px"></div>
               <div style="margin-top:10px"><strong>Computadores deste plano</strong> <span id="devCountTxt" class="sub"></span>
                 <div id="devListBox" style="margin-top:6px"></div>
@@ -1838,11 +1842,13 @@ if($('btnCheckoutAddons')) $('btnCheckoutAddons').addEventListener('click',()=>{
     $('modSummaryTxt').textContent='Marque ao menos 1 complemento acima antes de continuar.';
     return;
   }
-  const summary=picked.map(a=>(a.type==='count'?(modAddonState[a.id]+'× '):'')+a.name).join(' + ');
-  openCheckout('pro');
-  $('chkTitle').textContent='Contratar Complementos Modulares';
-  $('chkSummary').textContent=summary;
-  $('chkPriceBox').textContent='Total selecionado: '+$('modTotalVal').textContent+' · Mercado: '+mkt+' · Ativação vinculada à sua conta.';
+  const note=$('modSummaryTxt');
+  api('plan/checkout-addons',{addons:modAddonState}).then(r=>{
+    const names=Object.fromEntries(MOD_ADDONS_CATALOG.map(a=>[a.id,a.name]));
+    note.replaceChildren('Pague com o mesmo e-mail do plano ('+r.account+'). O app libera sozinho depois do pagamento. ',...r.links.flatMap(l=>{
+      const a=document.createElement('a');a.href=l.url;a.target='_blank';a.rel='noopener';a.textContent='Pagar '+(l.qty>1?l.qty+'× ':'')+names[l.id]+' →';return [a,' '];
+    }));
+  }).catch(e=>{note.textContent=e.message;});
 });
 
 function highlightCompareCol(col){
@@ -1943,34 +1949,78 @@ async function renderMyPlan(){
     else if(!paid){ sub='Plano gratuito: nada a cancelar, sem cobrança. '+sub; }
     $('myPlanSub').textContent=sub;
     $('btnManagePlan').style.display=inf.has_license?'':'none';
-    $('btnMgCancel').disabled=!!inf.cancel_at_period_end;
-    $('btnMgCancel').textContent=inf.cancel_at_period_end?'Renovação já cancelada':'Cancelar renovação ao fim do período';
-    $('managePlanInfo').innerHTML='<strong>'+lbl+'</strong>'+(dt?' · válido até '+dt:'')+'<br>Ao cancelar, o plano continua ativo até o fim do período já pago e depois volta ao Free. <strong>Se você pagou por cartão (Stripe), confirme também o encerramento da assinatura no recibo/portal de pagamento</strong>; pagamentos por Pix não renovam sozinhos.';
+    $('btnMgCancel').dataset.act=inf.cancel_at_period_end?'resume':'cancel';
+    $('btnMgCancel').style.display=inf.recurring===false?'none':'';
+    $('btnMgCancel').textContent=inf.cancel_at_period_end?'Voltar a renovar':'Cancelar renovação ao fim do período';
+    if(inf.has_license&&!inf.authorized) $('myPlanSub').textContent='Este computador ainda não está autorizado neste plano, ou está sem internet há mais de 14 dias. Ative a licença de novo em Planos.';
+    $('managePlanInfo').innerHTML='<strong>'+lbl+'</strong>'+(dt?' · válido até '+dt:'')+'<br>Ao cancelar, o plano continua ativo até o fim do período já pago e depois volta ao Free. O cancelamento é confirmado com a Stripe na hora. Pagamentos por Pix não renovam sozinhos.';
+    renderMyAddons(inf.addons||[]);
   }catch(e){ if($('myPlanLine')) $('myPlanLine').textContent='Plano: '+e.message; }
+}
+function renderMyAddons(list){
+  const box=$('mgAddons'); if(!box) return;
+  box.classList.toggle('hidden',!list.length);
+  const title=document.createElement('strong'); title.textContent='Complementos';
+  box.replaceChildren(title,...list.map(a=>{
+    const name=(MOD_ADDONS_CATALOG.find(c=>c.id===a.id)||{name:a.id}).name, dt=new Date((a.paid_until||0)*1000).toLocaleDateString('pt-BR');
+    const row=document.createElement('div'); row.className='dev-row'; row.style.marginTop='4px';
+    const left=document.createElement('div');
+    left.textContent=(a.qty>1?a.qty+'× ':'')+name+(a.cancel_at_period_end?' · CANCELADO, vale até ':' · renova em ')+dt+(a.own?'':' · faz parte da cobrança do plano');
+    row.append(left);
+    if(a.own){
+      const b=document.createElement('button'); b.type='button'; b.className='btn'; b.dataset.addonCancel=a.id; b.textContent=a.cancel_at_period_end?'Voltar a renovar':'Cancelar complemento';
+      b.addEventListener('click',async()=>{
+        const m=$('managePlanMsg'); m.classList.remove('hidden');
+        if(!a.cancel_at_period_end&&!confirm('Cancelar "'+name+'"? Ele vale até '+dt+' e não será cobrado de novo.')) return;
+        b.disabled=true; m.className='note'; m.textContent='Falando com a empresa de pagamento…';
+        try{const r=await api('plan/'+(a.cancel_at_period_end?'resume':'cancel'),{addon:a.id}); m.className='note ok'; m.textContent=r.message;}
+        catch(e){m.className='note err'; m.textContent=e.message;}
+        renderMyPlan();
+      });
+      row.append(b);
+    }
+    return row;
+  }));
 }
 async function loadPlanDevices(){
   const box=$('devListBox'); if(!box) return;
   try{
     const r=await api('plan/devices',{action:'list'});
     $('devCountTxt').textContent='('+r.count+' de '+r.limit+' em uso)';
+    const isMain=r.main===r.this_device;
+    $('btnMgAuth').classList.toggle('hidden',!isMain);
     box.replaceChildren(...(r.devices||[]).map(d=>{
       const row=document.createElement('div'); row.className='dev-row'; row.style.marginTop='4px';
       const left=document.createElement('div');
-      left.textContent=(d.name||'PC')+(d.id===r.this_device?' · este computador':'')+' · visto '+new Date((d.last_seen||0)*1000).toLocaleString('pt-BR');
+      left.textContent=(d.name||'PC')+(d.main?' · principal':'')+(d.id===r.this_device?' · este computador':'')+' · visto '+new Date((d.last_seen||0)*1000).toLocaleString('pt-BR');
       const b=document.createElement('button'); b.className='btn danger'; b.type='button'; b.textContent='Revogar';
       b.addEventListener('click',async()=>{
         if(!confirm('Revogar o computador "'+(d.name||'PC')+'"? Ele volta ao plano Free.')) return;
         try{await api('plan/devices',{action:'revoke',revoke_id:d.id}); loadPlanDevices();}catch(e){alert(e.message);}
       });
-      row.append(left,b); return row;
+      row.append(left); if(isMain&&!d.main) row.append(b); return row;
     }));
   }catch(e){ box.textContent=e.message; }
 }
+let mgAuthTimer=0;
+async function showAuthCode(){
+  clearTimeout(mgAuthTimer);
+  const box=$('mgAuthBox');
+  if(box.classList.contains('hidden')) return;
+  try{
+    const r=await api('plan/devices',{action:'authcode'});
+    box.textContent=r.auth?'Digite no outro computador: '+r.auth.slice(0,3)+' '+r.auth.slice(3)+'. Muda em '+r.seconds+' segundos e serve uma vez só. Não passe este número por telefone ou mensagem a quem você não conhece.':'O número deste minuto já foi usado. O próximo aparece em '+r.seconds+' segundos.';
+    mgAuthTimer=setTimeout(showAuthCode,(r.auth?Math.min(r.seconds,10):r.seconds)*1000+500);
+  }catch(e){ box.textContent=e.message; }
+  loadPlanDevices();
+}
+$('btnMgAuth')?.addEventListener('click',()=>{ $('mgAuthBox').classList.toggle('hidden'); showAuthCode(); });
 $('btnManagePlan')?.addEventListener('click',()=>{ $('managePlanPanel').classList.toggle('hidden'); loadPlanDevices(); });
 $('btnMgCancel')?.addEventListener('click',async()=>{
   const m=$('managePlanMsg'); m.classList.remove('hidden');
-  if(!confirm('Cancelar a renovação deste plano ao fim do período pago?')) return;
-  try{const r=await api('plan/cancel',{reason:'user_requested_end_of_period'}); m.className='note ok'; m.textContent=r.message||'Renovação cancelada.'; renderMyPlan();}
+  const act=$('btnMgCancel').dataset.act||'cancel';
+  if(!confirm(act==='cancel'?'Cancelar a renovação deste plano ao fim do período pago?':'Voltar a renovar este plano, com cobrança automática?')) return;
+  try{const r=await api('plan/'+act,{reason:'user_requested_end_of_period'}); m.className='note ok'; m.textContent=r.message||'Renovação cancelada.'; renderMyPlan();}
   catch(e){m.className='note err'; m.textContent=e.message;}
 });
 $('btnMgRemove')?.addEventListener('click',async()=>{
@@ -2702,6 +2752,7 @@ $('btnProceedCheckout').addEventListener('click',async()=>{
         '<span style="font-size:12px;opacity:.9">Favorecido: <strong>'+px.merchant_name+'</strong> · CPF: <code>'+maskKey(px.key)+'</code></span>'+
         '<input class="field" readonly value="'+px.payload.replace(/"/g,'&quot;')+'" style="margin:6px 0;font-family:monospace;font-size:11px" />'+
         '<div class="row" style="gap:8px;flex-wrap:wrap">'+
+        '<div style="flex-basis:100%;font-size:12px">__PIX_CONTACT__ O código é liberado após a conferência, não é automático.</div>'+
         '<button type="button" class="btn primary" id="btnCopyPlanPix">Copiar Pix Copia e Cola</button>'+
         '<a class="btn" href="https://wa.me/?text='+wa+'" target="_blank" rel="noopener" style="text-decoration:none">Enviar p/ celular (WhatsApp) →</a>'+
         '</div></div></div>';
@@ -2729,7 +2780,7 @@ $('btnProceedCheckout').addEventListener('click',async()=>{
       const ci=$('btnCopyIntlPay');
       if(ci) ci.addEventListener('click',()=>{ navigator.clipboard?.writeText(it.copy_payload); ci.textContent='Copied ✓'; });
     }else if(r.checkout_url){
-      $('chkResult').innerHTML='Checkout seguro pronto (Pedido #'+r.order_ref+'): <a href="'+r.checkout_url+'" target="_blank" rel="noopener">Abrir página de pagamento →</a>';
+      $('chkResult').innerHTML='Checkout seguro pronto (Pedido #'+r.order_ref+'): <a href="'+r.checkout_url+'" target="_blank" rel="noopener">Abrir página de pagamento →</a><br>Use um e-mail seu, que você abre: ele identifica a sua licença. Depois de pagar, a própria página mostra o código para ativar o app.';
     }else{
       $('chkResult').textContent=r.message+' (Pedido #'+r.order_ref+').';
     }
@@ -2774,10 +2825,13 @@ $('btnActivateLicense')?.addEventListener('click',async()=>{
   fb.classList.remove('hidden');
   if(!code){fb.className='note err';fb.textContent='Cole o código de licença (NXL1.…) recebido após o pagamento.';return;}
   try{
-    const r=await api('plan/activate',{code:code});
+    const au=$('licenseAuthInput');
+    const r=await api('plan/activate',{code:code,auth:au.value.trim()});
+    if(r.need_auth){au.classList.remove('hidden');au.focus();fb.className='note';fb.textContent=r.message;return;}
+    au.value='';au.classList.add('hidden');
     const dt=new Date(r.expires_at*1000).toLocaleDateString('pt-BR');
     fb.className='note ok';
-    fb.textContent='✓ Licença ativada: plano '+String(r.edition||'').toUpperCase()+' válido até '+dt+'. Reinicie o app se os recursos não aparecerem de imediato.';
+    fb.textContent='✓ Licença ativada: plano '+String(r.edition||'').toUpperCase()+' válido até '+dt+' ('+r.count+' de '+r.limit+' computadores).'+(r.main?' Este é o computador principal.':'');
     $('licenseCodeInput').value='';
   }catch(e){
     fb.className='note err';
@@ -2790,6 +2844,7 @@ $('btnCancelPaidPlan')?.addEventListener('click',async()=>{
   fb.classList.remove('hidden');
   try{
     const r=await api('plan/cancel',{reason:'user_requested_end_of_period'});
+    if(r.message){fb.className='note ok';fb.textContent=r.message;renderMyPlan();return;}
     const dt=new Date(r.active_until_ts*1000).toLocaleDateString('pt-BR');
     fb.className='note ok';
     fb.textContent='✓ Renovação cancelada sem nova cobrança. Seu plano '+String(r.edition_active_until_expiry||'').toUpperCase()+' segue ativo até '+dt+' e depois volta ao Free.';
@@ -3101,52 +3156,36 @@ refresh().then(()=>{
 """
 
 
+import re
+
+import nexus_plan
+from nexus_plan import refresh_if_due
 from nexus_remote_session import RemoteSessionManager, meeting_call
 from nexus_remote_ui import REMOTE_HTML, REMOTE_JS, REMOTE_OVERLAYS
 
 FIXED_UI_PORT = 47820
 
 
-DEVICES_API = 'https://dcn-devices.vercel.app/api/devices'
+def _pix_contact() -> str:
+    import html
+    to = str(_load_pricing_data().get('support_contact') or '').strip()
+    return f'Depois de pagar, envie o comprovante, o número do pedido e o seu e-mail para {html.escape(to)}.' if to else 'Antes de pagar, combine com o vendedor por onde enviar o comprovante, o número do pedido e o seu e-mail.'
 
 
-def _device_hash() -> str:
-    import hashlib as _h
-    mid = os.environ.get('NEXUS_TEST_MACHINE_ID', '')
-    try:
-        if mid:
-            raise OSError('test machine id')
-        import winreg as _wr
-        with _wr.OpenKey(_wr.HKEY_LOCAL_MACHINE, r'SOFTWARE\Microsoft\Cryptography', 0, _wr.KEY_READ | _wr.KEY_WOW64_64KEY) as k:
-            mid = str(_wr.QueryValueEx(k, 'MachineGuid')[0])
-    except Exception:
-        mid = mid or platform.node() or 'unknown'
-    return _h.sha256((mid + '|dcn-devices-v1').encode('utf8')).hexdigest()
-
-
-def _license_code_from_record(rec: dict) -> str:
-    import base64 as _b64
-    raw = json.dumps(rec, ensure_ascii=False, separators=(',', ':')).encode('utf8')
-    return 'NXL1.' + _b64.urlsafe_b64encode(raw).decode('ascii').rstrip('=')
-
-
-def _devices_call(rec: dict, action: str = 'register', **extra) -> tuple[int, dict]:
-    """Talk to the device-registry server. Returns (0, {}) when offline (callers degrade gracefully)."""
-    import urllib.request as _ur
-    import urllib.error as _ue
-    body = {'license': _license_code_from_record(rec), 'action': action, 'device_hash': _device_hash(), 'name': (platform.node() or 'PC')[:40]}
-    body.update(extra)
-    req = _ur.Request(DEVICES_API, data=json.dumps(body).encode('utf8'), headers={'Content-Type': 'application/json', 'User-Agent': f'DesktopControlNexus/{VERSION}'}, method='POST')
-    try:
-        with _ur.urlopen(req, timeout=8) as r:
-            return r.status, json.loads(r.read().decode('utf8') or '{}')
-    except _ue.HTTPError as e:
-        try:
-            return e.code, json.loads(e.read().decode('utf8') or '{}')
-        except Exception:
-            return e.code, {}
-    except Exception:
-        return 0, {}
+def _plan_error(status: int, answer: dict) -> str:
+    err = str(answer.get('error') or '')
+    if status == 0:
+        return 'Sem conexão com o servidor de licenças. Verifique a internet e tente de novo.'
+    names = ', '.join(f"{d.get('name', 'PC')}{' (principal)' if d.get('main') else ''}" for d in (answer.get('devices') or []))
+    return {
+        'device_limit_reached': f"Este plano já está em uso em {answer.get('count')} de {answer.get('limit')} computadores: {names}. No computador principal, abra Painel > Meu plano > Gerir plano e revogue um deles.",
+        'bad_authorization': 'Número errado, vencido ou já usado. Pegue o número atual no computador principal.',
+        'too_many_tries': 'Muitas tentativas erradas. Espere 10 minutos.',
+        'only_main': 'Só o computador principal pode fazer isso.',
+        'unknown_device': 'Este computador não está autorizado neste plano.',
+        'expired': 'Esta licença já venceu.',
+        'bad_license': 'Licença inválida.',
+    }.get(err, 'O servidor de licenças não respondeu como esperado. Tente de novo em alguns minutos.')
 
 
 _GEO_CACHE = {'t': 0.0, 'v': None}
@@ -3212,6 +3251,7 @@ def make_ui_server(
         .replace('__TOKEN__', token)
         .replace('__NONCE__', nonce)
         .replace('__VERSION__', VERSION)
+        .replace('__PIX_CONTACT__', _pix_contact())
         .encode('utf8')
     )
 
@@ -3317,21 +3357,12 @@ def make_ui_server(
                     try:
                         _rec0 = json.loads(_lf.read_text(encoding='utf8'))
                         _b = (_rec0.get('license') or {})
-                        try:
-                            import time as _tm
-                            _ms = _ad / 'devices_last_sync.txt'
-                            if not _ms.is_file() or _tm.time() - _ms.stat().st_mtime > 1800:
-                                _hs, _hj = _devices_call(_rec0, 'register')
-                                if _hs in (200,):
-                                    _ms.write_text(str(int(_tm.time())), encoding='utf8')
-                                elif _hs == 403 and _hj.get('error') == 'device_limit_reached':
-                                    _lf.unlink()
-                                    _info['device_revoked'] = True
-                                    return self.emit(200, {'has_license': False, 'cancel_at_period_end': False, 'device_revoked': True, 'message': 'Este computador foi removido da licença (limite de computadores do plano). Voltou ao Free.'})
-                        except Exception:
-                            pass
+                        refresh_if_due(_ad, wait=True)
+                        _b = (json.loads(_lf.read_text(encoding='utf8')).get('license') or {})
+                        _st = nexus_plan.state(_ad)
+                        _info.update({'authorized': nexus_plan.receipt_ok(_ad, str(_b.get('account_id'))), 'recurring': _st.get('recurring')})
                         _info.update({'has_license': True, 'edition': _b.get('edition'), 'expires_at': _b.get('expires_at'), 'market': _b.get('market'),
-                                      'cancel_at_period_end': (_ad / 'license_cancel.json').is_file() or bool(_b.get('cancel_at_period_end'))})
+                                      'cancel_at_period_end': bool(_st.get('cancel_at_period_end')), 'addons': _st.get('addons') or []})
                     except Exception:
                         pass
                 return self.emit(200, _info)
@@ -3459,8 +3490,12 @@ def make_ui_server(
             return self.emit(404, {'error': 'Not found'})
 
         def remote_session(self, step: str, d: dict) -> dict:
+            def _covers_remote() -> bool:  # one paid side is enough
+                st = NexusRemoteCore(_active_policy()).tool_status()
+                return int(get_plan_operational_limits(str(st.get('edition', 'local_free')))['max_chained_pcs']) > 0 or bool(st.get('trial_active'))
+
             if step == 'host-start':
-                return remote.host_start()
+                return {**remote.host_start(), 'covered': _covers_remote()}
             if step == 'host-request':
                 return remote.host_request(d.get('name'), d.get('pc'))
             if step == 'host-refuse':
@@ -3478,11 +3513,7 @@ def make_ui_server(
             if step == 'meeting':
                 return meeting_call(d)
             if step == 'guest-start':
-                st = NexusRemoteCore(_active_policy()).tool_status()
-                lim = get_plan_operational_limits(str(st.get('edition', 'local_free')), trial_active=bool(st.get('trial_active', False)))
-                if int(lim['max_chained_pcs']) < 1 and not st.get('trial_active'):
-                    raise ValueError('Controlar outro PC faz parte dos planos Pro, Ultra e Empresas. Receber ajuda neste PC é grátis.')
-                return {'ok': True, 'pc': platform.node() or 'PC'}
+                return {'ok': True, 'pc': platform.node() or 'PC', 'covered': _covers_remote()}
             raise ValueError('Pedido desconhecido')
 
         def do_POST(self):
@@ -3584,7 +3615,7 @@ def make_ui_server(
                         pad = '=' * (-len(code) % 4)
                         rec = json.loads(_b64.urlsafe_b64decode(code + pad).decode('utf8'))
                     except Exception:
-                        raise ValueError('Código mal formado. Copie o código completo recebido por e-mail/tela de pagamento.')
+                        raise ValueError('Código mal formado. Copie o código completo mostrado na página depois do pagamento.')
                     if not isinstance(rec, dict) or not rec.get('signature_ed25519'):
                         raise ValueError('Este código não é uma licença assinada válida.')
                     from nexus_entitlement import verify_commercial_license as _vcl
@@ -3593,50 +3624,75 @@ def make_ui_server(
                     except Exception as _e:
                         raise ValueError('Assinatura da licença inválida (' + str(_e) + ').')
                     if lic.get('expired'):
-                        raise ValueError('Esta licença já expirou.')
-                    _st, _dj = _devices_call(rec, 'register')
-                    if _st == 403 and _dj.get('error') == 'device_limit_reached':
-                        _names = ', '.join(f"{d.get('name', 'PC')} ({d.get('id')})" for d in (_dj.get('devices') or []))
-                        raise ValueError(f"Limite de computadores deste plano atingido ({_dj.get('limit')}). Computadores ativos: {_names}. Em um deles, abra Configurações > Meu plano > Gerir plano e revogue um computador, ou remova a licença lá; depois ative aqui de novo.")
-                    (app_dir / 'license.json').write_text(json.dumps(rec, ensure_ascii=False, indent=2), encoding='utf8')
-                    try:
-                        (app_dir / 'devices_last_sync.txt').write_text(str(int(__import__('time').time())), encoding='utf8')
-                    except Exception:
-                        pass
-                    return self.emit(200, {'ok': True, 'edition': lic['edition'], 'expires_at': lic['expires_at'], 'account_id': lic['account_id']})
+                        raise ValueError('Esta licença já expirou. Se você renovou, abra de novo o link da compra e copie o código atual.')
+                    auth = re.sub(r'\D', '', str(d.get('auth') or ''))
+                    _st, _dj = nexus_plan.devices(rec, 'register', **({'auth': auth} if auth else {}))
+                    if _dj.get('error') == 'authorization_required':
+                        _main = next((x.get('name') for x in (_dj.get('devices') or []) if x.get('main')), 'principal')
+                        return self.emit(200, {'ok': False, 'need_auth': True, 'message': f'Este plano já está ativo no computador "{_main}". Lá, abra Painel > Meu plano > Gerir plano > Autorizar outro computador e digite aqui o número de 6 dígitos. Ele muda a cada minuto e serve uma vez só.'})
+                    if _st != 200 or not isinstance(_dj.get('receipt'), dict):
+                        raise ValueError(_plan_error(_st, _dj))
+                    nexus_plan.save(app_dir, rec, _dj['receipt'])
+                    (app_dir / 'license_checked.txt').unlink(missing_ok=True)
+                    return self.emit(200, {'ok': True, 'edition': lic['edition'], 'expires_at': lic['expires_at'], 'account_id': lic['account_id'], 'count': _dj.get('count'), 'limit': _dj.get('limit'), 'main': _dj.get('main') == nexus_plan.device_hash()[:8]})
                 if p == prefix + 'api/plan/devices':
                     _lf2 = app_dir / 'license.json'
                     if not _lf2.is_file():
                         raise ValueError('Nenhuma licença ativada neste dispositivo.')
-                    _rec2 = json.loads(_lf2.read_text(encoding='utf8'))
-                    _act = 'revoke' if str(d.get('action')) == 'revoke' else 'list'
-                    _s2, _j2 = _devices_call(_rec2, _act, **({'revoke_id': str(d.get('revoke_id', ''))} if _act == 'revoke' else {}))
-                    if _s2 == 0:
-                        raise ValueError('Sem conexão com o servidor de licenças. Tente novamente quando estiver online.')
-                    if _s2 >= 400:
-                        raise ValueError(str(_j2.get('error') or 'Falha ao consultar computadores.'))
-                    return self.emit(200, {**_j2, 'this_device': _device_hash()[:8]})
+                    _act = str(d.get('action'))
+                    if _act not in ('list', 'revoke', 'authcode'):
+                        raise ValueError('Pedido desconhecido')
+                    _s2, _j2 = nexus_plan.devices(json.loads(_lf2.read_text(encoding='utf8')), _act, revoke_id=str(d.get('revoke_id', '')))
+                    if _s2 != 200:
+                        raise ValueError(_plan_error(_s2, _j2))
+                    return self.emit(200, {**_j2, 'this_device': nexus_plan.device_hash()[:8]})
                 if p == prefix + 'api/plan/remove-license':
                     lp = app_dir / 'license.json'
                     if not lp.is_file():
                         raise ValueError('Nenhuma licença ativada neste dispositivo.')
-                    try:
-                        _rl = json.loads(lp.read_text(encoding='utf8'))
-                        _devices_call(_rl, 'revoke', revoke_id=_device_hash()[:8])
-                    except Exception:
-                        pass
-                    lp.unlink()
-                    try:
-                        (app_dir / 'license_cancel.json').unlink()
-                    except FileNotFoundError:
-                        pass
-                    return self.emit(200, {'ok': True, 'message': 'Licença removida deste dispositivo. Plano Free permanente restaurado.'})
-                if p == prefix + 'api/plan/cancel' and (app_dir / 'license.json').is_file() and not (app_dir / 'trial_license.json').is_file():
-                    import time as _t
-                    rec = json.loads((app_dir / 'license.json').read_text(encoding='utf8'))
-                    exp = (rec.get('license') or {}).get('expires_at')
-                    (app_dir / 'license_cancel.json').write_text(json.dumps({'cancel_at_period_end': True, 'requested_at': int(_t.time()), 'reason': str(d.get('reason', ''))}), encoding='utf8')
-                    return self.emit(200, {'ok': True, 'cancel_at_period_end': True, 'expires_at': exp, 'message': 'Renovação cancelada. Você mantém o acesso até o fim do período pago e nenhuma nova licença será emitida. Se pagou por cartão, a cobrança recorrente também é encerrada no portal do Stripe.'})
+                    _s3, _ = nexus_plan.devices(json.loads(lp.read_text(encoding='utf8')), 'revoke', revoke_id=nexus_plan.device_hash()[:8])
+                    nexus_plan.forget(app_dir)
+                    return self.emit(200, {'ok': True, 'message': 'Licença removida deste dispositivo. Plano Free restaurado.' + ('' if _s3 in (200, 401, 403) else ' Sem internet agora: a vaga deste computador só será liberada quando o principal o revogar.')})
+                if p == prefix + 'api/plan/checkout-addons':
+                    st = NexusRemoteCore(_active_policy()).tool_status()
+                    addons = {k: int(v) for k, v in (d.get('addons') if isinstance(d.get('addons'), dict) else {}).items() if int(v or 0) > 0}
+                    validate_addon_selection_for_edition(str(st.get('edition', 'local_free')), addons)
+                    _lic = {}
+                    if (app_dir / 'license.json').is_file():
+                        _lic = json.loads((app_dir / 'license.json').read_text(encoding='utf8')).get('license') or {}
+                    account = str(_lic.get('account_id') or '')
+                    if '@' not in account:
+                        raise ValueError('Primeiro contrate e ative um plano com cartão neste computador. O complemento é somado a ele.')
+                    urls = _load_pricing_data().get('checkout_urls') or {}
+                    mkt = _geo_market_server()
+                    links = {k: urls.get(f'addon_{k}_{mkt}_month') for k in addons}
+                    missing = [k for k, u in links.items() if not u]
+                    if missing or not links:
+                        raise ValueError('Este complemento ainda não está à venda na sua região. Nada foi cobrado.')
+                    from urllib.parse import quote
+                    return self.emit(200, {'ok': True, 'account': account, 'links': [{'id': k, 'qty': addons[k], 'url': f'{u}?prefilled_email={quote(account)}'} for k, u in links.items()]})
+                if p in (prefix + 'api/plan/cancel', prefix + 'api/plan/resume') and (app_dir / 'license.json').is_file():
+                    _want = p.rsplit('/', 1)[1]
+                    _addon = str(d.get('addon') or '')
+                    _cs, _cj = nexus_plan.subscription(app_dir, _want, _addon)
+                    _extras = [a for a in _cj.get('addons') or [] if a.get('own')]
+                    if _addon:
+                        _mine = [a for a in _extras if a.get('id') == _addon]
+                        if _cs == 404:
+                            raise ValueError('Não encontrei cobrança automática deste complemento. Nada foi alterado.')
+                        if _cs != 200 or not _mine or any(bool(a.get('cancel_at_period_end')) != (_want == 'cancel') for a in _mine):
+                            raise ValueError('Não foi possível confirmar com a empresa de pagamento. Veja abaixo se o complemento ainda renova e tente de novo em alguns minutos.')
+                        _end = __import__('datetime').datetime.fromtimestamp(max(int(a.get('paid_until') or 0) for a in _mine)).strftime('%d/%m/%Y')
+                        return self.emit(200, {'ok': True, 'message': f'Complemento cancelado e confirmado pela Stripe. Ele vale até {_end}, sem nova cobrança. O seu plano continua igual.' if _want == 'cancel' else 'O complemento voltou a renovar.'})
+                    _exp = int((json.loads((app_dir / 'license.json').read_text(encoding='utf8')).get('license') or {}).get('expires_at') or 0)
+                    _until = __import__('datetime').datetime.fromtimestamp(_exp).strftime('%d/%m/%Y')
+                    if _cs == 404:
+                        return self.emit(200, {'ok': True, 'cancel_at_period_end': False, 'expires_at': _exp, 'message': f'Este plano não tem cobrança automática: não há nada a cancelar. Ele vale até {_until} e depois volta ao Free.'})
+                    if _cs != 200 or bool(_cj.get('cancel_at_period_end')) != (_want == 'cancel'):
+                        raise ValueError(f'Não foi possível confirmar com a empresa de pagamento. A cobrança automática NÃO foi alterada. Tente de novo em alguns minutos.')
+                    _left = _want == 'cancel' and [a for a in _extras if not a.get('cancel_at_period_end')]
+                    _also = '' if _want != 'cancel' or not _extras else ' ATENÇÃO: um complemento ainda está renovando. Cancele-o na lista abaixo.' if _left else ' Os complementos também foram cancelados.'
+                    return self.emit(200, {'ok': True, 'cancel_at_period_end': _want == 'cancel', 'expires_at': _exp, 'message': f'Renovação cancelada e confirmada pela Stripe. Você usa o plano até {_until}, sem nova cobrança do plano, e depois ele volta ao Free.' + _also if _want == 'cancel' else 'A renovação automática do plano voltou a valer.' + (' Os complementos cancelados continuam cancelados: reative na lista abaixo se quiser.' if any(a.get('cancel_at_period_end') for a in _extras) else '')})
                 if p == prefix + 'api/plan/cancel':
                     lic_path = app_dir / 'trial_license.json'
                     if not lic_path.is_file():
