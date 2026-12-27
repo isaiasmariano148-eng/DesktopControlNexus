@@ -3,7 +3,7 @@
   "name": "io.github.isaiasmariano148-eng/desktop-control-nexus",
   "title": "Desktop Control Nexus",
   "description": "Privacy-first Windows MCP (39 tools): Screen OCR, UIA, Live Remote, Form Booster & SHA-256 edits.",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "repository": {
     "url": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
     "source": "github"
@@ -11,8 +11,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/download/v1.6.3/DesktopControlNexus-win-x64.mcpb",
-      "fileSha256": "4bb7315ef6cce0543bbff1f513c36f23644bd4e0d08da89b7c01d5bce06a22d3",
+      "identifier": "https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/download/v1.6.4/DesktopControlNexus-win-x64.mcpb",
+      "fileSha256": "9eca701c051eda158d42e62a1b324487a8e5bac5b8b168a95e180e0c3732e6cd",
       "transport": {
         "type": "stdio"
       }

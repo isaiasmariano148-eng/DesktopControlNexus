@@ -211,7 +211,28 @@ class PlanTests(unittest.TestCase):
         a = self.pc('A')
         self.assertIn('Primeiro contrate', json.dumps(a.api('plan/checkout-addons', addons={}), ensure_ascii=False))
         a.api('plan/activate', code=self.pay())
-        self.assertIn('Nada foi cobrado', json.dumps(a.api('plan/checkout-addons', addons={'extra_pc': 1}), ensure_ascii=False))
+        with mock.patch.object(nexus_ui, '_geo_market_server', lambda: 'US'):
+            self.assertIn('Nada foi cobrado', json.dumps(a.api('plan/checkout-addons', addons={'extra_pc': 1}), ensure_ascii=False))
+
+    def test_addons_on_sale_and_never_sold_twice(self):
+        a = self.pc('A')
+        a.api('plan/activate', code=self.pay())
+        with mock.patch.object(nexus_ui, '_geo_market_server', lambda: 'BR'):
+            r = a.api('plan/checkout-addons', addons={'booster_turbo_forms': 1, 'extra_actions': 1, 'extra_pc': 1})
+            self.assertEqual([x['id'] for x in r['links']], ['booster_turbo_forms', 'extra_actions', 'extra_pc'])
+            self.assertEqual(len({x['url'].split('?')[0] for x in r['links']}), 3)
+            self.assertTrue(all(x['url'].startswith('https://buy.stripe.com/') and 'prefilled_email=' in x['url'] for x in r['links']))
+            self.pay(sub='sub_b', inv='in_b', meta={'addon': 'booster_turbo_forms'}, product='dcn_addon_booster')
+            r = a.api('plan/checkout-addons', addons={'booster_turbo_forms': 1})  # paid a moment ago
+            self.assertNotIn('links', r)
+            self.assertIn('já tem este complemento', json.dumps(r, ensure_ascii=False))
+            self.assertIn('links', a.api('plan/checkout-addons', addons={'extra_pc': 1}))
+
+    def test_ultra_is_not_charged_for_the_included_booster(self):
+        a = self.pc('A')
+        a.api('plan/activate', code=self.pay(meta={'edition': 'ultra'}))
+        with mock.patch.object(nexus_ui, '_geo_market_server', lambda: 'BR'):
+            self.assertIn('incluso no plano Ultra', json.dumps(a.api('plan/checkout-addons', addons={'booster_turbo_forms': 1}), ensure_ascii=False))
 
     def test_remote_rule_one_paid_side_is_enough(self):
         a, b = self.pc('A'), self.pc('B')

@@ -1846,7 +1846,9 @@ if($('btnCheckoutAddons')) $('btnCheckoutAddons').addEventListener('click',()=>{
   api('plan/checkout-addons',{addons:modAddonState}).then(r=>{
     const names=Object.fromEntries(MOD_ADDONS_CATALOG.map(a=>[a.id,a.name]));
     note.replaceChildren('Pague com o mesmo e-mail do plano ('+r.account+'). O app libera sozinho depois do pagamento. ',...r.links.flatMap(l=>{
-      const a=document.createElement('a');a.href=l.url;a.target='_blank';a.rel='noopener';a.textContent='Pagar '+(l.qty>1?l.qty+'× ':'')+names[l.id]+' →';return [a,' '];
+      const a=document.createElement('a');a.href=l.url;a.target='_blank';a.rel='noopener';a.textContent='Pagar '+names[l.id]+' →';
+      // Só o assento tem quantidade na página de pagamento; os outros são um pagamento por unidade.
+      return [a,l.qty<2?' ':l.id==='extra_seat'?' (na página de pagamento, escolha a quantidade '+l.qty+') ':' (abra e pague '+l.qty+' vezes, uma por unidade) '];
     }));
   }).catch(e=>{note.textContent=e.message;});
 });
@@ -3659,10 +3661,20 @@ def make_ui_server(
                     validate_addon_selection_for_edition(str(st.get('edition', 'local_free')), addons)
                     _lic = {}
                     if (app_dir / 'license.json').is_file():
+                        if addons:
+                            nexus_plan.subscription(app_dir, 'status')  # what is already paid, before selling more
                         _lic = json.loads((app_dir / 'license.json').read_text(encoding='utf8')).get('license') or {}
                     account = str(_lic.get('account_id') or '')
                     if '@' not in account:
                         raise ValueError('Primeiro contrate e ative um plano com cartão neste computador. O complemento é somado a ele.')
+                    if addons.get('booster_turbo_forms') and _lic.get('edition') == 'ultra':
+                        raise ValueError('O Booster já vem incluso no plano Ultra. Nada foi cobrado.')
+                    _have = _lic.get('addons') or {}
+                    if any(_have.get(k) for k in addons):
+                        try:
+                            validate_addon_selection_for_edition(str(_lic.get('edition')), {k: q + int(_have.get(k) or 0) for k, q in addons.items()})
+                        except Exception as _e:
+                            raise ValueError(f'Você já tem este complemento. {_e} Nada foi cobrado.') from _e
                     urls = _load_pricing_data().get('checkout_urls') or {}
                     mkt = _geo_market_server()
                     links = {k: urls.get(f'addon_{k}_{mkt}_month') for k in addons}
