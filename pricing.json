@@ -324,7 +324,11 @@
     "ultra_BR_month": "https://buy.stripe.com/28E5kFefV8WF8y367Z9ws05",
     "business_BR_month": "https://buy.stripe.com/7sY9AV6Ntgp75lRfIz9ws06",
     "business_platinum_BR_month": "https://buy.stripe.com/8x200lgo34Gp7tZ0NF9ws07",
-    "business_black_BR_month": "https://buy.stripe.com/8x24gB9ZF2yh9C73ZR9ws08"
+    "business_black_BR_month": "https://buy.stripe.com/8x24gB9ZF2yh9C73ZR9ws08",
+    "addon_booster_turbo_forms_BR_month": "https://buy.stripe.com/9B6aEZ4FlegZdSndAr9ws0c",
+    "addon_extra_actions_BR_month": "https://buy.stripe.com/5kQ28tc7N7SB9C73ZR9ws0d",
+    "addon_extra_pc_BR_month": "https://buy.stripe.com/28E4gB1t9egZ15BgMD9ws0e",
+    "addon_extra_seat_BR_month": "https://buy.stripe.com/9B6cN79ZF4Gp4hN1RJ9ws0f"
   },
   "pix": {
     "key": "08909025697",

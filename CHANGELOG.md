@@ -2,6 +2,14 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.6.4] - 2026-12-27
+
+### Added
+- The four add-ons are on sale in Brazil by card: Form Booster, +100k AI actions, +1 PC and +1 team seat.
+
+### Fixed
+- The app does not sell an add-on that the account already has at the plan limit, nor the Form Booster to the Ultra plan, which already includes it.
+
 ## [1.6.3] - 2026-12-27
 
 ### Added
