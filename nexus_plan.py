@@ -133,14 +133,15 @@ def _take(app_dir: Path, record: dict[str, Any], answer: dict[str, Any]) -> dict
     return record
 
 
-def subscription(app_dir: Path, action: str) -> tuple[int, dict[str, Any]]:
-    """status | cancel | resume on the payment company, through the license server."""
+def subscription(app_dir: Path, action: str, addon: str = '') -> tuple[int, dict[str, Any]]:
+    """status | cancel | resume on the payment company, through the license server. With addon, only that add-on."""
     record = _read(app_dir / 'license.json')
-    status, answer = call('assinatura', {'license': pack(record), 'action': action})
+    status, answer = call('assinatura', {'license': pack(record), 'action': action, **({'addon': addon} if addon else {})})
     if status == 200:
         _take(app_dir, record, answer)
-        _write(app_dir / 'license_state.json', {'recurring': True, 'cancel_at_period_end': bool(answer.get('cancel_at_period_end')), 'paid_until': answer.get('paid_until')})
-    elif status == 404:
+        _write(app_dir / 'license_state.json', {'recurring': True, 'cancel_at_period_end': bool(answer.get('cancel_at_period_end')), 'paid_until': answer.get('paid_until'),
+                                                  'addons': answer.get('addons') if isinstance(answer.get('addons'), list) else []})
+    elif status == 404 and not addon:
         _write(app_dir / 'license_state.json', {'recurring': False, 'cancel_at_period_end': False})
     return status, answer
 

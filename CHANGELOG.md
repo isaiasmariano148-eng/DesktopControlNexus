@@ -2,6 +2,14 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.6.3] - 2026-12-27
+
+### Added
+- Each paid add-on can be canceled or resumed in the app, in My plan > Manage plan. It works until the end of the paid period.
+
+### Fixed
+- Canceling the plan now also cancels its add-ons. If one cannot be canceled, the app says it is still renewing.
+
 ## [1.6.2] - 2026-12-25
 
 ### Changed

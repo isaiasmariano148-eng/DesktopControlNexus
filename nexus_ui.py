@@ -1077,6 +1077,7 @@ __REMOTE_HTML__
                 <button type="button" id="btnMgAuth" class="btn hidden">Autorizar outro computador</button>
               </div>
               <div id="mgAuthBox" class="note hidden" role="status" aria-live="polite" style="margin-top:8px"></div>
+              <div id="mgAddons" class="hidden" style="margin-top:8px"></div>
               <div id="managePlanMsg" class="note hidden" style="margin-top:8px"></div>
               <div style="margin-top:10px"><strong>Computadores deste plano</strong> <span id="devCountTxt" class="sub"></span>
                 <div id="devListBox" style="margin-top:6px"></div>
@@ -1953,7 +1954,33 @@ async function renderMyPlan(){
     $('btnMgCancel').textContent=inf.cancel_at_period_end?'Voltar a renovar':'Cancelar renovação ao fim do período';
     if(inf.has_license&&!inf.authorized) $('myPlanSub').textContent='Este computador ainda não está autorizado neste plano, ou está sem internet há mais de 14 dias. Ative a licença de novo em Planos.';
     $('managePlanInfo').innerHTML='<strong>'+lbl+'</strong>'+(dt?' · válido até '+dt:'')+'<br>Ao cancelar, o plano continua ativo até o fim do período já pago e depois volta ao Free. O cancelamento é confirmado com a Stripe na hora. Pagamentos por Pix não renovam sozinhos.';
+    renderMyAddons(inf.addons||[]);
   }catch(e){ if($('myPlanLine')) $('myPlanLine').textContent='Plano: '+e.message; }
+}
+function renderMyAddons(list){
+  const box=$('mgAddons'); if(!box) return;
+  box.classList.toggle('hidden',!list.length);
+  const title=document.createElement('strong'); title.textContent='Complementos';
+  box.replaceChildren(title,...list.map(a=>{
+    const name=(MOD_ADDONS_CATALOG.find(c=>c.id===a.id)||{name:a.id}).name, dt=new Date((a.paid_until||0)*1000).toLocaleDateString('pt-BR');
+    const row=document.createElement('div'); row.className='dev-row'; row.style.marginTop='4px';
+    const left=document.createElement('div');
+    left.textContent=(a.qty>1?a.qty+'× ':'')+name+(a.cancel_at_period_end?' · CANCELADO, vale até ':' · renova em ')+dt+(a.own?'':' · faz parte da cobrança do plano');
+    row.append(left);
+    if(a.own){
+      const b=document.createElement('button'); b.type='button'; b.className='btn'; b.dataset.addonCancel=a.id; b.textContent=a.cancel_at_period_end?'Voltar a renovar':'Cancelar complemento';
+      b.addEventListener('click',async()=>{
+        const m=$('managePlanMsg'); m.classList.remove('hidden');
+        if(!a.cancel_at_period_end&&!confirm('Cancelar "'+name+'"? Ele vale até '+dt+' e não será cobrado de novo.')) return;
+        b.disabled=true; m.className='note'; m.textContent='Falando com a empresa de pagamento…';
+        try{const r=await api('plan/'+(a.cancel_at_period_end?'resume':'cancel'),{addon:a.id}); m.className='note ok'; m.textContent=r.message;}
+        catch(e){m.className='note err'; m.textContent=e.message;}
+        renderMyPlan();
+      });
+      row.append(b);
+    }
+    return row;
+  }));
 }
 async function loadPlanDevices(){
   const box=$('devListBox'); if(!box) return;
@@ -3335,7 +3362,7 @@ def make_ui_server(
                         _st = nexus_plan.state(_ad)
                         _info.update({'authorized': nexus_plan.receipt_ok(_ad, str(_b.get('account_id'))), 'recurring': _st.get('recurring')})
                         _info.update({'has_license': True, 'edition': _b.get('edition'), 'expires_at': _b.get('expires_at'), 'market': _b.get('market'),
-                                      'cancel_at_period_end': bool(_st.get('cancel_at_period_end'))})
+                                      'cancel_at_period_end': bool(_st.get('cancel_at_period_end')), 'addons': _st.get('addons') or []})
                     except Exception:
                         pass
                 return self.emit(200, _info)
@@ -3646,14 +3673,26 @@ def make_ui_server(
                     return self.emit(200, {'ok': True, 'account': account, 'links': [{'id': k, 'qty': addons[k], 'url': f'{u}?prefilled_email={quote(account)}'} for k, u in links.items()]})
                 if p in (prefix + 'api/plan/cancel', prefix + 'api/plan/resume') and (app_dir / 'license.json').is_file():
                     _want = p.rsplit('/', 1)[1]
-                    _cs, _cj = nexus_plan.subscription(app_dir, _want)
+                    _addon = str(d.get('addon') or '')
+                    _cs, _cj = nexus_plan.subscription(app_dir, _want, _addon)
+                    _extras = [a for a in _cj.get('addons') or [] if a.get('own')]
+                    if _addon:
+                        _mine = [a for a in _extras if a.get('id') == _addon]
+                        if _cs == 404:
+                            raise ValueError('Não encontrei cobrança automática deste complemento. Nada foi alterado.')
+                        if _cs != 200 or not _mine or any(bool(a.get('cancel_at_period_end')) != (_want == 'cancel') for a in _mine):
+                            raise ValueError('Não foi possível confirmar com a empresa de pagamento. Veja abaixo se o complemento ainda renova e tente de novo em alguns minutos.')
+                        _end = __import__('datetime').datetime.fromtimestamp(max(int(a.get('paid_until') or 0) for a in _mine)).strftime('%d/%m/%Y')
+                        return self.emit(200, {'ok': True, 'message': f'Complemento cancelado e confirmado pela Stripe. Ele vale até {_end}, sem nova cobrança. O seu plano continua igual.' if _want == 'cancel' else 'O complemento voltou a renovar.'})
                     _exp = int((json.loads((app_dir / 'license.json').read_text(encoding='utf8')).get('license') or {}).get('expires_at') or 0)
                     _until = __import__('datetime').datetime.fromtimestamp(_exp).strftime('%d/%m/%Y')
                     if _cs == 404:
                         return self.emit(200, {'ok': True, 'cancel_at_period_end': False, 'expires_at': _exp, 'message': f'Este plano não tem cobrança automática: não há nada a cancelar. Ele vale até {_until} e depois volta ao Free.'})
                     if _cs != 200 or bool(_cj.get('cancel_at_period_end')) != (_want == 'cancel'):
                         raise ValueError(f'Não foi possível confirmar com a empresa de pagamento. A cobrança automática NÃO foi alterada. Tente de novo em alguns minutos.')
-                    return self.emit(200, {'ok': True, 'cancel_at_period_end': _want == 'cancel', 'expires_at': _exp, 'message': f'Renovação cancelada e confirmada pela Stripe. Você usa o plano até {_until}, sem nova cobrança, e depois ele volta ao Free.' if _want == 'cancel' else 'A renovação automática voltou a valer.'})
+                    _left = _want == 'cancel' and [a for a in _extras if not a.get('cancel_at_period_end')]
+                    _also = '' if _want != 'cancel' or not _extras else ' ATENÇÃO: um complemento ainda está renovando. Cancele-o na lista abaixo.' if _left else ' Os complementos também foram cancelados.'
+                    return self.emit(200, {'ok': True, 'cancel_at_period_end': _want == 'cancel', 'expires_at': _exp, 'message': f'Renovação cancelada e confirmada pela Stripe. Você usa o plano até {_until}, sem nova cobrança do plano, e depois ele volta ao Free.' + _also if _want == 'cancel' else 'A renovação automática do plano voltou a valer.' + (' Os complementos cancelados continuam cancelados: reative na lista abaixo se quiser.' if any(a.get('cancel_at_period_end') for a in _extras) else '')})
                 if p == prefix + 'api/plan/cancel':
                     lic_path = app_dir / 'trial_license.json'
                     if not lic_path.is_file():

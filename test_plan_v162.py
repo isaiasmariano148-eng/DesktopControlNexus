@@ -182,6 +182,31 @@ class PlanTests(unittest.TestCase):
         self.assertIn('remote_form_booster', now.boosters)
         self.assertEqual(now.monthly_limit, base.monthly_limit + 100_000)
 
+    def test_cancel_one_addon_and_then_the_plan(self):
+        a = self.pc('A')
+        a.api('plan/activate', code=self.pay())
+        self.pay(sub='sub_b', inv='in_b', meta={'addon': 'booster_turbo_forms'}, product='dcn_addon_booster')
+        self.pay(sub='sub_c', inv='in_c', meta={'addon': 'extra_actions'}, product='dcn_addon_actions')
+        a.due()
+        flags = lambda: {x['id']: x['cancel_at_period_end'] for x in a.api('plan/info')['addons']}
+        self.assertEqual(flags(), {'booster_turbo_forms': False, 'extra_actions': False})
+        http(self.base + '/teste/stripe?ok=0')
+        self.assertNotIn('ok', a.api('plan/cancel', addon='extra_actions'))
+        self.assertEqual(flags(), {'booster_turbo_forms': False, 'extra_actions': False})
+        http(self.base + '/teste/stripe?ok=1')
+        r = a.api('plan/cancel', addon='extra_actions')
+        self.assertIn('plano continua igual', r['message'])
+        self.assertEqual(flags(), {'booster_turbo_forms': False, 'extra_actions': True})
+        self.assertFalse(a.api('plan/info')['cancel_at_period_end'])
+        self.assertIn('remote_form_booster', a.policy().boosters)  # both still work: they are paid
+        self.assertIn('NÃO', json.dumps(a.api('plan/cancel', addon='extra_pc'), ensure_ascii=False).upper())
+        self.assertIsNot(a.api('plan/info')['recurring'], False)  # an unknown add-on does not touch the plan
+        a.api('plan/resume', addon='extra_actions')
+        self.assertFalse(flags()['extra_actions'])
+        r = a.api('plan/cancel')
+        self.assertIn('complementos também foram cancelados', r['message'])
+        self.assertEqual(flags(), {'booster_turbo_forms': True, 'extra_actions': True})
+
     def test_addon_never_opens_the_pro_checkout(self):
         a = self.pc('A')
         self.assertIn('Primeiro contrate', json.dumps(a.api('plan/checkout-addons', addons={}), ensure_ascii=False))
