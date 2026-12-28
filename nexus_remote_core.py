@@ -73,7 +73,7 @@ from nexus_gui_control import (
 from nexus_form_booster import FORM_TEMPLATES, build_playwright_dom_filler, detect_page_human_gates, run_form_booster_session
 from nexus_updater import AutoUpdater
 
-VERSION = '1.6.5'
+VERSION = '1.6.6'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
@@ -2548,7 +2548,10 @@ class NexusRemoteCore:
 
     def serve_stdio(self) -> None:
         while True:
-            line = sys.stdin.buffer.readline(262_145)
+            try:
+                line = sys.stdin.buffer.readline(262_145)
+            except (OSError, ValueError):  # client gone: the pipe is broken or already closed
+                break
             if not line:
                 break
             if len(line) > 262_144:
@@ -2559,7 +2562,14 @@ class NexusRemoteCore:
             except Exception:
                 resp = {'jsonrpc': '2.0', 'id': None, 'error': {'code': -32700, 'message': 'Invalid request'}}
             if resp is not None:
-                print(json.dumps(resp, ensure_ascii=True), flush=True)
+                try:
+                    print(json.dumps(resp, ensure_ascii=True), flush=True)
+                except (OSError, ValueError):
+                    # The client closed the connection before reading the answer. Windows reports it
+                    # as Errno 22; unhandled, the packaged app showed one error window per client.
+                    # Point stdout at the null device so the flush at exit cannot fail either.
+                    sys.stdout = open(os.devnull, 'w', encoding='utf-8')
+                    break
 
 
 def _cross_platform_default_policy() -> Path:
