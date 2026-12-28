@@ -2,6 +2,13 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.6.7] - 2026-12-28
+
+### Fixed
+- Changing plans no longer leaves two plans being charged: when the new plan is activated, the previous one stops renewing. Add-ons continue, except the Form Booster on Ultra, which already includes it.
+- The payment link is now a button. It was dark blue on a dark background.
+- The app does not sell a plan that already renews by itself, and says before the payment what happens to the current plan.
+
 ## [1.6.6] - 2026-12-28
 
 ### Fixed

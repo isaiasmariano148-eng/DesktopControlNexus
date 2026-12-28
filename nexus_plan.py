@@ -165,11 +165,29 @@ def subscription(app_dir: Path, action: str, addon: str = '') -> tuple[int, dict
     return status, answer
 
 
+def stop_previous(app_dir: Path, previous: dict[str, Any] | None = None) -> str:
+    """After another plan was activated: the previous one stops renewing, so nobody pays for two.
+    '' nothing to stop | stopped | other (not the same account or not a card subscription) | waiting (tried again at each refresh)."""
+    f, new = app_dir / 'license_previous.json', _read(app_dir / 'license.json')
+    if previous and previous.get('signature_ed25519') and isinstance(previous.get('license'), dict):
+        if previous['license'].get('edition') != (new.get('license') or {}).get('edition'):
+            _write(f, previous)
+    old = _read(f)
+    if not old:
+        return ''
+    status, _ = call('assinatura', {'license': pack(old), 'action': 'replace', 'by': pack(new)})
+    if status not in (200, 404, 409):
+        return 'waiting'
+    f.unlink(missing_ok=True)
+    return 'stopped' if status == 200 else 'other'
+
+
 def refresh(app_dir: Path) -> str:
     """Renew the license after each payment and keep this PC authorized. Returns what happened to this PC."""
     record = _read(app_dir / 'license.json')
     if not record.get('signature_ed25519') or not isinstance(record.get('license'), dict):
         return 'none'
+    stop_previous(app_dir)
     subscription(app_dir, 'status')
     record = _read(app_dir / 'license.json') or record
     status, answer = devices(record, 'register')
