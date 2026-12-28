@@ -221,12 +221,45 @@ class PlanTests(unittest.TestCase):
             r = a.api('plan/checkout-addons', addons={'booster_turbo_forms': 1, 'extra_actions': 1, 'extra_pc': 1})
             self.assertEqual([x['id'] for x in r['links']], ['booster_turbo_forms', 'extra_actions', 'extra_pc'])
             self.assertEqual(len({x['url'].split('?')[0] for x in r['links']}), 3)
-            self.assertTrue(all(x['url'].startswith('https://buy.stripe.com/') and 'prefilled_email=' in x['url'] for x in r['links']))
+            self.assertTrue(all(x['url'].startswith('https://buy.stripe.com/') and x['url'].endswith('?locked_prefilled_email=ana%40exemplo.com') for x in r['links']))
             self.pay(sub='sub_b', inv='in_b', meta={'addon': 'booster_turbo_forms'}, product='dcn_addon_booster')
             r = a.api('plan/checkout-addons', addons={'booster_turbo_forms': 1})  # paid a moment ago
             self.assertNotIn('links', r)
             self.assertIn('já tem este complemento', json.dumps(r, ensure_ascii=False))
             self.assertIn('links', a.api('plan/checkout-addons', addons={'extra_pc': 1}))
+
+    def test_license_file_read_and_written_at_the_same_time(self):
+        f, bad = Path(self.tmp.name) / 'license.json', []
+        nexus_plan._write(f, {'license': {'n': -1}})
+
+        def write():
+            for i in range(300):
+                try:
+                    nexus_plan._write(f, {'license': {'n': i}})
+                except OSError as e:
+                    bad.append(repr(e))
+
+        def read():
+            for _ in range(600):
+                if not nexus_plan._read(f):
+                    bad.append('empty')
+        ts = [threading.Thread(target=t) for t in (write, write, read)]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join()
+        self.assertEqual(bad, [])
+
+    def test_paid_addon_arrives_while_my_plan_is_open(self):
+        a = self.pc('A')
+        a.api('plan/activate', code=self.pay())
+        a.api('plan/info')
+        self.pay(sub='sub_p', inv='in_p', meta={'addon': 'extra_pc'}, product='dcn_addon_pc')
+        self.assertEqual(a.api('plan/info')['addons'], [])  # less than a minute since the last check
+        stamp = a.dir / 'license_checked.txt'
+        os.utime(stamp, (time.time() - 61,) * 2)
+        self.assertEqual([x['id'] for x in a.api('plan/info')['addons']], ['extra_pc'])
+        self.assertEqual(a.api('plan/devices', action='list')['limit'], 5)  # Pro has 4
 
     def test_ultra_is_not_charged_for_the_included_booster(self):
         a = self.pc('A')

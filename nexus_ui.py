@@ -1829,12 +1829,26 @@ function renderModularAddons(){
   if(monthlySum>0) parts.push(fmtMoney(monthlySum,mkt)+'/mês');
   if(onceSum>0) parts.push(fmtMoney(onceSum,mkt)+' avulso');
   $('modTotalVal').textContent=parts.length?parts.join(' + '):(fmtMoney(0,mkt)+' / mês');
-  $('modSummaryTxt').textContent=picked.length?('Selecionados: '+picked.join(' · ')+' · Vigência sincronizada ao seu plano (consulte os Termos).'):'Selecione um ou mais complementos acima para simular o valor (*modo seguro · pro-rata em planos anuais).';
+  $('modSummaryTxt').textContent=picked.length?('Selecionados: '+picked.join(' · ')+' · Cada um é uma cobrança mensal própria. Cancelar o plano cancela todos.'):'Selecione um ou mais complementos acima para simular o valor (*modo seguro · pro-rata em planos anuais).';
 }
 if($('btnResetAddons')) $('btnResetAddons').addEventListener('click',()=>{
   Object.keys(modAddonState).forEach(k=>modAddonState[k]=0);
   renderModularAddons();
 });
+let addonWait=0;
+// Depois de mostrar os links, olha a cada minuto (por 30 min) se o pagamento chegou.
+async function waitAddons(links,note){
+  const mine=++addonWait, count=inf=>Object.fromEntries((inf.addons||[]).map(a=>a.id).map(id=>[id,(inf.addons||[]).filter(a=>a.id===id).reduce((n,a)=>n+a.qty,0)]));
+  let before; try{before=count(await api('plan/info'));}catch(_){return;}
+  for(let i=0;i<30;i++){
+    await new Promise(r=>setTimeout(r,61000));
+    if(mine!==addonWait) return;
+    try{
+      const now=count(await api('plan/info')), done=links.filter(l=>(now[l.id]||0)>(before[l.id]||0));
+      if(done.length){note.textContent='✓ Pagamento recebido. Liberado: '+done.map(l=>MOD_ADDONS_CATALOG.find(a=>a.id===l.id).name).join(' · ');return;}
+    }catch(_){}
+  }
+}
 if($('btnCheckoutAddons')) $('btnCheckoutAddons').addEventListener('click',()=>{
   const mkt=market||'BR';
   const picked=MOD_ADDONS_CATALOG.filter(a=>(modAddonState[a.id]||0)>0);
@@ -1850,6 +1864,7 @@ if($('btnCheckoutAddons')) $('btnCheckoutAddons').addEventListener('click',()=>{
       // Só o assento tem quantidade na página de pagamento; os outros são um pagamento por unidade.
       return [a,l.qty<2?' ':l.id==='extra_seat'?' (na página de pagamento, escolha a quantidade '+l.qty+') ':' (abra e pague '+l.qty+' vezes, uma por unidade) '];
     }));
+    waitAddons(r.links,note);
   }).catch(e=>{note.textContent=e.message;});
 });
 
@@ -3357,10 +3372,10 @@ def make_ui_server(
                 _lf = _ad / 'license.json'
                 if _lf.is_file():
                     try:
-                        _rec0 = json.loads(_lf.read_text(encoding='utf8'))
+                        _rec0 = json.loads(nexus_plan.read_file(_lf))
                         _b = (_rec0.get('license') or {})
                         refresh_if_due(_ad, wait=True)
-                        _b = (json.loads(_lf.read_text(encoding='utf8')).get('license') or {})
+                        _b = (json.loads(nexus_plan.read_file(_lf)).get('license') or {})
                         _st = nexus_plan.state(_ad)
                         _info.update({'authorized': nexus_plan.receipt_ok(_ad, str(_b.get('account_id'))), 'recurring': _st.get('recurring')})
                         _info.update({'has_license': True, 'edition': _b.get('edition'), 'expires_at': _b.get('expires_at'), 'market': _b.get('market'),
@@ -3644,7 +3659,7 @@ def make_ui_server(
                     _act = str(d.get('action'))
                     if _act not in ('list', 'revoke', 'authcode'):
                         raise ValueError('Pedido desconhecido')
-                    _s2, _j2 = nexus_plan.devices(json.loads(_lf2.read_text(encoding='utf8')), _act, revoke_id=str(d.get('revoke_id', '')))
+                    _s2, _j2 = nexus_plan.devices(json.loads(nexus_plan.read_file(_lf2)), _act, revoke_id=str(d.get('revoke_id', '')))
                     if _s2 != 200:
                         raise ValueError(_plan_error(_s2, _j2))
                     return self.emit(200, {**_j2, 'this_device': nexus_plan.device_hash()[:8]})
@@ -3652,7 +3667,7 @@ def make_ui_server(
                     lp = app_dir / 'license.json'
                     if not lp.is_file():
                         raise ValueError('Nenhuma licença ativada neste dispositivo.')
-                    _s3, _ = nexus_plan.devices(json.loads(lp.read_text(encoding='utf8')), 'revoke', revoke_id=nexus_plan.device_hash()[:8])
+                    _s3, _ = nexus_plan.devices(json.loads(nexus_plan.read_file(lp)), 'revoke', revoke_id=nexus_plan.device_hash()[:8])
                     nexus_plan.forget(app_dir)
                     return self.emit(200, {'ok': True, 'message': 'Licença removida deste dispositivo. Plano Free restaurado.' + ('' if _s3 in (200, 401, 403) else ' Sem internet agora: a vaga deste computador só será liberada quando o principal o revogar.')})
                 if p == prefix + 'api/plan/checkout-addons':
@@ -3663,7 +3678,7 @@ def make_ui_server(
                     if (app_dir / 'license.json').is_file():
                         if addons:
                             nexus_plan.subscription(app_dir, 'status')  # what is already paid, before selling more
-                        _lic = json.loads((app_dir / 'license.json').read_text(encoding='utf8')).get('license') or {}
+                        _lic = json.loads(nexus_plan.read_file(app_dir / 'license.json')).get('license') or {}
                     account = str(_lic.get('account_id') or '')
                     if '@' not in account:
                         raise ValueError('Primeiro contrate e ative um plano com cartão neste computador. O complemento é somado a ele.')
@@ -3682,7 +3697,7 @@ def make_ui_server(
                     if missing or not links:
                         raise ValueError('Este complemento ainda não está à venda na sua região. Nada foi cobrado.')
                     from urllib.parse import quote
-                    return self.emit(200, {'ok': True, 'account': account, 'links': [{'id': k, 'qty': addons[k], 'url': f'{u}?prefilled_email={quote(account)}'} for k, u in links.items()]})
+                    return self.emit(200, {'ok': True, 'account': account, 'links': [{'id': k, 'qty': addons[k], 'url': f'{u}?locked_prefilled_email={quote(account, safe="")}'} for k, u in links.items()]})
                 if p in (prefix + 'api/plan/cancel', prefix + 'api/plan/resume') and (app_dir / 'license.json').is_file():
                     _want = p.rsplit('/', 1)[1]
                     _addon = str(d.get('addon') or '')
@@ -3696,7 +3711,7 @@ def make_ui_server(
                             raise ValueError('Não foi possível confirmar com a empresa de pagamento. Veja abaixo se o complemento ainda renova e tente de novo em alguns minutos.')
                         _end = __import__('datetime').datetime.fromtimestamp(max(int(a.get('paid_until') or 0) for a in _mine)).strftime('%d/%m/%Y')
                         return self.emit(200, {'ok': True, 'message': f'Complemento cancelado e confirmado pela Stripe. Ele vale até {_end}, sem nova cobrança. O seu plano continua igual.' if _want == 'cancel' else 'O complemento voltou a renovar.'})
-                    _exp = int((json.loads((app_dir / 'license.json').read_text(encoding='utf8')).get('license') or {}).get('expires_at') or 0)
+                    _exp = int((json.loads(nexus_plan.read_file(app_dir / 'license.json')).get('license') or {}).get('expires_at') or 0)
                     _until = __import__('datetime').datetime.fromtimestamp(_exp).strftime('%d/%m/%Y')
                     if _cs == 404:
                         return self.emit(200, {'ok': True, 'cancel_at_period_end': False, 'expires_at': _exp, 'message': f'Este plano não tem cobrança automática: não há nada a cancelar. Ele vale até {_until} e depois volta ao Free.'})

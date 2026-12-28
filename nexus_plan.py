@@ -21,7 +21,9 @@ from nexus_license_ed import verify_ed25519_record
 PLAN_API = 'https://dcn-licencas.vercel.app/api/'
 REFRESH_SECONDS = 12 * 3600
 RETRY_SECONDS = 300
+LOOKING_SECONDS = 60  # the person is on My plan or has just paid
 _busy = threading.Lock()
+_writing = threading.Lock()
 
 
 @functools.lru_cache(maxsize=1)
@@ -61,9 +63,25 @@ def unpack(code: str) -> dict[str, Any]:
     return record
 
 
+def _patient(work: Any) -> Any:
+    """Windows refuses to open or replace a file for the instant another thread or process has it: try again for up to 2 s."""
+    end = time.monotonic() + 2
+    while True:
+        try:
+            return work()
+        except PermissionError:
+            if time.monotonic() > end:
+                raise
+            time.sleep(0.005)
+
+
+def read_file(path: Path) -> str:
+    return _patient(lambda: path.read_text(encoding='utf8'))
+
+
 def _read(path: Path) -> dict[str, Any]:
     try:
-        data = json.loads(path.read_text(encoding='utf8'))
+        data = json.loads(read_file(path))
         return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
         return {}
@@ -72,7 +90,8 @@ def _read(path: Path) -> dict[str, Any]:
 def _write(path: Path, data: dict[str, Any]) -> None:
     tmp = path.with_name(f'{path.name}.{os.getpid()}.{threading.get_ident()}.tmp')
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf8')
-    os.replace(tmp, path)
+    with _writing:
+        _patient(lambda: os.replace(tmp, path))
 
 
 def call(route: str, body: dict[str, Any], timeout: int = 15) -> tuple[int, dict[str, Any]]:
@@ -164,7 +183,7 @@ def refresh(app_dir: Path) -> str:
 
 
 def refresh_if_due(app_dir: Path, wait: bool = False) -> None:
-    """At most every 12 h; every 5 min while this PC has no valid receipt or the license is over."""
+    """At most every 12 h; every 5 min while this PC has no valid receipt or the license is over; every minute with wait (My plan open)."""
     record = _read(app_dir / 'license.json')
     if not record.get('signature_ed25519') or not isinstance(record.get('license'), dict):
         return
@@ -177,7 +196,7 @@ def refresh_if_due(app_dir: Path, wait: bool = False) -> None:
         age = time.time() - stamp.stat().st_mtime
     except OSError:
         age = REFRESH_SECONDS
-    if 0 <= age < (REFRESH_SECONDS if healthy else RETRY_SECONDS) or not _busy.acquire(blocking=False):
+    if 0 <= age < (LOOKING_SECONDS if wait else REFRESH_SECONDS if healthy else RETRY_SECONDS) or not _busy.acquire(blocking=False):
         return
 
     def work() -> None:

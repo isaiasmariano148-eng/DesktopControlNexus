@@ -1662,6 +1662,7 @@ def resolve_policy(
     now: int | None = None,
 ) -> PolicyContext:
     """Resolve either v1 Free access.json or v2 owner/commercial policy with rolling renewal."""
+    from nexus_plan import read_file
     ts = int(time.time() if now is None else now)
     p = no_links(policy_file)
     if not p.is_file() or p.stat().st_size > 32768:
@@ -1692,7 +1693,7 @@ def resolve_policy(
         extras: dict[str, Any] = {}
         if license_file and license_file.is_file() and license_file.stat().st_size < 16384:
             try:
-                _rec1 = json.loads(no_links(license_file).read_text(encoding='utf8'))
+                _rec1 = json.loads(read_file(no_links(license_file)))
                 if isinstance(_rec1, dict) and (_rec1.get('signature_ed25519') or license_secret):
                     lic = _server_license(license_file, _rec1, ts) if _rec1.get('signature_ed25519') else verify_commercial_license(_rec1, license_secret or '', now=ts)
                     edition = lic['edition']
@@ -1732,7 +1733,7 @@ def resolve_policy(
             downgraded_from = edition
             edition = 'local_free'
         else:
-            lic = verify_commercial_license(json.loads(no_links(license_file).read_text(encoding='utf8')), license_secret, now=ts)
+            lic = verify_commercial_license(json.loads(read_file(no_links(license_file))), license_secret, now=ts)
             edition = lic['edition']
             account_id = lic['account_id']
             downgraded_from = lic.get('downgraded_from')
