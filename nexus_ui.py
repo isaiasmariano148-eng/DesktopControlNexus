@@ -1860,7 +1860,7 @@ if($('btnCheckoutAddons')) $('btnCheckoutAddons').addEventListener('click',()=>{
   api('plan/checkout-addons',{addons:modAddonState}).then(r=>{
     const names=Object.fromEntries(MOD_ADDONS_CATALOG.map(a=>[a.id,a.name]));
     note.replaceChildren('Pague com o mesmo e-mail do plano ('+r.account+'). O app libera sozinho depois do pagamento. ',...r.links.flatMap(l=>{
-      const a=document.createElement('a');a.href=l.url;a.target='_blank';a.rel='noopener';a.textContent='Pagar '+names[l.id]+' →';
+      const a=document.createElement('a');a.href=l.url;a.target='_blank';a.rel='noopener';a.className='btn primary';a.style.cssText='text-decoration:none;display:inline-block;margin:4px 4px 4px 0';a.textContent='Pagar '+names[l.id]+' →';
       // Só o assento tem quantidade na página de pagamento; os outros são um pagamento por unidade.
       return [a,l.qty<2?' ':l.id==='extra_seat'?' (na página de pagamento, escolha a quantidade '+l.qty+') ':' (abra e pague '+l.qty+' vezes, uma por unidade) '];
     }));
@@ -2797,7 +2797,7 @@ $('btnProceedCheckout').addEventListener('click',async()=>{
       const ci=$('btnCopyIntlPay');
       if(ci) ci.addEventListener('click',()=>{ navigator.clipboard?.writeText(it.copy_payload); ci.textContent='Copied ✓'; });
     }else if(r.checkout_url){
-      $('chkResult').innerHTML='Checkout seguro pronto (Pedido #'+r.order_ref+'): <a href="'+r.checkout_url+'" target="_blank" rel="noopener">Abrir página de pagamento →</a><br>Use um e-mail seu, que você abre: ele identifica a sua licença. Depois de pagar, a própria página mostra o código para ativar o app.';
+      $('chkResult').innerHTML=(r.note?'<strong>'+r.note+'</strong><br>':'')+'Checkout seguro pronto (Pedido #'+r.order_ref+'): <div style="margin:8px 0"><a class="btn primary" style="text-decoration:none" href="'+r.checkout_url+'" target="_blank" rel="noopener">Abrir página de pagamento →</a></div>'+(r.note?'':'Use um e-mail seu, que você abre: ele identifica a sua licença. ')+'Depois de pagar, a própria página mostra o código para ativar o app.';
     }else{
       $('chkResult').textContent=r.message+' (Pedido #'+r.order_ref+').';
     }
@@ -2848,7 +2848,7 @@ $('btnActivateLicense')?.addEventListener('click',async()=>{
     au.value='';au.classList.add('hidden');
     const dt=new Date(r.expires_at*1000).toLocaleDateString('pt-BR');
     fb.className='note ok';
-    fb.textContent='✓ Licença ativada: plano '+String(r.edition||'').toUpperCase()+' válido até '+dt+' ('+r.count+' de '+r.limit+' computadores).'+(r.main?' Este é o computador principal.':'');
+    fb.textContent='✓ Licença ativada: plano '+String(r.edition||'').toUpperCase()+' válido até '+dt+' ('+r.count+' de '+r.limit+' computadores).'+(r.main?' Este é o computador principal.':'')+(r.note||'');
     $('licenseCodeInput').value='';
   }catch(e){
     fb.className='note err';
@@ -3649,9 +3649,15 @@ def make_ui_server(
                         return self.emit(200, {'ok': False, 'need_auth': True, 'message': f'Este plano já está ativo no computador "{_main}". Lá, abra Painel > Meu plano > Gerir plano > Autorizar outro computador e digite aqui o número de 6 dígitos. Ele muda a cada minuto e serve uma vez só.'})
                     if _st != 200 or not isinstance(_dj.get('receipt'), dict):
                         raise ValueError(_plan_error(_st, _dj))
+                    _before = nexus_plan._read(app_dir / 'license.json')
                     nexus_plan.save(app_dir, rec, _dj['receipt'])
                     (app_dir / 'license_checked.txt').unlink(missing_ok=True)
-                    return self.emit(200, {'ok': True, 'edition': lic['edition'], 'expires_at': lic['expires_at'], 'account_id': lic['account_id'], 'count': _dj.get('count'), 'limit': _dj.get('limit'), 'main': _dj.get('main') == nexus_plan.device_hash()[:8]})
+                    _old_ed = str((_before.get('license') or {}).get('edition') or '').upper()
+                    _note = {'stopped': f' O plano anterior ({_old_ed}) não renova mais. Em outro computador que usava o plano anterior, ative este mesmo código.',
+                             'waiting': f' Ainda não consegui parar a renovação do plano anterior ({_old_ed}); o app tenta de novo sozinho.',
+                             'other': f' Atenção: o plano anterior ({_old_ed}) é de outro e-mail ou não tem cobrança automática. Se ele ainda renova, ative o código dele e cancele em Gerir plano.',
+                             }.get(nexus_plan.stop_previous(app_dir, _before), '')
+                    return self.emit(200, {'ok': True, 'note': _note, 'edition': lic['edition'], 'expires_at': lic['expires_at'], 'account_id': lic['account_id'], 'count': _dj.get('count'), 'limit': _dj.get('limit'), 'main': _dj.get('main') == nexus_plan.device_hash()[:8]})
                 if p == prefix + 'api/plan/devices':
                     _lf2 = app_dir / 'license.json'
                     if not _lf2.is_file():
@@ -3701,6 +3707,7 @@ def make_ui_server(
                 if p in (prefix + 'api/plan/cancel', prefix + 'api/plan/resume') and (app_dir / 'license.json').is_file():
                     _want = p.rsplit('/', 1)[1]
                     _addon = str(d.get('addon') or '')
+                    nexus_plan.stop_previous(app_dir)  # a plan change still pending: finish it before touching the new plan
                     _cs, _cj = nexus_plan.subscription(app_dir, _want, _addon)
                     _extras = [a for a in _cj.get('addons') or [] if a.get('own')]
                     if _addon:
@@ -3991,6 +3998,26 @@ def make_ui_server(
                     pm = str(d.get('payment_method', 'pix')).strip().lower()
                     pdata = _load_pricing_data()
                     checkout_url = (pdata.get('checkout_urls') or {}).get(f'{ed}_{mkt}_{cyc}')
+                    note = ''
+                    import time as _t
+                    _cur = nexus_plan._read(app_dir / 'license.json')
+                    _curl = _cur.get('license') or {}
+                    if _cur.get('signature_ed25519') and int(_curl.get('expires_at') or 0) > _t.time():
+                        _ss, _sj = nexus_plan.subscription(app_dir, 'status')
+                        if _ss not in (200, 404):
+                            raise ValueError('Não consegui confirmar o seu plano atual agora. Tente de novo em alguns minutos. Nada foi cobrado.')
+                        if _ss == 200 and not _sj.get('cancel_at_period_end'):
+                            _until = _t.strftime('%d/%m/%Y', _t.localtime(int(_sj.get('paid_until') or 0)))
+                            _name = str(_curl.get('edition')).upper()
+                            if _curl.get('edition') == ed:
+                                raise ValueError(f'Você já tem o plano {_name}, que renova sozinho em {_until}. Nada foi cobrado.')
+                            if not (mkt == 'BR' and pm in ('card', 'stripe') and checkout_url):
+                                raise ValueError(f'O seu plano {_name} renova sozinho no cartão. Para trocar, escolha cartão, ou antes cancele a renovação em Meu plano. Nada foi cobrado.')
+                            note = (f'Você está trocando o plano {_name}, pago até {_until}. Ao ativar o código do plano novo, o antigo para de renovar. '
+                                    'O novo é cobrado inteiro hoje, e os dias que sobram do antigo não são devolvidos. Seus complementos continuam'
+                                    + {'ultra': ', menos o Booster, que o Ultra já inclui.', 'essential': ', menos o Booster, que o Essencial não aceita.'}.get(ed, '.'))
+                            from urllib.parse import quote
+                            checkout_url += '?locked_prefilled_email=' + quote(str(_curl.get('account_id')), safe='')
                     order_ref = f'NX-{ed[:3].upper()}-{secrets.token_hex(4).upper()}'
                     pix_charge = None
                     intl_charge = None
@@ -4029,7 +4056,7 @@ def make_ui_server(
                         msg = f'Pedido #{order_ref} pronto [{ed.upper()} · {mkt} · {cyc} · {pm.upper()}].'
                     else:
                         msg = f'Pedido #{order_ref} preparado [{ed.upper()} · {mkt} · {cyc} · {pm.upper()}].'
-                    return self.emit(200, {'ok': True, 'order_ref': order_ref, 'checkout_url': checkout_url, 'pix': pix_charge, 'intl': intl_charge, 'independent_checkout': True, 'message': msg})
+                    return self.emit(200, {'ok': True, 'order_ref': order_ref, 'checkout_url': checkout_url, 'note': note, 'pix': pix_charge, 'intl': intl_charge, 'independent_checkout': True, 'message': msg})
                 return self.emit(404, {'error': 'Not found'})
             except Exception as exc:
                 return self.emit(400, {'error': str(exc)})

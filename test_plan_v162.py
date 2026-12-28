@@ -228,6 +228,42 @@ class PlanTests(unittest.TestCase):
             self.assertIn('já tem este complemento', json.dumps(r, ensure_ascii=False))
             self.assertIn('links', a.api('plan/checkout-addons', addons={'extra_pc': 1}))
 
+    def test_changing_plans_never_charges_two(self):
+        a = self.pc('A')
+        a.api('plan/activate', code=self.pay())
+        self.pay(sub='sub_p', inv='in_p', meta={'addon': 'extra_pc'}, product='dcn_addon_pc')
+        with mock.patch.object(nexus_ui, '_geo_market_server', lambda: 'BR'):
+            buy = lambda ed, pm='card': a.api('plan/checkout', edition=ed, cycle='month', payment_method=pm)
+            self.assertIn('já tem o plano PRO', buy('pro')['error'])
+            self.assertIn('escolha cartão', buy('ultra', 'pix')['error'])
+            r = buy('ultra')
+            self.assertIn('o antigo para de renovar', r['note'])
+            self.assertTrue(r['checkout_url'].endswith('?locked_prefilled_email=ana%40exemplo.com'))
+            old = nexus_plan._read(a.dir / 'license.json')
+            http(self.base + '/teste/stripe?ok=0')
+            new = self.pay('ultra', sub='sub_2', inv='in_2')
+            r = a.api('plan/activate', code=new)
+            self.assertTrue(r['ok'] and 'tenta de novo sozinho' in r['note'], r)
+            http(self.base + '/teste/stripe?ok=1')
+            a.due()
+            a.api('plan/info')  # the pending stop is done here
+            self.assertFalse((a.dir / 'license_previous.json').exists())
+            st = nexus_plan.call('assinatura', {'license': nexus_plan.pack(old), 'action': 'status'})[1]
+            self.assertTrue(st['cancel_at_period_end'])
+            info = a.api('plan/info')
+            self.assertEqual((info['edition'], info['cancel_at_period_end'], [(x['id'], x['cancel_at_period_end']) for x in info['addons']]), ('ultra', False, [('extra_pc', False)]))
+            self.assertEqual(a.policy().edition, 'ultra')
+            a.api('plan/cancel')
+            self.assertEqual(buy('ultra').get('note'), '')  # canceled: free to buy again
+
+    def test_plan_of_another_account_is_not_stopped(self):
+        a = self.pc('A')
+        a.api('plan/activate', code=self.pay())
+        old = nexus_plan._read(a.dir / 'license.json')
+        r = a.api('plan/activate', code=self.pay('ultra', sub='sub_2', inv='in_2', mail='bia@exemplo.com'))
+        self.assertIn('outro e-mail', r['note'])
+        self.assertFalse(nexus_plan.call('assinatura', {'license': nexus_plan.pack(old), 'action': 'status'})[1]['cancel_at_period_end'])
+
     def test_license_file_read_and_written_at_the_same_time(self):
         f, bad = Path(self.tmp.name) / 'license.json', []
         nexus_plan._write(f, {'license': {'n': -1}})
