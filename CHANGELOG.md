@@ -2,6 +2,11 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.6.5] - 2026-12-27
+
+### Fixed
+- The error window "Unhandled exception in script ... [Errno 22] Invalid argument" no longer appears when Claude, Antigravity or another client closes the connection. The program now closes quietly.
+
 ## [1.6.4] - 2026-12-27
 
 ### Added
