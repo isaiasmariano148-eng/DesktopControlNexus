@@ -2,6 +2,13 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.6.5] - 2026-12-27
+
+### Fixed
+- A paid add-on is released about one minute after the payment while My plan is open. Before, the app could take up to 12 hours to look.
+- Reading and saving the license at the same instant no longer fails with "Access denied" on Windows.
+- The add-on payment page keeps the e-mail of the plan locked, so nobody pays with another e-mail and does not receive it.
+
 ## [1.6.4] - 2026-12-27
 
 ### Added
