@@ -20,6 +20,7 @@
   <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases"><img src="https://img.shields.io/github/downloads/isaiasmariano148-eng/DesktopControlNexus/total?style=for-the-badge&label=release%20downloads" alt="GitHub release downloads"></a>
   <img src="https://img.shields.io/badge/Tools-39_Native_Windows-059669?style=for-the-badge" alt="39 MCP Tools">
   <a href="https://glama.ai/mcp/servers/isaiasmariano148-eng/DesktopControlNexus"><img src="https://glama.ai/mcp/servers/isaiasmariano148-eng/DesktopControlNexus/badges/score.svg" alt="Glama MCP Score" height="28"></a>
+  <a href="https://www.tensorblock.co/mcp/servers/github-isaiasmariano148-eng-desktopcontrolnexus-2320318b"><img src="https://mcp-index.tensorblock.co/v1/servers/github-isaiasmariano148-eng-desktopcontrolnexus-2320318b/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
 </p>
 
 <p align="center">
