@@ -24,6 +24,12 @@ jobs:
         run: |
           curl -fsSL "$(jq -r '.packages[0].identifier' server.json)" -o release.mcpb
           echo "$(jq -r '.packages[0].fileSha256' server.json)  release.mcpb" | sha256sum -c -
+      - name: Check that npm and the release carry the same version
+        run: |
+          npm=$(jq -r '.packages[] | select(.registryType == "npm") | .version' server.json)
+          [ "$(jq -r .version package.json)" = "$npm" ]
+          [ "$(curl -fsSL https://registry.npmjs.org/desktop-control-nexus/latest | jq -r .version)" = "$npm" ]
+          jq -e --arg v "/v$npm/" '.packages[0].identifier | contains($v)' server.json
       - name: Publish, unless this version is already there
         run: |
           name=$(jq -r .name server.json); version=$(jq -r .version server.json)
