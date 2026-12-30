@@ -5,7 +5,7 @@
 <h1 align="center">Desktop Control Nexus — Privacy-First Windows MCP Server (39 Tools: Screen Reading, Remote Desktop &amp; Ultra-Fast Form-Fill Booster)</h1>
 
 <p align="center">
-  <strong>English</strong> | <a href="README.pt-BR.md">Português (BR)</a>
+  <strong>English</strong> | <a href="README.pt-BR.md">Português (BR)</a> | <a href="https://isaiasmariano148-eng.github.io/DesktopControlNexus/">Website</a> | <a href="https://isaiasmariano148-eng.github.io/DesktopControlNexus/guides/control-windows-pc-with-ai.html">Setup guide</a> | <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/discussions">Questions</a>
 </p>
 
 <p align="center">
@@ -17,6 +17,7 @@
   <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest"><img src="https://img.shields.io/badge/Download-Windows_.exe_%2F_.mcpb-0f766e?style=for-the-badge" alt="Download Windows"></a>
   <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.isaiasmariano148-eng/desktop-control-nexus"><img src="https://img.shields.io/badge/MCP_Registry-Official-111827?style=for-the-badge" alt="Official MCP Registry"></a>
   <a href="https://desktop-control-nexus-mcp.queziaanglo.workers.dev"><img src="https://img.shields.io/badge/Remote_MCP-HTTPS_%2B_OAuth_2.1-2563eb?style=for-the-badge" alt="Remote MCP Bridge"></a>
+  <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases"><img src="https://img.shields.io/github/downloads/isaiasmariano148-eng/DesktopControlNexus/total?style=for-the-badge&label=release%20downloads" alt="GitHub release downloads"></a>
   <img src="https://img.shields.io/badge/Tools-39_Native_Windows-059669?style=for-the-badge" alt="39 MCP Tools">
   <a href="https://glama.ai/mcp/servers/isaiasmariano148-eng/DesktopControlNexus"><img src="https://glama.ai/mcp/servers/isaiasmariano148-eng/DesktopControlNexus/badges/score.svg" alt="Glama MCP Score" height="28"></a>
 </p>
@@ -60,7 +61,7 @@ docker run -i --rm desktop-control-nexus
 npx -y desktop-control-nexus
 ```
 
-- **Windows Direct Installer (`.exe` / `.mcpb`, zero black console flashes):** [Download v1.5.8 (Latest)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
+- **Windows Direct Installer (`.exe` / `.mcpb`, zero black console flashes):** [Download the latest version](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
 - **Remote MCP Connector (HTTPS + OAuth 2.1 + PKCE for ChatGPT / Claude Connectors):** `https://desktop-control-nexus-mcp.queziaanglo.workers.dev/mcp`
 - **E2E Benchmark vs Desktop Commander MCP:** [Read full benchmark report](docs/BENCHMARK_VS_DESKTOP_COMMANDER_V141.md)
 
@@ -93,19 +94,18 @@ npx -y desktop-control-nexus
 
 ---
 
-## Desktop Control Nexus v1.5.8 vs. Desktop Commander MCP
+## What You Get
 
-| Capability | Desktop Control Nexus v1.5.8 | Desktop Commander MCP |
-|---|---|---|
-| **Total Native Tools** | **35 tools** (Files, PowerShell, GUI, Win32, `winget`) | ~18–22 tools (Files + Shell) |
-| **Native GUI Automation (Screen / Mouse / Keyboard / Win32)** | **Built-in** (`nexus_screen_capture`, `nexus_ui_turbo`, Win32 UIA) | Not built-in |
-| **Remote Desktop MCP (HTTPS + OAuth 2.1)** | **Built-in** (Cloudflare Workers OAuth 2.1 bridge) | Local stdio only |
-| **Windows UTF-8 PowerShell (Zero Black Console Flashes)** | **Native Win32 + `CREATE_NO_WINDOW`** | Node child_process |
-| **Surgical Edits with SHA-256 Conflict Guard** | **Mandatory SHA-256 verification** | Line/block replace |
-| **Telemetry & Privacy** | **Local privacy** (100% local loopback `127.0.0.1`) | Telemetry enabled by default |
-| **Verified Auto-Updates** | **Permanent 2-layer SHA-256 + `--self-check` + rollback** | Manual `npm` / installer |
-| **Global Education Program (BR / US / ES / FR)** | **Free Pro for univ. students/teachers · Free Prime for Federal Univs · 50% OFF public school teachers** | No education program |
-| **Pricing** | **Free forever** (15k ops/mo + 7d auto Pro 30k ops) · Pro from **$4.90/mo** | Pro $20/mo |
+| Capability | How it works |
+|---|---|
+| **39 tools** | Files, PowerShell, screen, mouse, keyboard, windows, clipboard and `winget` |
+| **Screen and GUI control** | Windows UI Automation, native screenshots, mouse and keyboard |
+| **Remote control between two PCs** | Direct encrypted connection opened with a single-use code. After the trial, only one side needs a paid plan |
+| **Remote MCP endpoint** | HTTPS with OAuth 2.1, for ChatGPT and Claude connectors |
+| **Safe edits** | Every edit checks the file's SHA-256 and stops if the file changed |
+| **Privacy** | File contents, screenshots, keystrokes and commands are not sent to us. An anonymous activation notice is sent at most every 12 hours and can be turned off. [Privacy policy](PRIVACY.md) |
+| **Updates** | Automatic, with SHA-256 verification, a self-check and rollback |
+| **Price** | Free plan with no end date (15,000 actions a month). Pro from $4.90 a month |
 
 ---
 
