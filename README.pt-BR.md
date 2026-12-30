@@ -7,6 +7,8 @@
 [![CodeQL SAST](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/codeql.yml/badge.svg)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/codeql.yml)
 [![ClusterFuzzLite Fuzzing](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/cflite_pr.yml/badge.svg)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/cflite_pr.yml)
 [![CI & SLSA Level 3](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/slsa-release-ci.yml/badge.svg)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/slsa-release-ci.yml)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-isaiasmariano148-eng-desktopcontrolnexus-2320318b/badge.svg)](https://www.tensorblock.co/mcp/servers/github-isaiasmariano148-eng-desktopcontrolnexus-2320318b)
+
 
 **Alternativa nativa para Windows ao Desktop Commander MCP e TeamViewer Web** — **39 ferramentas MCP** (Leitura de Tela, Controle Visual Ao Vivo no navegador, **Booster Ultrarrápido de Preenchimento de Formulários**, Clipboard Unicode, Mouse, Teclado, Janelas Win32, Telemetria de Sistema, Apps `winget`, Edição cirúrgica `SHA-256` e PowerShell UTF-8), **Remote Desktop MCP (HTTPS + OAuth 2.1)** e **privacidade local**.
 
