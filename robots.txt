@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://isaiasmariano148-eng.github.io/DesktopControlNexus/sitemap.xml
