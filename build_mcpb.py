@@ -75,7 +75,13 @@ server = {
             'identifier': url + '/releases/download/v' + version + '/' + asset.name,
             'fileSha256': sha,
             'transport': {'type': 'stdio'},
-        }
+        },
+        {
+            'registryType': 'npm',
+            'identifier': 'desktop-control-nexus',
+            'version': version,
+            'transport': {'type': 'stdio'},
+        },
     ],
 }
 (root / 'server.json').write_text(json.dumps(server, indent=2) + '\n', encoding='utf8')
