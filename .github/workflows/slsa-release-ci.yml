@@ -106,6 +106,33 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Desktop Control Nexus $TAG (SLSA Level 3 + Sigstore Signed)" --notes "Official automated build verified by Windows CI, CodeQL SAST, ClusterFuzzLite Fuzzing, Sigstore Cosign Keyless Signatures, and SLSA Level 3 Build Provenance."
           gh release upload "$TAG" dist/DesktopControlNexus.exe dist/DesktopControlNexus-win-x64.mcpb dist/DesktopControlNexus.exe.sigstore.json dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sigstore.json --clobber
 
+  publish-npm:
+    name: Publish the same version to npm (trusted publishing, no stored token)
+    needs: build-and-attest
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Publish, unless this version is already there
+        run: |
+          version=$(jq -r .version package.json)
+          [ "v$version" = "$GITHUB_REF_NAME" ]
+          if npm view "desktop-control-nexus@$version" version | grep -qx "$version"; then echo "$version already on npm"; exit 0; fi
+          npm publish --access public
+
   publish-container:
     name: Package & Publish Container Image (GHCR)
     needs: test-windows
