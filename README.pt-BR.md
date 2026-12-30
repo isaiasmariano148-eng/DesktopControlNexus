@@ -1,6 +1,6 @@
 # Desktop Control Nexus v1.6.7 (Português — BR)
 
-> [Read in English](README.md) · [AI Discovery Index (`llms.txt`)](llms.txt)
+> [Site em português](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/) · [Guia de instalação](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/guias/controlar-pc-com-ia.html) · [Tirar dúvidas](https://github.com/isaiasmariano148-eng/DesktopControlNexus/discussions) · [Read in English](README.md) · [`llms.txt`](llms.txt)
 
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/isaiasmariano148-eng/DesktopControlNexus/badge)](https://scorecard.dev/viewer/?uri=github.com/isaiasmariano148-eng/DesktopControlNexus)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17861/badge)](https://www.bestpractices.dev/projects/17861)
@@ -14,7 +14,7 @@
 ```bash
 npx -y desktop-control-nexus
 ```
-- **Instalador Windows Assinado com SLSA L3 + Cosign (`.exe`):** [Baixar v1.6.7 (Latest)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
+- **Instalador Windows Assinado com SLSA L3 + Cosign (`.exe`):** [Baixar a versão mais recente](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
 - **Glama MCP Store:** https://glama.ai/mcp/servers/isaiasmariano148-eng/DesktopControlNexus
 - **Conector Remoto HTTPS + OAuth 2.1:** `https://desktop-control-nexus-mcp.queziaanglo.workers.dev/mcp`
 
