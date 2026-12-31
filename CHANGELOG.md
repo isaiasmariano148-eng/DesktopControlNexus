@@ -2,6 +2,13 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.6.9] - 2026-12-31
+
+### Fixed
+- Every action is much faster on slow disks. Counting the monthly actions forced the disk to flush each time, which took 1 to 2 seconds per action on a hard disk; now it takes a few milliseconds and still counts exactly.
+- The panel in English no longer shows Portuguese text. Spanish, French, German and Chinese show English where a translation is missing.
+- The "Where you use it" card has its title back. In every language that title was on the class card, and the class mode button had disappeared.
+
 ## [1.6.8] - 2026-12-31
 
 ### Fixed

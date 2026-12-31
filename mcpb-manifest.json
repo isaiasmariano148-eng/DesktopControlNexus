@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "desktop-control-nexus",
   "display_name": "Desktop Control Nexus",
-  "version": "1.6.8",
+  "version": "1.6.9",
   "description": "Privacy-first Windows MCP with Desktop Commander parity, SHA-256 surgical edits, verified auto-updates, and Free/Pro/Business tiers.",
   "long_description": "Free local Windows control for AI assistants: files, search, documents, processes, screen reading and remote control between two PCs that the owner accepts. Data stays on your computer. Paid plans add more actions, computers and sessions.",
   "author": {

@@ -2,14 +2,22 @@
   <img src="docs/media/cover.png" width="760" alt="Desktop Control Nexus — Privacy-First Windows MCP Server">
 </p>
 
-<h1 align="center">Desktop Control Nexus — Privacy-First Windows MCP Server (39 Tools: Screen Reading, Remote Desktop &amp; Ultra-Fast Form-Fill Booster)</h1>
+<h1 align="center">Desktop Control Nexus: let your AI work on your Windows PC</h1>
 
 <p align="center">
   <strong>English</strong> | <a href="README.pt-BR.md">Português (BR)</a> | <a href="https://isaiasmariano148-eng.github.io/DesktopControlNexus/">Website</a> | <a href="https://isaiasmariano148-eng.github.io/DesktopControlNexus/guides/control-windows-pc-with-ai.html">Setup guide</a> | <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/discussions">Questions</a>
 </p>
 
 <p align="center">
-  Native Windows <strong>Desktop Commander &amp; TeamViewer Web alternative</strong> · <strong>v1.6.8</strong> · <strong>39 MCP Tools</strong> (Screen Reading, Live Remote Viewer, <strong>Ultra-Fast Semantic Form-Fill Booster</strong>, Clipboard, Mouse/Keyboard, Win32 UIA, <code>winget</code> Apps, SHA-256 File Edits &amp; UTF-8 PowerShell) · <strong>Remote Desktop MCP (HTTPS + OAuth 2.1)</strong> · <strong>Local privacy</strong> · Works with <strong>Claude Desktop, ChatGPT, VS Code, Cursor, Windsurf, Antigravity &amp; Codex</strong> · AI Discovery Index: <a href="llms.txt"><code>llms.txt</code></a>
+  A Windows MCP server and desktop app. It connects Claude, ChatGPT, Cursor, VS Code, Windsurf, Codex and Antigravity to your files, PowerShell, screen, mouse and keyboard, inside the folders you allow. It also gives you remote desktop between two Windows PCs.
+</p>
+
+<p align="center">
+  <a href="https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest/download/DesktopControlNexus.exe"><strong>Download for Windows</strong></a> · or run <code>npx -y desktop-control-nexus</code> · Free plan with no end date
+</p>
+
+<p align="center">
+  <a href="https://isaiasmariano148-eng.github.io/DesktopControlNexus/#demo"><img src="docs/media/demo.gif" width="760" alt="Demo: an AI assistant searches invoices on a Windows PC through Desktop Control Nexus"></a>
 </p>
 
 <p align="center">
@@ -32,30 +40,7 @@
 
 ---
 
-## MCP Server Source Implementation (Included in This Repository)
-
-This repository contains the complete **Model Context Protocol (MCP) stdio server implementation** in Python (zero external build step required to inspect or run from source):
-
-- **Core MCP JSON-RPC 2.0 Server & 39 Tool Handlers:** [`nexus_remote_core.py`](nexus_remote_core.py) (`--mcp` stdio entrypoint)
-- **Guided Remote Form-Fill Booster (Playwright DOM + Human CAPTCHA/Checkout Gates):** [`nexus_form_booster.py`](nexus_form_booster.py)
-- **Entitlements & Policy Guard:** [`nexus_entitlement.py`](nexus_entitlement.py) · [`nexus_session_guard.py`](nexus_session_guard.py)
-- **Local Control Panel UI & Auto-Updater:** [`nexus_ui.py`](nexus_ui.py) · [`nexus_updater.py`](nexus_updater.py)
-- **Containerized Inspection / Glama Verification:** [`Dockerfile`](Dockerfile) · [`server.json`](server.json)
-
-### Run Directly From Source (Python 3.11+ or Docker)
-
-```bash
-python nexus_remote_core.py --mcp
-```
-
-```bash
-docker build -t desktop-control-nexus .
-docker run -i --rm desktop-control-nexus
-```
-
----
-
-## Instant Setup (1 Line — Any MCP AI Client)
+## Setup
 
 ```bash
 npx -y desktop-control-nexus
@@ -123,6 +108,29 @@ npx -y desktop-control-nexus
 ### Paid Add-On: ⚡ Remote Form-Fill &amp; Registration Booster (`nexus_form_booster`)
 - **What it does:** Reads all form inputs/labels/selects semantically (DOM + Windows UIA) in a single pass and fills multi-field forms (Google Play Console, SaaS onboarding, corporate registrations) instantaneously without slow pixel-by-pixel waiting, redacting passwords/IDs (`[REDACTED]`) and handing off to the human on CAPTCHA or checkout confirmation.
 - **How to try &amp; unlock:** Included **free for 7 days** during the initial trial on every account so you can experience it firsthand. After the 7-day trial, available as a co-terminous add-on (**+$2.90/mo** · **+R$ 9,90/mês** · **+€2.70/mo**, 0% discount) exclusively on **Pro, Ultra, Business Prime/Platinum/Black, and Education** plans.
+
+---
+
+## MCP Server Source Implementation (Included in This Repository)
+
+This repository contains the complete **Model Context Protocol (MCP) stdio server implementation** in Python (zero external build step required to inspect or run from source):
+
+- **Core MCP JSON-RPC 2.0 Server & 39 Tool Handlers:** [`nexus_remote_core.py`](nexus_remote_core.py) (`--mcp` stdio entrypoint)
+- **Guided Remote Form-Fill Booster (Playwright DOM + Human CAPTCHA/Checkout Gates):** [`nexus_form_booster.py`](nexus_form_booster.py)
+- **Entitlements & Policy Guard:** [`nexus_entitlement.py`](nexus_entitlement.py) · [`nexus_session_guard.py`](nexus_session_guard.py)
+- **Local Control Panel UI & Auto-Updater:** [`nexus_ui.py`](nexus_ui.py) · [`nexus_updater.py`](nexus_updater.py)
+- **Containerized Inspection / Glama Verification:** [`Dockerfile`](Dockerfile) · [`server.json`](server.json)
+
+### Run Directly From Source (Python 3.11+ or Docker)
+
+```bash
+python nexus_remote_core.py --mcp
+```
+
+```bash
+docker build -t desktop-control-nexus .
+docker run -i --rm desktop-control-nexus
+```
 
 ---
 

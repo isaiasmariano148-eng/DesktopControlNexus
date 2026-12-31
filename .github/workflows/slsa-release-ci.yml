@@ -33,7 +33,7 @@ jobs:
           NEXUS_DISABLE_ACTIVATION_PING: '1'
           TEMP: ${{ github.workspace }}\.ci_tmp
           TMP: ${{ github.workspace }}\.ci_tmp
-        run: mkdir .ci_tmp 2>nul & python -m unittest test_session_guard_and_apps_v141.py test_v154_redesign.py test_oauth_and_device_mesh_v154.py test_license_sync_v155.py test_classroom_mode_and_antivpn_v1510.py test_form_booster_v156.py test_remote_session_v160.py test_stdio_closed_pipe.py test_walk_budget.py -v
+        run: mkdir .ci_tmp 2>nul & python -m unittest test_session_guard_and_apps_v141.py test_v154_redesign.py test_oauth_and_device_mesh_v154.py test_license_sync_v155.py test_classroom_mode_and_antivpn_v1510.py test_form_booster_v156.py test_remote_session_v160.py test_stdio_closed_pipe.py test_walk_budget.py test_quota_speed.py test_panel_english.py -v
 
   build-and-attest:
     name: Build, Package Release & SLSA Level 3 Provenance
@@ -60,7 +60,7 @@ jobs:
 
       - name: Build DesktopControlNexus.exe
         shell: cmd
-        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name DesktopControlNexus --icon nexus.ico --add-data "pricing.json;." --add-data "llms.txt;." --add-data "nexus.png;." --add-data "nexus.ico;." --add-data "LICENSE;." --add-data "PRIVACY.md;." --add-data "TERMS.md;." --hidden-import nexus_gui_control --hidden-import nexus_form_booster --hidden-import nexus_session_guard --hidden-import nexus_oauth --hidden-import nexus_device_mesh --hidden-import nexus_remote_session --hidden-import nexus_remote_ui --hidden-import nexus_remote_report --hidden-import segno desktop_control.py
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name DesktopControlNexus --icon nexus.ico --add-data "pricing.json;." --add-data "llms.txt;." --add-data "nexus.png;." --add-data "nexus.ico;." --add-data "LICENSE;." --add-data "PRIVACY.md;." --add-data "TERMS.md;." --hidden-import nexus_gui_control --hidden-import nexus_form_booster --hidden-import nexus_session_guard --hidden-import nexus_oauth --hidden-import nexus_device_mesh --hidden-import nexus_remote_session --hidden-import nexus_remote_ui --hidden-import nexus_ui_en --hidden-import nexus_remote_report --hidden-import segno desktop_control.py
 
       - name: Self-check built binary & generate SHA256SUMS.txt
         shell: cmd
@@ -76,6 +76,12 @@ jobs:
           subject-path: |
             dist/DesktopControlNexus.exe
             dist/DesktopControlNexus-win-x64.mcpb
+
+      - name: Save the provenance next to the release files
+        shell: bash
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: cp "$BUNDLE" dist/DesktopControlNexus.intoto.jsonl
 
       - name: Install Sigstore Cosign (Keyless Signing)
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -96,6 +102,7 @@ jobs:
             dist/DesktopControlNexus.exe.sigstore.json
             dist/SHA256SUMS.txt
             dist/SHA256SUMS.txt.sigstore.json
+            dist/DesktopControlNexus.intoto.jsonl
 
       - name: Publish GitHub Release with SLSA Provenance, Cosign Signatures & Checksums
         env:
@@ -104,7 +111,7 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Desktop Control Nexus $TAG (SLSA Level 3 + Sigstore Signed)" --notes "Official automated build verified by Windows CI, CodeQL SAST, ClusterFuzzLite Fuzzing, Sigstore Cosign Keyless Signatures, and SLSA Level 3 Build Provenance."
-          gh release upload "$TAG" dist/DesktopControlNexus.exe dist/DesktopControlNexus-win-x64.mcpb dist/DesktopControlNexus.exe.sigstore.json dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sigstore.json --clobber
+          gh release upload "$TAG" dist/DesktopControlNexus.exe dist/DesktopControlNexus-win-x64.mcpb dist/DesktopControlNexus.exe.sigstore.json dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sigstore.json dist/DesktopControlNexus.intoto.jsonl --clobber
 
   publish-npm:
     name: Publish the same version to npm (trusted publishing, no stored token)

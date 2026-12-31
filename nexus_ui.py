@@ -2229,6 +2229,42 @@ const I18N_EXTRA={
   de:{loc:'de-DE',now:'jetzt',autoOn:'Aktiv (Auto)',autoOff:'Aktiv (Auto)',updated:'Aktualisiert',checked:'Geprüft',updatedToday:'Letztes Update',lastUpdate:'Letztes Update',installNow:'Update jetzt installieren',authorized:'Autorisiert',noFolder:'Noch kein Ordner autorisiert.',localConn:'Lokaler MCP-Konnektor',unlimited:'Unbegrenzt',sessionCalls:'Sitzungsaufrufe',chooseFolder:'Arbeitsbereich autorisieren',revoke:'Zugriff widerrufen',checkNow:'Jetzt prüfen',helpH3:'Hilfecenter — Desktop Control Nexus',plansH3:'Tarife — Faire Preise',eduH3:'Nexus Education (Universitäten & Dozenten)',donH3:'♥ Desktop Control Nexus unterstützen',supH3:'Fehler oder Vorschlag melden',updH3:'Updates, Verknüpfungen & Wiederherstellung',fbH3:'App bewerten & Feedback',payBtn:'Zur Kasse →',hppPill:'⚡ STARTANGEBOT · 7 TAGE PRO AUTOMATISCH BEI ANMELDUNG',hppHeadline:'Stärken Sie Ihre KI mit <strong>ESSENTIAL</strong>, <strong>PRO</strong>, <strong>ULTRA</strong> oder <strong>BUSINESS</strong>',hppSub:'35 native Tools, UI Booster Turbo Mode + <strong>sichere Auto-Updates</strong>.',hppCta:'👑 Tarife ansehen →'},
   zh:{loc:'zh-CN',now:'刚刚',autoOn:'已启用（自动）',autoOff:'已启用（自动）',updated:'已更新',checked:'已检查',updatedToday:'上次更新',lastUpdate:'上次更新',installNow:'立即安装更新',authorized:'已授权',noFolder:'尚未授权文件夹。',localConn:'本地 MCP 连接器',unlimited:'无限制',sessionCalls:'本次会话调用',chooseFolder:'授权工作目录',revoke:'撤销权限',checkNow:'立即检查',helpH3:'帮助中心 — Desktop Control Nexus',plansH3:'方案与公平定价',eduH3:'Nexus 教育计划（高校与教师）',donH3:'♥ 支持 Desktop Control Nexus',supH3:'反馈问题或建议',updH3:'更新、快捷方式与恢复',fbH3:'评价应用与反馈',payBtn:'前往支付 →',hppPill:'⚡ 首发优惠 · 注册即自动享 7 天 Pro（30,000 次操作）',hppHeadline:'用 <strong>ESSENTIAL</strong>、<strong>PRO</strong>、<strong>ULTRA</strong> 或 <strong>BUSINESS</strong> 全面加速 Windows AI',hppSub:'39 个原生工具、UI Booster 极速模式 + <strong>安全自动更新</strong>。',hppCta:'👑 查看方案 →'}
 };
+const TXT_EN=__TXT_EN__;
+const TXT_EN_RX=[
+  [/Desenvolvido por/g,'Developed by'],[/Interface 100% local/g,'100% local interface'],[/Privacidade local/g,'Local privacy'],
+  [/^(\S+) usadas de (\S+) ações · (\S+) restantes$/,'$1 of $2 actions used · $3 left'],[/^Plano ativo:/,'Active plan:'],[/\/ ?mês\)?$/,m=>m.replace('mês','month')]
+];
+const TR_OLD=new WeakMap();  // node -> {pt, en}, so going back to Portuguese restores the original text
+function trText(s){
+  const k=s.replace(/\s+/g,' ').trim(); if(!k) return s;
+  let v=Object.prototype.hasOwnProperty.call(TXT_EN,k)?TXT_EN[k]:k;
+  if(v===k) TXT_EN_RX.forEach(([a,b])=>{v=v.replace(a,b)});
+  return v===k?s:s.match(/^\s*/)[0]+v+s.match(/\s*$/)[0];
+}
+function trNode(n){
+  const p=n.parentElement; if(!p||p.closest('script,style,#langSel,[data-raw]')) return;
+  const o=TR_OLD.get(n), cur=n.nodeValue;
+  if(currentLang==='pt'){ if(o&&cur===o.en) n.nodeValue=o.pt; TR_OLD.delete(n); return; }
+  if(o&&cur===o.en) return;
+  const v=trText(cur); if(v!==cur){ TR_OLD.set(n,{pt:cur,en:v}); n.nodeValue=v; }
+}
+function trAttrs(e){
+  ['placeholder','title','aria-label'].forEach(k=>{
+    const cur=e.getAttribute(k); if(!cur) return; const d='trPt'+k.replace('-','');
+    if(currentLang==='pt'){ if(e.dataset[d]&&cur===trText(e.dataset[d])) e.setAttribute(k,e.dataset[d]); delete e.dataset[d]; return; }
+    const v=trText(cur); if(v!==cur){ e.dataset[d]=cur; e.setAttribute(k,v); }
+  });
+}
+function trPanel(root){
+  root=root||document.body;
+  if(root.nodeType===3){ trNode(root); return; }
+  if(root.nodeType!==1) return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), l=[]; while(w.nextNode()) l.push(w.currentNode); l.forEach(trNode);
+  if(root.matches('[placeholder],[title],[aria-label]')) trAttrs(root);
+  root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(trAttrs);
+}
+new MutationObserver(ms=>{ if(currentLang==='pt') return; ms.forEach(m=>{ if(m.type==='characterData') trNode(m.target); else m.addedNodes.forEach(trPanel); }); })
+  .observe(document.body,{subtree:true,childList:true,characterData:true});
 function applyLang(code){
   currentLang=I18N[code]?code:'pt';
   const t=I18N[currentLang]||I18N.pt;
@@ -2291,8 +2327,10 @@ function applyLang(code){
   document.querySelectorAll('[data-set-layout]').forEach(b=>{ if(t.layouts[b.dataset.setLayout]) b.textContent=t.layouts[b.dataset.setLayout]; });
   if($('dayNightBtn')) $('dayNightBtn').textContent=t.dayNight;
   const ul=document.querySelector('#view-settings [data-jump="updates"]'); if(ul) ul.textContent=t.updLink;
-  document.querySelectorAll('#view-overview .card h3').forEach((ch,i)=>{ if(t.ovH3[i]) ch.textContent=t.ovH3[i]; });
+  // The class and remote-control cards have no title here: matching by position used to swap the titles and erase the class button.
+  Array.from(document.querySelectorAll('#view-overview .card h3')).filter(ch=>!ch.closest('#studentClassroomModeCard')).forEach((ch,i)=>{ if(t.ovH3[i]) ch.textContent=t.ovH3[i]; });
   try{localStorage.setItem('dcn_lang',currentLang);}catch{}
+  trPanel();
   try{RS.label();}catch{}
   if(currentState) refresh();
 }
@@ -3179,6 +3217,7 @@ import nexus_plan
 from nexus_plan import refresh_if_due
 from nexus_remote_session import RemoteSessionManager, meeting_call
 from nexus_remote_ui import REMOTE_HTML, REMOTE_JS, REMOTE_OVERLAYS
+from nexus_ui_en import TXT_EN
 
 FIXED_UI_PORT = 47820
 
@@ -3265,6 +3304,7 @@ def make_ui_server(
         .replace('__REMOTE_HTML__', REMOTE_HTML)
         .replace('__REMOTE_OVERLAYS__', REMOTE_OVERLAYS)
         .replace('__REMOTE_JS__', REMOTE_JS)
+        .replace('__TXT_EN__', json.dumps(TXT_EN, ensure_ascii=False).replace('</', '<\\/'))
         .replace('__TOKEN__', token)
         .replace('__NONCE__', nonce)
         .replace('__VERSION__', VERSION)
