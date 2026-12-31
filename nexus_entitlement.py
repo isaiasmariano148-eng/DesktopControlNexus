@@ -456,6 +456,11 @@ class QuotaStore:
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path), timeout=10, isolation_level=None)
         conn.execute('PRAGMA busy_timeout=10000')
+        # Every tool call counts one operation. Forcing the disk to flush each time took 1 to 2 s on slow disks.
+        # WAL with NORMAL stays consistent after a crash; a power cut can only lose the last few counts.
+        conn.execute('PRAGMA synchronous=NORMAL')
+        if hasattr(conn, 'setconfig'):  # Python 3.12+: do not flush the log into the database on every close
+            conn.setconfig(sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, True)
         return conn
 
     def consume(self, account: str, limit: int | None, units: int = 1, now: int | None = None) -> dict[str, Any]:

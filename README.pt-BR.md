@@ -1,22 +1,26 @@
-# Desktop Control Nexus v1.6.7 (Português — BR)
+# Desktop Control Nexus v1.6.8: deixe sua IA trabalhar no seu PC com Windows
 
-> [Site em português](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/) · [Guia de instalação](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/guias/controlar-pc-com-ia.html) · [Tirar dúvidas](https://github.com/isaiasmariano148-eng/DesktopControlNexus/discussions) · [Read in English](README.md) · [`llms.txt`](llms.txt)
+> [Site em português](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/) · [Guia de instalação](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/guias/controlar-pc-com-ia.html) · [Tirar dúvidas](https://github.com/isaiasmariano148-eng/DesktopControlNexus/discussions) · [Read in English](README.md)
+
+Programa para Windows e servidor MCP. Liga o Claude, ChatGPT, Cursor, VS Code, Windsurf, Codex e Antigravity aos seus arquivos, PowerShell, tela, mouse e teclado, dentro das pastas que você autorizar. Também dá acesso remoto entre dois PCs com Windows.
+
+**[Baixar para Windows](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest/download/DesktopControlNexus.exe)** · Plano grátis sem prazo
+
+[![Demonstração: uma IA procura notas em aberto em um PC com Windows](docs/media/demo-1.6.8.gif)](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/#demo)
+
+Quem usa Node.js também pode instalar com um comando:
+
+```bash
+npx -y desktop-control-nexus
+```
+
+O Windows pode mostrar um aviso na primeira vez, porque o programa ainda não tem certificado comercial de assinatura. Cada versão traz o código SHA-256, a prova de origem SLSA e a assinatura Sigstore para você conferir.
 
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/isaiasmariano148-eng/DesktopControlNexus/badge)](https://scorecard.dev/viewer/?uri=github.com/isaiasmariano148-eng/DesktopControlNexus)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17861/badge)](https://www.bestpractices.dev/projects/17861)
 [![CodeQL SAST](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/codeql.yml/badge.svg)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/codeql.yml)
 [![ClusterFuzzLite Fuzzing](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/cflite_pr.yml/badge.svg)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/cflite_pr.yml)
 [![CI & SLSA Level 3](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/slsa-release-ci.yml/badge.svg)](https://github.com/isaiasmariano148-eng/DesktopControlNexus/actions/workflows/slsa-release-ci.yml)
-
-**Alternativa nativa para Windows ao Desktop Commander MCP e TeamViewer Web** — **39 ferramentas MCP** (Leitura de Tela, Controle Visual Ao Vivo no navegador, **Booster Ultrarrápido de Preenchimento de Formulários**, Clipboard Unicode, Mouse, Teclado, Janelas Win32, Telemetria de Sistema, Apps `winget`, Edição cirúrgica `SHA-256` e PowerShell UTF-8), **Remote Desktop MCP (HTTPS + OAuth 2.1)** e **privacidade local**.
-
-## Instalação Instantânea (1 linha · Zero bloqueio SmartScreen)
-```bash
-npx -y desktop-control-nexus
-```
-- **Instalador Windows Assinado com SLSA L3 + Cosign (`.exe`):** [Baixar a versão mais recente](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest)
-- **Glama MCP Store:** https://glama.ai/mcp/servers/isaiasmariano148-eng/DesktopControlNexus
-- **Conector Remoto HTTPS + OAuth 2.1:** `https://desktop-control-nexus-mcp.queziaanglo.workers.dev/mcp`
 
 ## Funcionalidades Separadas por Plano + Booster
 - **Free Permanente (`R$ 0`):** 15.000 ações/mês (**17 ferramentas Free** incluindo telemetria em tempo real) + **7 dias grátis automáticos do Pro (30.000 ações + todas as 39 ferramentas + Booster de Preenchimento Ultrarrápido `nexus_form_booster`)** para testar sem cartão.
