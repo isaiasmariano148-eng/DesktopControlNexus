@@ -14,4 +14,5 @@ if(document.getElementById('n-inst')){
 }
 const visto=sessionStorage.getItem('v'),teste=/[?&]teste/.test(location.search)||navigator.webdriver;
 j('https://abacus.jasoncameron.dev/'+(visto||teste?'get':'hit')+'/dcn-nexus-site/visits').then(d=>{if(!teste)sessionStorage.setItem('v',1);p('n-vis',d.value)}).catch(()=>{});
+if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))document.querySelectorAll('.ph').forEach(e=>{e.hidden=false;e.querySelector('button').onclick=()=>navigator.share?navigator.share({title:document.title,url:location.href}).catch(()=>{}):navigator.clipboard.writeText(location.href)});
 document.querySelectorAll('.cmd button').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>{const t=b.textContent;b.textContent=b.dataset.ok;setTimeout(()=>b.textContent=t,1600)}));
