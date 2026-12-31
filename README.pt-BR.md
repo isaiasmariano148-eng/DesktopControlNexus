@@ -1,4 +1,4 @@
-# Desktop Control Nexus v1.6.7 (Português — BR)
+# Desktop Control Nexus v1.6.8 (Português — BR)
 
 > [Site em português](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/) · [Guia de instalação](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/guias/controlar-pc-com-ia.html) · [Tirar dúvidas](https://github.com/isaiasmariano148-eng/DesktopControlNexus/discussions) · [Read in English](README.md) · [`llms.txt`](llms.txt)
 

@@ -2,6 +2,11 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.6.8] - 2026-12-31
+
+### Fixed
+- Listing or searching a very large folder no longer blocks the other tools for more than 25 seconds. It stops after about 8 seconds, returns what it found and says that the result is partial.
+
 ## [1.6.7] - 2026-12-28
 
 ### Fixed

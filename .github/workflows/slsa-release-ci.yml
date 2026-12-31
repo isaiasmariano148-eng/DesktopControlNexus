@@ -33,7 +33,7 @@ jobs:
           NEXUS_DISABLE_ACTIVATION_PING: '1'
           TEMP: ${{ github.workspace }}\.ci_tmp
           TMP: ${{ github.workspace }}\.ci_tmp
-        run: mkdir .ci_tmp 2>nul & python -m unittest test_session_guard_and_apps_v141.py test_v154_redesign.py test_oauth_and_device_mesh_v154.py test_license_sync_v155.py test_classroom_mode_and_antivpn_v1510.py test_form_booster_v156.py test_remote_session_v160.py test_stdio_closed_pipe.py -v
+        run: mkdir .ci_tmp 2>nul & python -m unittest test_session_guard_and_apps_v141.py test_v154_redesign.py test_oauth_and_device_mesh_v154.py test_license_sync_v155.py test_classroom_mode_and_antivpn_v1510.py test_form_booster_v156.py test_remote_session_v160.py test_stdio_closed_pipe.py test_walk_budget.py -v
 
   build-and-attest:
     name: Build, Package Release & SLSA Level 3 Provenance
