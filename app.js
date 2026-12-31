@@ -10,7 +10,7 @@ async function gh(){const k='dcn-rel',c=JSON.parse(localStorage.getItem(k)||'nul
 if(document.getElementById('n-inst')){
  gh().then(n=>p('n-inst',n)).catch(()=>{});
  j('https://desktop-control-nexus-telemetry.nexus-befree.workers.dev/api/telemetry/summary').then(d=>p('n-ativ',d.total_active)).catch(()=>{});
- j('https://api.npmjs.org/downloads/point/last-week/desktop-control-nexus').then(d=>p('n-npm',d.downloads)).catch(()=>{});
+ j('https://api.npmjs.org/downloads/range/2026-08-01:'+new Date().toISOString().slice(0,10)+'/desktop-control-nexus').then(d=>p('n-npm',d.downloads.reduce((a,x)=>a+x.downloads,0))).catch(()=>{});
 }
 const visto=sessionStorage.getItem('v'),teste=/[?&]teste/.test(location.search)||navigator.webdriver;
 j('https://abacus.jasoncameron.dev/'+(visto||teste?'get':'hit')+'/dcn-nexus-site/visits').then(d=>{if(!teste)sessionStorage.setItem('v',1);p('n-vis',d.value)}).catch(()=>{});
