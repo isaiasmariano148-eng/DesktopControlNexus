@@ -1,4 +1,4 @@
-# Desktop Control Nexus v1.6.8: deixe sua IA trabalhar no seu PC com Windows
+# Desktop Control Nexus v1.6.9: deixe sua IA trabalhar no seu PC com Windows
 
 > [Site em português](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/) · [Guia de instalação](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/guias/controlar-pc-com-ia.html) · [Tirar dúvidas](https://github.com/isaiasmariano148-eng/DesktopControlNexus/discussions) · [Read in English](README.md)
 
@@ -6,7 +6,7 @@ Programa para Windows e servidor MCP. Liga o Claude, ChatGPT, Cursor, VS Code, W
 
 **[Baixar para Windows](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest/download/DesktopControlNexus.exe)** · Plano grátis sem prazo
 
-[![Demonstração: uma IA procura notas em aberto em um PC com Windows](docs/media/demo-1.6.8.gif)](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/#demo)
+[![Demonstração: uma IA procura notas em aberto em um PC com Windows](docs/media/demo.gif)](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/#demo)
 
 Quem usa Node.js também pode instalar com um comando:
 

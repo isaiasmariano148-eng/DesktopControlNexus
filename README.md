@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://isaiasmariano148-eng.github.io/DesktopControlNexus/#demo"><img src="docs/media/demo-1.6.8.gif" width="760" alt="Demo: an AI assistant searches invoices on a Windows PC through Desktop Control Nexus"></a>
+  <a href="https://isaiasmariano148-eng.github.io/DesktopControlNexus/#demo"><img src="docs/media/demo.gif" width="760" alt="Demo: an AI assistant searches invoices on a Windows PC through Desktop Control Nexus"></a>
 </p>
 
 <p align="center">

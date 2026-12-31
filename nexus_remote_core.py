@@ -73,7 +73,7 @@ from nexus_gui_control import (
 from nexus_form_booster import FORM_TEMPLATES, build_playwright_dom_filler, detect_page_human_gates, run_form_booster_session
 from nexus_updater import AutoUpdater
 
-VERSION = '1.6.8'
+VERSION = '1.6.9'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
@@ -84,6 +84,8 @@ TEXT_EXTENSIONS = frozenset((
     '.dart', '.lua', '.r', '.log', '.gitignore', '.gitattributes', '.editorconfig', '.spec',
 ))
 
+# Listing and name search stop here and report truncated, so a huge folder or a slow disk never blocks other tools.
+WALK_BUDGET_SECONDS = 8.0
 SKIP_DIRS = frozenset((
     '.git', 'node_modules', '__pycache__', '.venv', 'venv', '.buildvenv',
     '.mypy_cache', '.pytest_cache', '.ruff_cache', 'dist', 'build', '.nexus_trash',
@@ -806,14 +808,18 @@ class NexusRemoteCore:
         max_scan = 6000
         truncated_scan = False
         stack: list[tuple[Path, int]] = [(target, 0)]
+        deadline = time.monotonic() + WALK_BUDGET_SECONDS
 
         while stack and scanned < max_scan:
+            if time.monotonic() >= deadline:
+                truncated_scan = True
+                break
             current, d = stack.pop()
             try:
                 with os.scandir(current) as it:
                     for item in it:
                         scanned += 1
-                        if scanned > max_scan:
+                        if scanned > max_scan or time.monotonic() >= deadline:
                             truncated_scan = True
                             break
                         if not safe_segment(item.name, allow_dot_dirs=ctx.is_owner):
@@ -1015,8 +1021,12 @@ class NexusRemoteCore:
         truncated = False
         q_low = query.casefold()
         base_depth = len(base.parts)
+        deadline = time.monotonic() + WALK_BUDGET_SECONDS
 
         for folder, dirs, files in os.walk(base, followlinks=False):
+            if time.monotonic() >= deadline:
+                truncated = True
+                break
             cur = Path(folder)
             cur_depth = len(cur.parts) - base_depth
             if cur_depth >= max_depth:
@@ -1031,7 +1041,7 @@ class NexusRemoteCore:
                 ]
             for name in files:
                 scanned += 1
-                if scanned > max_scan:
+                if scanned > max_scan or time.monotonic() >= deadline:
                     truncated = True
                     break
                 if not safe_segment(name, allow_dot_dirs=ctx.is_owner):
