@@ -37,6 +37,7 @@ from nexus_remote_core import (
     VERSION,
     safe_segment as _core_safe_segment,
 )
+from nexus_store import alias_path, is_store_package
 from nexus_updater import AutoUpdater
 
 TEXT = {'.txt', '.md', '.csv', '.json', '.xml', '.html', '.css', '.js', '.ts', '.py', '.log', '.yaml', '.yml'}
@@ -393,6 +394,8 @@ def install_candidate(source, target, confirmed: bool = False):
 def restore_previous(target, confirmed: bool = False):
     if confirmed is not True:
         raise Denied('Explicit local rollback confirmation required')
+    if is_store_package():
+        raise Denied('Esta cópia veio da Microsoft Store. A loja cuida das versões.')
     target = no_links(target)
     backup = no_links(target.with_name(target.stem + '.previous.exe'))
     if not target.is_file():
@@ -403,6 +406,8 @@ def restore_previous(target, confirmed: bool = False):
 def install_exe(confirmed: bool = False) -> str:
     if not getattr(sys, 'frozen', False):
         raise Denied('Use the Windows executable')
+    if is_store_package():
+        return str(alias_path())
     target = no_links(policy_path().parent / 'DesktopControlNexus.exe')
     src = Path(sys.executable)
     if src.resolve() != target.resolve():
@@ -429,10 +434,11 @@ def create_windows_shortcuts(
     created: dict[str, str] = {}
     if os.name != 'nt':
         return created
-    target_exe = str(Path(exe_path).resolve())
+    store = is_store_package()
+    target_exe = str(alias_path() if store else Path(exe_path).resolve())
     workdir = str(Path(target_exe).parent)
     targets: list[tuple[str, Path]] = []
-    if start_menu:
+    if start_menu and not store:  # the Store already adds the Start menu entry
         sm_base = Path(os.environ.get('APPDATA', str(Path.home() / 'AppData' / 'Roaming'))) / 'Microsoft' / 'Windows' / 'Start Menu' / 'Programs'
         targets.append(('start_menu', sm_base / 'Desktop Control Nexus.lnk'))
     if desktop:

@@ -1,6 +1,7 @@
 """English text for the parts of the panel written in Portuguese. Keys are the exact text shown on screen."""
 
 TXT_EN = {
+    "Instalado pela Microsoft Store: a loja atualiza o aplicativo sozinha.": "Installed from the Microsoft Store: the Store updates the app by itself.",
     "🎄 ESPECIAL DE NATAL · 7 DIAS GRÁTIS NO PRO": "🎄 HOLIDAY SPECIAL · 7 DAYS OF PRO FREE",
     "Escolha exatamente quais pastas (ou um disco como": "Choose exactly which folders (or a drive such as",
     ") a IA pode acessar — em modo": ") the AI can access, in",

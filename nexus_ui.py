@@ -2410,6 +2410,10 @@ async function runCheck(isAutoBg=false){
       showSubtleUpdateTransition(r.release.version);
       return;
     }
+    if(r.reason==='store_managed'){
+      if(!isAutoBg){$('updateNote').className='note ok';$('updateNote').textContent='Instalado pela Microsoft Store: a loja atualiza o aplicativo sozinha.';}
+      return;
+    }
     if(r.update_available){
       const relDate=r.release.published_at?(' ('+new Date(r.release.published_at).toLocaleDateString('pt-BR')+')'):'';
       const msg='Nova versão v'+r.release.version+relDate+' pronta para instalar!\n'+(r.release.changelog||'').slice(0,500);
