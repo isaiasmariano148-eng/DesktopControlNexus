@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from nexus_entitlement import EntitlementDenied, no_links
+from nexus_store import is_store_package
 
 PUBLIC_REPO = 'https://github.com/isaiasmariano148-eng/DesktopControlNexus'
 RELEASE_API = 'https://api.github.com/repos/isaiasmariano148-eng/DesktopControlNexus/releases?per_page=20'
@@ -371,6 +372,8 @@ class AutoUpdater:
 
     def apply_staged(self, target_exe: Path, *, run_self_check: bool = True) -> dict[str, Any]:
         """Atomically apply staged update with self-check verification and automatic rollback."""
+        if is_store_package():
+            raise UpdateDenied('Esta cópia veio da Microsoft Store. A própria loja instala as atualizações.')
         with self._lock:
             st = self.load_state()
             staged_raw = st.get('staged_path')
@@ -505,6 +508,8 @@ class AutoUpdater:
 
     def check_and_stage_if_due(self, *, force: bool = False, apply_to: Path | None = None) -> dict[str, Any]:
         st = self.load_state()
+        if is_store_package():
+            return {'checked': False, 'update_available': False, 'reason': 'store_managed', 'state': st}
         now_pin = int(time.time())
         pin_until = int(st.get('rollback_pin_until') or 0)
         if not force and pin_until > now_pin:
@@ -537,6 +542,8 @@ class AutoUpdater:
 
     def trigger_background_check(self, *, apply_to: Path | None = None) -> None:
         """Usage-driven non-blocking background auto-update check (zero startup latency)."""
+        if is_store_package():
+            return
         st = self.load_state()
         if not st.get('auto_update_enabled', True):
             return
