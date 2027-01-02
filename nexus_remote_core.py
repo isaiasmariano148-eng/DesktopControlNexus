@@ -73,7 +73,7 @@ from nexus_gui_control import (
 from nexus_form_booster import FORM_TEMPLATES, build_playwright_dom_filler, detect_page_human_gates, run_form_booster_session
 from nexus_updater import AutoUpdater
 
-VERSION = '1.6.9'
+VERSION = '1.6.10'
 
 TEXT_EXTENSIONS = frozenset((
     '.txt', '.md', '.markdown', '.rst', '.csv', '.tsv', '.json', '.jsonl', '.ndjson',
@@ -2066,6 +2066,10 @@ class NexusRemoteCore:
         _DESTRUCTIVE = frozenset((
             'nexus_delete_file', 'nexus_force_terminate', 'nexus_manage_apps',
             'nexus_start_process', 'nexus_interact_with_process',
+            # These overwrite, move or trigger things too: clients must be able to ask first.
+            'nexus_edit_block', 'nexus_write_file', 'nexus_move_file', 'nexus_clipboard',
+            'nexus_ui_turbo', 'nexus_form_booster', 'nexus_mouse_click',
+            'nexus_keyboard_type', 'nexus_keyboard_hotkey',
         ))
         _OPEN_WORLD = frozenset(('nexus_open_url', 'nexus_manage_apps', 'nexus_report_issue'))
         for item in schemas:

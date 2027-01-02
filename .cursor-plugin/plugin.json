@@ -1,7 +1,7 @@
 {
   "name": "desktop-control-nexus",
   "displayName": "Desktop Control Nexus",
-  "version": "1.6.9",
+  "version": "1.6.10",
   "description": "Privacy-first Windows MCP server (39 tools) & Desktop Commander alternative: GUI automation, remote desktop (OAuth 2.1), SHA-256 surgical edits, UTF-8 PowerShell & winget.",
   "author": "Isaias Mariano (Nexus IA by BeFree)",
   "repository": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",

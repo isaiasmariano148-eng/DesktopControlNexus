@@ -1,7 +1,7 @@
 {
   "name": "desktop-control-nexus",
   "mcpName": "io.github.isaiasmariano148-eng/desktop-control-nexus",
-  "version": "1.6.9",
+  "version": "1.6.10",
   "description": "Windows MCP server: let Claude, ChatGPT, Cursor or VS Code use your Windows PC. Desktop automation, computer use, files, PowerShell, screen, mouse, keyboard, form filling and remote desktop. Free plan.",
   "license": "MIT",
   "author": "Isaias Mariano (Nexus IA by BeFree)",

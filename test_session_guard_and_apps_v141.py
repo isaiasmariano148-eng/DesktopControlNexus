@@ -72,6 +72,16 @@ class SessionGuardAndAppsV141Tests(unittest.TestCase):
                 for k in ('readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'):
                     self.assertIn(k, ann, f"Missing {k} on {s['name']}")
 
+            # Anything that can change or trigger something must say so, in the code and in the published manifest
+            harmless = {'nexus_create_directory', 'nexus_mouse_move', 'nexus_mouse_scroll', 'nexus_focus_window',
+                        'nexus_open_url', 'nexus_read_screen_text', 'nexus_report_issue'}
+            for s in schemas:
+                ann = s['annotations']
+                self.assertEqual(ann['destructiveHint'], not ann['readOnlyHint'] and s['name'] not in harmless, s['name'])
+            manifest = json.loads((Path(__file__).resolve().parent / 'mcpb-manifest.json').read_text(encoding='utf8'))
+            self.assertEqual({t['name']: t['annotations'] for t in manifest['tools']},
+                             {s['name']: s['annotations'] for s in schemas})
+
             # Install without confirm_app_id MUST be refused
             res, is_err = core.call_tool('nexus_manage_apps', {'action': 'install', 'app_id': '7zip.7zip'})
             self.assertTrue(is_err)
