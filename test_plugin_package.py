@@ -24,6 +24,12 @@ class PluginPackage(unittest.TestCase):
         self.assertRegex(code, r"const SHA256 = '[0-9a-f]{64}'")
         self.assertIsNone(re.search(r'releases/latest', code))
 
+    def test_cursor_plugin_has_the_same_version(self):
+        root = Path(__file__).parent
+        cursor = json.loads((root / '.cursor-plugin' / 'plugin.json').read_text(encoding='utf-8'))
+        package = json.loads((root / 'package.json').read_text(encoding='utf-8'))
+        self.assertEqual(cursor['version'], package['version'])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -2,6 +2,16 @@
 
 TXT_EN = {
     "Instalado pela Microsoft Store: a loja atualiza o aplicativo sozinha.": "Installed from the Microsoft Store: the Store updates the app by itself.",
+    "Restaurar versão anterior (janela de 7 dias)": "Restore the previous version (7-day window)",
+    "Ao criar sua conta, o plano": "When you create your account, the",
+    "7 dias do Pro (30.000 ações)": "7 days of Pro (30,000 actions)",
+    "ações executadas pela IA por mês": "actions run by the AI per month",
+    "🎓 Verificar E-mail Institucional (Educação / Univ. Federal)": "🎓 Verify school e-mail (Education)",
+    "Autenticação real no navegador oficial (GitHub OAuth / Device Flow e Google OAuth PKCE RFC 8252) com retorno verificado ao aplicativo — nunca simulamos login. Você também pode usar modo local com e-mail ou e-mail institucional para liberar Educação & Equipe.": "Real sign-in in your own browser (GitHub OAuth / Device Flow and Google OAuth PKCE RFC 8252) with a verified return to the app: we never fake a login. You can also use local mode with an e-mail, or a school e-mail to unlock Education & Team.",
+    "já inicia automaticamente com": "plan already starts with",
+    "e depois segue gratuito permanente. Todas as cotas mostram o limite de": "and then stays free for good. Every quota shows the limit of",
+    ", sem custos ocultos.": ", with no hidden costs.",
+    "✨ Feliz Ano Novo!": "✨ Happy New Year!",
     "🎄 ESPECIAL DE NATAL · 7 DIAS GRÁTIS NO PRO": "🎄 HOLIDAY SPECIAL · 7 DAYS OF PRO FREE",
     "Escolha exatamente quais pastas (ou um disco como": "Choose exactly which folders (or a drive such as",
     ") a IA pode acessar — em modo": ") the AI can access, in",

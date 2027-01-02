@@ -2231,6 +2231,7 @@ const I18N_EXTRA={
 };
 const TXT_EN=__TXT_EN__;
 const TXT_EN_RX=[
+  [/^🎆 FELIZ (\d{4}) · 7 DIAS GRÁTIS NO PRO$/,'🎆 HAPPY $1 · 7 DAYS OF PRO FREE'],[/^Feliz (\d{4})$/,'Happy $1'],
   [/Desenvolvido por/g,'Developed by'],[/Interface 100% local/g,'100% local interface'],[/Privacidade local/g,'Local privacy'],
   [/^(\S+) usadas de (\S+) ações · (\S+) restantes$/,'$1 of $2 actions used · $3 left'],[/^Plano ativo:/,'Active plan:'],[/\/ ?mês\)?$/,m=>m.replace('mês','month')]
 ];

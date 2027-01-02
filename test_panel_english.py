@@ -18,6 +18,11 @@ class PanelEnglish(unittest.TestCase):
         left = [v for v in TXT_EN.values() if re.search(r'[ãõç]|\b(você|não|para|sua|pasta|turma)\b', v.replace('NX-TURMA', '').replace('Isaías', ''), re.I)]
         self.assertEqual(left, [])
 
+    def test_new_year_text_is_translated(self):
+        self.assertIn('\u2728 Feliz Ano Novo!', TXT_EN)
+        self.assertIn("HAPPY $1 \u00b7 7 DAYS OF PRO FREE", nexus_ui.HTML_TEMPLATE)
+        self.assertIn("'Happy $1'", nexus_ui.HTML_TEMPLATE)
+
     def test_class_card_is_skipped_when_titles_are_translated(self):
         line = next(l for l in nexus_ui.HTML_TEMPLATE.splitlines() if 't.ovH3[i]' in l)
         self.assertIn("!ch.closest('#studentClassroomModeCard')", line)
