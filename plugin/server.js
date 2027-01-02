@@ -10,7 +10,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const VERSION = '1.6.9';
+const VERSION = '1.6.10';
 const SHA256 = 'f2752b5bb282b402c8fb4cf45df35c272df3339cdcd02f1a6486920174e84f4f';
 const URL = `https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/download/v${VERSION}/DesktopControlNexus.exe`;
 

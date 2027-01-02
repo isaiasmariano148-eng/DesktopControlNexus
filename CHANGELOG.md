@@ -2,6 +2,16 @@
 
 Todas as alterações relevantes do **Desktop Control Nexus** (Nexus IA by BeFree · Desenvolvido por Isaías Mariano) são documentadas aqui e exibidas automaticamente no aplicativo após atualizações.
 
+## [1.6.10] - 2027-01-02
+
+### Security
+- Nine tools that edit, overwrite, move, type, click or change the clipboard now carry `destructiveHint: true`, so AI clients that rely on this label can ask before running them. Before, they were labelled as non-destructive.
+- A test now compares the labels in the code with the published manifest.
+
+### Changed
+- The New Year banner and the last Portuguese lines in the panel are translated.
+- The program can now also be packaged for the Microsoft Store.
+
 ## [1.6.9] - 2026-12-31
 
 ### Fixed

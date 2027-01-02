@@ -1,4 +1,4 @@
-# Desktop Control Nexus v1.6.9: deixe sua IA trabalhar no seu PC com Windows
+# Desktop Control Nexus v1.6.10: deixe sua IA trabalhar no seu PC com Windows
 
 > [Site em português](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/) · [Guia de instalação](https://isaiasmariano148-eng.github.io/DesktopControlNexus/pt/guias/controlar-pc-com-ia.html) · [Tirar dúvidas](https://github.com/isaiasmariano148-eng/DesktopControlNexus/discussions) · [Read in English](README.md)
 
