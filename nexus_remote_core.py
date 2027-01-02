@@ -2066,6 +2066,10 @@ class NexusRemoteCore:
         _DESTRUCTIVE = frozenset((
             'nexus_delete_file', 'nexus_force_terminate', 'nexus_manage_apps',
             'nexus_start_process', 'nexus_interact_with_process',
+            # These overwrite, move or trigger things too: clients must be able to ask first.
+            'nexus_edit_block', 'nexus_write_file', 'nexus_move_file', 'nexus_clipboard',
+            'nexus_ui_turbo', 'nexus_form_booster', 'nexus_mouse_click',
+            'nexus_keyboard_type', 'nexus_keyboard_hotkey',
         ))
         _OPEN_WORLD = frozenset(('nexus_open_url', 'nexus_manage_apps', 'nexus_report_issue'))
         for item in schemas:

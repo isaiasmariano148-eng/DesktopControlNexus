@@ -572,7 +572,7 @@
       "annotations": {
         "title": "Form Booster",
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       }
@@ -615,7 +615,7 @@
       "annotations": {
         "title": "Write File",
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       }
@@ -660,7 +660,7 @@
       "annotations": {
         "title": "Edit Block",
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       }
@@ -716,7 +716,7 @@
       "annotations": {
         "title": "Move File",
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       }
@@ -1025,7 +1025,7 @@
       "annotations": {
         "title": "Mouse Click",
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       }
@@ -1083,7 +1083,7 @@
       "annotations": {
         "title": "Keyboard Type",
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       }
@@ -1112,7 +1112,7 @@
       "annotations": {
         "title": "Keyboard Hotkey",
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       }
@@ -1295,7 +1295,7 @@
       "annotations": {
         "title": "Ui Turbo",
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       }
@@ -1327,7 +1327,7 @@
       "annotations": {
         "title": "Clipboard",
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       }
