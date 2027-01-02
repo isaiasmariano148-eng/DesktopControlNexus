@@ -1,39 +1,34 @@
-# Desktop Control Nexus
+# Desktop Control Nexus: Windows files
 
-Two skills that teach Claude to work carefully on a Windows PC through the Desktop Control Nexus app. This plugin has only instructions. It contains no program, runs nothing and downloads nothing. You install the app yourself.
+One skill that teaches Claude to work carefully with files on a Windows PC. It uses only the file tools that Claude already has. The plugin has only instructions: no program, no server, no download.
 
 | Skill | What it does |
 |---|---|
-| `windows-files` | Finds and reads files, shows each change before it is made, and avoids replacing or deleting by mistake |
-| `windows-screen` | Reads the text of a window and, when you ask, works in a program step by step |
+| `windows-files` | Finds and reads files, shows each change before it is made, keeps a copy, and sends deleted files to the Recycle Bin |
 
-## Setup
+What it covers that is easy to get wrong on Windows: accents in older files, folders moved to OneDrive, files that are only in the cloud, files in use, and replacing or deleting by mistake.
 
-You need Windows 10 or 11 (64-bit) and Claude Code or Claude Desktop on the same PC.
+What it does not do: it does not control the screen, the mouse or other programs, and it does not open web pages.
 
-1. Download `DesktopControlNexus.exe` from the [releases page](https://github.com/isaiasmariano148-eng/DesktopControlNexus/releases/latest). The page also has the SHA-256 of the file.
-2. Open it. In the panel, choose the folders that Claude may use and connect your Claude app.
-3. Start a new conversation.
+## Use
 
-The skills do nothing useful without the app. They do not work with files of a phone or of a Mac.
+You need a PC with Windows 10 or 11 and Claude with access to files of that PC, such as Claude Code. Start a new conversation after you add the plugin and ask in your own words. Claude asks for permission in the usual way.
 
 ## Examples
 
 - "Find the invoices from March in my Documents folder and list the totals."
 - "Show me the last 50 lines of the log in my project folder and explain the error."
 - "Change the company name in contract.txt. Show me the difference first."
-- "What does the error window on my screen say?"
-
-## Price of the app
-
-The plugin is free. The app has a free plan with no end date: 15,000 actions a month for reading, searching and inspecting. Changing files, running commands and controlling the screen need the 7-day trial or a paid plan.
+- "These accents are broken in clients.csv. Fix the file and keep a copy."
 
 ## Privacy
 
-This plugin collects nothing. The app does not send us file contents, screenshots, commands or prompts. It sends an anonymous notice with a random installation identifier, the plan and the version. What Claude reads through the app becomes part of your conversation with Claude. Read the [privacy policy](https://github.com/isaiasmariano148-eng/DesktopControlNexus/blob/main/PRIVACY.md).
+The plugin collects nothing and sends nothing. What Claude reads becomes part of your conversation with Claude.
 
 ## If something does not work
 
-- Claude does not see the app: open the panel, connect your Claude app again and start a new conversation.
-- Claude says that it has no access: choose the folder in the panel.
+- Claude says that it has no access to the files: it needs a folder of that PC in the conversation.
+- The skill does not start: write "use the windows-files skill".
 - Anything else: [open an issue on GitHub](https://github.com/isaiasmariano148-eng/DesktopControlNexus/issues).
+
+Made by Nexus IA by BeFree, who also make a separate Windows app called Desktop Control Nexus. This plugin does not need that app and does not install it or connect to it.

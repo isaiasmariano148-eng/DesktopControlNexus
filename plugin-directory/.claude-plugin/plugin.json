@@ -1,11 +1,11 @@
 {
   "name": "desktop-control-nexus",
   "displayName": "Desktop Control Nexus",
-  "version": "1.0.0",
-  "description": "Skills for working on a Windows PC with the Desktop Control Nexus app: find and read files, edit them safely, and read the screen. The app is installed separately.",
+  "version": "1.1.0",
+  "description": "A skill for careful work with files on a Windows PC: find, read, edit, move and delete without losing data. Instructions only; uses the file tools Claude already has.",
   "author": { "name": "Nexus IA by BeFree" },
   "homepage": "https://isaiasmariano148-eng.github.io/DesktopControlNexus/",
   "license": "MIT",
   "repository": "https://github.com/isaiasmariano148-eng/DesktopControlNexus",
-  "keywords": ["windows", "files", "desktop", "automation"]
+  "keywords": ["windows", "files", "encoding", "backup"]
 }
